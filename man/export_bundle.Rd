@@ -18,8 +18,8 @@ export_bundle(x, ...)
   grade,
   output_dir = ".",
   bundle_name = "pmatools_results",
-  include = c("data", "script", "results", "forest", "forest_rob", "funnel",
-    "funnel_trimfill", "pubias_missing_forest", "grade_table"),
+  include = c("data", "script", "results", "forest", "forest_full", "forest_rob",
+    "funnel", "funnel_trimfill", "pubias_missing_forest", "grade_table"),
   style = c("bmj", "gradepro"),
   per = 1000,
   prediction = FALSE,
@@ -57,7 +57,11 @@ entry point), a \code{pmatools} object, or a \code{pmatools_set}.}
 
 \item{bundle_name}{Bundle base name (no extension).}
 
-\item{include}{Which artifacts to include. See Details.}
+\item{include}{Which artifacts to include. See Details. \code{"forest_full"}
+(pmatools 0.12.0, in the default) writes \code{forest_plot_full.pdf}, the
+all-studies forest labelled "Sensitivity analysis including high risk of
+bias studies", and only after a Core GRADE Guide Fig 7-2 low-RoB refit;
+\code{forest_plot.pdf} then draws the refit, the analysis rated.}
 
 \item{style}{(v0.5.1) Summary-of-findings layout, \code{"bmj"} (default) or
 \code{"gradepro"}. Passed to \code{\link{sof_table}} for \code{sof_table.docx} and

@@ -269,6 +269,10 @@ test_that("a reason gets a [n] marker alongside a real analysis-set note", {
                   small_values = "undesirable",
                   rob = c("very_serious", "no", "no", "no"),
                   rob_inflation_threshold = 0.10,
+                  # Since 0.12.0 the node also asks the subgroup test, which
+                  # this small fixture does not pass; answer it manually.
+                  rob_substantial_difference = TRUE,
+                  rob_flowchart_rationale = "Fixture: force the refit.",
                   threshold = 1.05, threshold_scale = "ratio")
   )
   skip_if_not(any(vapply(set2$outcomes, function(g) isTRUE(g$rob_refit),

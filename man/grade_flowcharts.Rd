@@ -57,11 +57,17 @@ pmatools answers it with numbers of its own, symmetrically: yes when the
 pooled estimate and the estimate restricted to the low risk of bias
 studies fall in different zones relative to the chosen threshold, or in
 the same non-trivial zone with a relative change in magnitude above
-\code{rob_inflation_threshold} (20\\%) in either direction. Yes restricts the
-analysis to the low risk of bias studies and neither answer rates down. A
-comparison that cannot be made takes the No edge, and the judgment notes
-say which of the two it was. The restricted estimate is a fixed-effect
-pool. Two smaller conveniences are also pmatools': the count share used
+\code{rob_inflation_threshold} (20\\%) in either direction -- and, since
+0.12.0, only when the test for subgroup differences between the high and
+low risk of bias studies (the one \code{\link{plot_forest_rob}} prints) also
+reaches \code{p < rob_subgroup_alpha} (0.05, a pmatools convention). Yes
+restricts the analysis to the low risk of bias studies and neither answer
+rates down. A comparison that cannot be made, or a test that cannot be
+computed, takes the No edge, and the judgment notes say which it was. The
+restricted estimate is a fixed-effect pool. Either decision node can be
+answered manually (\code{rob_dominated}, \code{rob_substantial_difference},
+with \code{rob_flowchart_rationale}); the highlighted path then follows the
+reviewer's route. Two smaller conveniences are also pmatools': the count share used
 when study weights are unavailable, and \code{rob_some_concerns}, which
 folds a three-level rating into the binary one the source asks for.
 

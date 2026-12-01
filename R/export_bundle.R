@@ -24,7 +24,11 @@
 #' @param grade A `pmatools` object from \code{\link{grade_meta}}.
 #' @param output_dir Directory where the ZIP is created.
 #' @param bundle_name Bundle base name (no extension).
-#' @param include Which artifacts to include. See Details.
+#' @param include Which artifacts to include. See Details. `"forest_full"`
+#'   (pmatools 0.12.0, in the default) writes `forest_plot_full.pdf`, the
+#'   all-studies forest labelled "Sensitivity analysis including high risk of
+#'   bias studies", and only after a Core GRADE Guide Fig 7-2 low-RoB refit;
+#'   `forest_plot.pdf` then draws the refit, the analysis rated.
 #' @param style (v0.5.1) Summary-of-findings layout, `"bmj"` (default) or
 #'   `"gradepro"`. Passed to \code{\link{sof_table}} for `sof_table.docx` and
 #'   to \code{\link{grade_report}} for the certainty appendix, and rendered
@@ -177,7 +181,8 @@ export_bundle.meta <- function(x,
                           output_dir   = ".",
                           bundle_name  = "pmatools_results",
                           include      = c("data", "script", "results",
-                                           "forest", "forest_rob", "funnel",
+                                           "forest", "forest_full",
+                                           "forest_rob", "funnel",
                                            "funnel_trimfill",
                                            "pubias_missing_forest",
                                            "grade_table"),
@@ -262,16 +267,47 @@ export_bundle.meta <- function(x,
     files_in_zip <- c(files_in_zip, results_path)
   }
 
+  # The analysis every presented plot is drawn from. After a Core GRADE
+  # Guide Fig 7-2 low-RoB refit that is the refit, whatever `ma` the caller
+  # passed (the Shiny app passes the all-studies one): the all-studies
+  # analysis is a sensitivity analysis and appears only as forest_full,
+  # labelled as such, and in the RoB-stratified forest, which is the RoB
+  # judgment's own evidence and needs every study.
+  rated_ma <- if (isTRUE(grade$rob_refit) && inherits(grade$meta, "meta")) {
+    grade$meta
+  } else {
+    ma
+  }
+  full_ma <- if (isTRUE(grade$rob_refit) && inherits(grade$meta_full, "meta")) {
+    grade$meta_full
+  } else {
+    ma
+  }
+
   # 4. forest plot
   if ("forest" %in% include) {
     pdf_path <- file.path(work_dir, "forest_plot.pdf")
     fd <- if (is.list(forest_display)) forest_display else list()
     if (is.null(fd$title) || !nzchar(fd$title %||% "")) fd$title <- grade$outcome_name
     .save_plot_pdf(
-      function() do.call(plot_forest, c(list(meta_obj = ma), fd)),
+      function() do.call(plot_forest, c(list(meta_obj = rated_ma), fd)),
       pdf_path,
-      width = max(7, 3 + 0.3 * ma$k),
-      height = max(5, 1.5 + 0.35 * ma$k)
+      width = max(7, 3 + 0.3 * rated_ma$k),
+      height = max(5, 1.5 + 0.35 * rated_ma$k)
+    )
+    files_in_zip <- c(files_in_zip, pdf_path)
+  }
+
+  # 4a. the all-studies forest, after a refit only, labelled as the
+  # sensitivity analysis it is.
+  if ("forest_full" %in% include && isTRUE(grade$rob_refit)) {
+    pdf_path <- file.path(work_dir, "forest_plot_full.pdf")
+    .save_plot_pdf(
+      function() plot_forest(full_ma, title = paste0(
+        grade$outcome_name, " (all studies) - ", PMA_ROB_SENSITIVITY_LABEL)),
+      pdf_path,
+      width = max(7, 3 + 0.3 * full_ma$k),
+      height = max(5, 1.5 + 0.35 * full_ma$k)
     )
     files_in_zip <- c(files_in_zip, pdf_path)
   }
@@ -283,10 +319,15 @@ export_bundle.meta <- function(x,
     if (is.null(fdr$title) || !nzchar(fdr$title %||% "")) {
       fdr$title <- paste0(grade$outcome_name, " (stratified by RoB)")
     }
-    k_extra <- if (!is.null(ma$k)) ma$k else 0L
+    rob_ma  <- if (length(rob) %in% c(full_ma$k, length(full_ma$studlab))) {
+      full_ma
+    } else {
+      ma
+    }
+    k_extra <- if (!is.null(rob_ma$k)) rob_ma$k else 0L
     .save_plot_pdf(
       function() do.call(plot_forest_rob,
-                         c(list(meta_obj = ma, rob = rob), fdr)),
+                         c(list(meta_obj = rob_ma, rob = rob), fdr)),
       pdf_path,
       width  = max(8, 3 + 0.3 * k_extra),
       height = max(7, 3 + 0.4 * (k_extra + 4))
@@ -309,7 +350,7 @@ export_bundle.meta <- function(x,
   if ("funnel" %in% include) {
     pdf_path <- file.path(work_dir, "funnel_plot.pdf")
     .save_plot_pdf(
-      function() plot_funnel(ma),
+      function() plot_funnel(rated_ma),
       pdf_path,
       width = 7, height = 6
     )
@@ -317,17 +358,17 @@ export_bundle.meta <- function(x,
   }
 
   # 5b. trim-and-fill funnel (k >= 10)
-  if ("funnel_trimfill" %in% include && (ma$k %||% 0L) >= 10) {
+  if ("funnel_trimfill" %in% include && (rated_ma$k %||% 0L) >= 10) {
     pdf_path <- file.path(work_dir, "funnel_trimfill.pdf")
-    .save_plot_pdf(.trimfill_funnel_drawer(ma), pdf_path,
+    .save_plot_pdf(.trimfill_funnel_drawer(rated_ma), pdf_path,
                    width = 7, height = 6)
     files_in_zip <- c(files_in_zip, pdf_path)
   }
 
   # 5c. publication bias missing-results forest (k >= 10)
-  if ("pubias_missing_forest" %in% include && (ma$k %||% 0L) >= 10) {
+  if ("pubias_missing_forest" %in% include && (rated_ma$k %||% 0L) >= 10) {
     pdf_path <- file.path(work_dir, "pubias_missing_forest.pdf")
-    spec <- .pubias_missing_drawer(ma, pubias_missing_df)
+    spec <- .pubias_missing_drawer(rated_ma, pubias_missing_df)
     .save_plot_pdf(spec$draw, pdf_path,
                    width = spec$width, height = spec$height)
     files_in_zip <- c(files_in_zip, pdf_path)
@@ -607,7 +648,8 @@ export_bundle.meta <- function(x,
     sprintf("low risk of bias studies only (%d of %d studies; rated below)",
             k_low, k_full)
   } else if (.same_analysis_set(ma, grade$meta_full)) {
-    sprintf("all studies (%d studies; NOT the analysis rated below)", k_full)
+    sprintf(paste0("all studies (%d studies; NOT the analysis rated below) - ",
+                   "%s"), k_full, PMA_ROB_SENSITIVITY_LABEL)
   } else {
     "analysis as supplied (NOT the analysis rated below)"
   }
@@ -787,6 +829,30 @@ export_bundle.meta <- function(x,
     rob_direction_check_arg = .arg_lit(
       grade_args[["rob_direction_check", exact = TRUE]],
       fallback = if (isTRUE(grade$rob_direction_check)) "TRUE" else "FALSE"),
+    # Guide Fig 7-2's subgroup-test level and the reviewer's manual answers to
+    # its two decision nodes (v0.12.0). The fallbacks read the RATED OBJECT
+    # ($rob_flowchart), so a bundle exported without grade_args still replays
+    # the route that produced it. An object made before 0.12.0 carries none
+    # and was rated without the test; the script then runs it with the
+    # current default, which is the documented behaviour change.
+    rob_subgroup_alpha = grade_args[["rob_subgroup_alpha", exact = TRUE]][["value"]] %||%
+      grade$rob_flowchart$subgroup_alpha %||% PMA_ROB_SUBGROUP_ALPHA,
+    rob_dominated_arg = .arg_lit(
+      grade_args[["rob_dominated", exact = TRUE]],
+      fallback = .flag_lit(grade$rob_flowchart$manual_dominated)),
+    rob_substantial_difference_arg = .arg_lit(
+      grade_args[["rob_substantial_difference", exact = TRUE]],
+      fallback = .flag_lit(grade$rob_flowchart$manual_substantial)),
+    rob_flowchart_rationale_arg = .arg_lit(
+      grade_args[["rob_flowchart_rationale", exact = TRUE]],
+      fallback = {
+        r <- grade$rob_flowchart$rationale
+        if (is.character(r) && length(r) == 1L && !is.na(r)) {
+          paste(deparse(r, width.cutoff = 500L), collapse = "")
+        } else {
+          "NULL"
+        }
+      }),
     # small_values: read the rated object when the caller did not route it
     # through grade_args. This used to fall back to "NULL", which was the bug
     # that made the argument required: a bundle exported without grade_args
@@ -1219,6 +1285,15 @@ export_bundle.meta <- function(x,
     "dropped from the bundled analysis.R and the \"reproducible\" script ",
     "would reproduce a different rating."
   ))
+}
+
+# A logical scalar as an R literal; anything else (NULL, NA) is "NULL".
+.flag_lit <- function(x) {
+  if (is.logical(x) && length(x) == 1L && !is.na(x)) {
+    if (x) "TRUE" else "FALSE"
+  } else {
+    "NULL"
+  }
 }
 
 # The `rule_set = ` line of the bundled grade_meta() call, or "" for the

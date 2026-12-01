@@ -23,6 +23,12 @@
 # them keeps every call site in the body identical to what it was before the
 # move.
 #
+# `presented_ma` (pmatools 0.12.0) is step3_server()'s reactiveVal holding
+# the analysis the domain is rated on: the low risk of bias refit once Core
+# GRADE Guide Fig 7-2 restricted the evidence, state$ma otherwise. Every
+# analysis read here goes through it (.pub_ma()), except the missing-results
+# editor's auto-seed, which lists study rows from every study in the data.
+#
 # Sourced BEFORE R/step3_grade.R (see local_files in app.R), though R only
 # needs the definitions to exist by call time.
 
@@ -53,7 +59,8 @@ step3_pubias_server <- function(input, output, session, state,
                                 threshold_baseline_state,
                                 .rare_active,
                                 .display_args,
-                                .threshold_grade_args) {
+                                .threshold_grade_args,
+                                presented_ma = NULL) {
   # Forced here rather than at first use, so that a caller passing something
   # it later rebinds cannot change what the wizard reads mid-session.
   force(threshold_abs_state)
@@ -61,6 +68,16 @@ step3_pubias_server <- function(input, output, session, state,
   force(.rare_active)
   force(.display_args)
   force(.threshold_grade_args)
+  # The analysis the publication-bias domain is rated on (the low-RoB refit
+  # once Core GRADE Guide Fig 7-2 restricted the evidence, state$ma
+  # otherwise), so the wizard's k, Egger's test, trim-and-fill and every plot
+  # describe the studies grade_meta() rated. Falls back to state$ma when the
+  # caller passes none.
+  .pub_ma <- if (is.function(presented_ma)) {
+    function() presented_ma() %||% state$ma
+  } else {
+    function() state$ma
+  }
 
   # ----- Publication bias: Figure 9-1 as a wizard ------------------------
   # The node on screen is DERIVED from the answers by step3_pubias_node()
@@ -75,7 +92,7 @@ step3_pubias_server <- function(input, output, session, state,
   pubias_reopen <- shiny::reactiveVal(NULL)
 
   pubias_k <- shiny::reactive({
-    obj <- state$ma
+    obj <- .pub_ma()
     if (is.null(obj)) return(0L)
     .effective_pubias_k(obj)
   })
@@ -92,7 +109,7 @@ step3_pubias_server <- function(input, output, session, state,
   # failed says so. Collapsing the two would print "could not be computed" at
   # every small meta-analysis.
   pubias_egger <- shiny::reactive({
-    obj <- state$ma
+    obj <- .pub_ma()
     if (is.null(obj) || .effective_pubias_k(obj) < 10) {
       return(list(feasible = FALSE, p = NA_real_, asymmetric = NA))
     }
@@ -406,7 +423,7 @@ step3_pubias_server <- function(input, output, session, state,
 
   # Contour-enhanced funnel plot (Q4 visual)
   output$pubias_funnel <- shiny::renderImage({
-    obj <- state$ma
+    obj <- .pub_ma()
     if (is.null(obj)) {
       return(list(src = "", contentType = "image/png",
                   alt = "Run analysis first.", width = "100%"))
@@ -440,7 +457,7 @@ step3_pubias_server <- function(input, output, session, state,
   # which is also what keeps the three from disagreeing about when
   # trim-and-fill exists at all.
   pubias_trimfill_fit <- shiny::reactive({
-    obj <- state$ma
+    obj <- .pub_ma()
     if (is.null(obj) || !step3_pubias_statistical(.effective_pubias_k(obj))) {
       return(NULL)
     }
@@ -456,7 +473,7 @@ step3_pubias_server <- function(input, output, session, state,
   # top, since the y-axis transformation in meta::funnel is not necessarily
   # raw seTE.
   output$pubias_trimfill_funnel <- shiny::renderImage({
-    obj <- state$ma
+    obj <- .pub_ma()
     if (is.null(obj) || .effective_pubias_k(obj) < 10) {
       return(list(src = "", contentType = "image/png",
                   alt = "Trim-and-fill requires k >= 10.", width = "100%"))
@@ -517,7 +534,7 @@ step3_pubias_server <- function(input, output, session, state,
 
   # Trim-and-fill numerical summary
   output$pubias_trimfill_summary <- shiny::renderUI({
-    obj <- state$ma
+    obj <- .pub_ma()
     # Same k as Q2, the funnel block and the missing-results forest. This
     # used to gate on the raw obj$k, which counts studies with missing
     # results too, so a dataset with missing-results studies could show the
@@ -684,7 +701,7 @@ step3_pubias_server <- function(input, output, session, state,
   })
 
   output$pubias_missing_forest <- shiny::renderImage({
-    obj <- state$ma
+    obj <- .pub_ma()
     # Effective k, not obj$k: see output$pubias_trimfill_summary.
     if (is.null(obj) || .effective_pubias_k(obj) < 10) {
       return(list(src = "", contentType = "image/png",
@@ -768,7 +785,7 @@ step3_pubias_server <- function(input, output, session, state,
   shiny::outputOptions(output, "pubias_dot_funnel", suspendWhenHidden = FALSE)
 
   output$pubias_dot_trimfill <- shiny::renderUI({
-    obj <- state$ma
+    obj <- .pub_ma()
     if (is.null(obj)) return(NULL)
     tf  <- pubias_trimfill_fit()
     k_ok <- step3_pubias_statistical(.effective_pubias_k(obj))
@@ -800,7 +817,7 @@ step3_pubias_server <- function(input, output, session, state,
                        suspendWhenHidden = FALSE)
 
   output$pubias_dot_missing <- shiny::renderUI({
-    obj <- state$ma
+    obj <- .pub_ma()
     if (is.null(obj)) return(NULL)
     miss <- state$pubias_missing %||% .pubias_missing_empty()
     random <- isTRUE(obj$random)

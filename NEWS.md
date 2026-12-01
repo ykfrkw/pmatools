@@ -1,3 +1,43 @@
+# pmatools 0.12.0
+
+## Breaking changes / Behaviour changes
+
+* **Core GRADE Guide Fig 7-2's "substantial differences" node now also
+  requires the test for subgroup differences** (feat!). On the non-dominated
+  branch the node answers Yes only when the estimates shift (a zone change, or
+  a relative change past `rob_inflation_threshold`) **and** the test for
+  subgroup differences between high and low risk of bias studies has
+  `p < rob_subgroup_alpha` (new argument, default `PMA_ROB_SUBGROUP_ALPHA =
+  0.05`). The test is the one the forest prints, computed with {meta}'s
+  `update(subgroup = )` on the analysis' own model, with an inverse-variance
+  fallback; a test that cannot be computed answers No. Its Q, df and p are in
+  the notes, in `diff_note` and in the new `subgroup_test` fact. **Ratings
+  change**: an analysis that 0.11.x restricted to low risk of bias studies on a
+  shift alone now keeps all studies when the test is not significant. The
+  dominated branch, `rob_direction_check = TRUE` and
+  `rule_set = "core_grade_bmj_2025"` are unchanged.
+* **`export_bundle()` presents the refit after a low-RoB refit.**
+  `forest_plot.pdf`, the funnel plots and the missing-results forest draw
+  `grade$meta` whatever `x` was passed; the all-studies analysis appears as
+  the new `forest_plot_full.pdf` (`"forest_full"`, now in the default
+  `include`), titled "Sensitivity analysis including high risk of bias
+  studies", and in `results.txt`'s second block, whose heading gains that
+  label. The bundled `analysis.R` plots the same way.
+
+## New features
+
+* `grade_meta()` / `assess_rob()` take the reviewer's own answers to both
+  nodes: `rob_dominated` and `rob_substantial_difference` (`TRUE` / `FALSE`),
+  with a required `rob_flowchart_rationale`. The computed answer is still
+  recorded beside the manual one, in the notes and in `$rob_flowchart`.
+  `export_bundle()` writes all three into `analysis.R`.
+* `$rob_sensitivity`: after a refit, the all-studies result (estimate, CI, k,
+  model and a footnote line). `sof_table()`, `sof_bmj()`, `grade_table()`,
+  `grade_report()` and the multi-outcome tables footnote it as "Sensitivity
+  analysis including high risk of bias studies".
+* `$rob_flowchart` records both nodes' computed and applied answers, the
+  subgroup test and its significance level.
+
 # pmatools 0.11.1
 
 ## Minor improvements

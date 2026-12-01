@@ -433,13 +433,28 @@ sof_add_notes <- function(x, notes) {
 
 # Footer sentence describing which studies the effect estimate rests on.
 # Returns NULL for the ordinary "all studies" case.
+#
+# After a refit it also carries the all-studies estimate, labelled as the
+# sensitivity analysis (PMA_ROB_SENSITIVITY_LABEL) and only ever here, in a
+# footnote: the Effect column shows the low-RoB refit, which is what was
+# rated. Every renderer that calls this (sof_table(), sof_bmj(),
+# grade_table(), grade_report(), the bundle's evidence-profile document)
+# therefore shows the sensitivity row without a second code path. An object
+# made before 0.12.0 carries no $rob_sensitivity; it is derived from
+# $meta_full instead.
 .rob_analysis_set_note <- function(x) {
   if (isTRUE(x$rob_refit)) {
     k_low  <- x$meta$k
     k_full <- x$meta_full$k %||% k_low
-    return(sprintf(paste0(
+    note <- sprintf(paste0(
       "Effect estimate restricted to low risk of bias studies (n = %d of %d) ",
-      "per Core GRADE Guide Fig 7-2."), k_low, k_full))
+      "per Core GRADE Guide Fig 7-2."), k_low, k_full)
+    sens <- x$rob_sensitivity %||%
+      tryCatch(.rob_sensitivity_record(x$meta_full,
+                                       x$outcome_type %||% "relative"),
+               error = function(e) NULL)
+    if (!is.null(sens$text)) note <- paste(note, sens$text)
+    return(note)
   }
   if (identical(x$rob_analysis_set, "low_only")) {
     return(paste0(

@@ -128,7 +128,9 @@
 #'   high and low risk of bias studies?" node, symmetrically. The answer is
 #'   yes when the two estimates fall in different zones relative to
 #'   \eqn{\pm}threshold, or in the same non-trivial zone with a relative
-#'   change beyond this value \emph{in either direction}. Yes restricts the
+#'   change beyond this value \emph{in either direction} -- \strong{and}
+#'   (v0.12.0) the test for subgroup differences between the high- and
+#'   low-RoB studies reaches \code{p < rob_subgroup_alpha}. Yes restricts the
 #'   analysis to the low risk of bias studies; neither answer rates down. The
 #'   Guide's criteria are qualitative, so these numbers are pmatools'.
 #'
@@ -156,6 +158,47 @@
 #'   \code{TRUE} instead when \code{rule_set = "core_grade_bmj_2025"} and the
 #'   argument is not supplied. Requires
 #'   \code{small_values}, which \code{grade_meta()} requires anyway.
+#' @param rob_subgroup_alpha (v0.12.0) Significance level of the test for
+#'   subgroup differences between high and low risk of bias studies. Default
+#'   \code{PMA_ROB_SUBGROUP_ALPHA} (\code{0.05}), compared strictly
+#'   (\code{<}). Under the default reading of Core GRADE Guide Fig 7-2 the
+#'   "Are there substantial differences in estimate of effect between high
+#'   and low risk of bias studies?" node answers Yes only when the estimates
+#'   differ enough to matter (see \code{rob_inflation_threshold}) \emph{and}
+#'   this test has \code{p < rob_subgroup_alpha}: the Guide asks for "formal
+#'   tests of subgroup differences", and a shift that chance explains is no
+#'   reason to discard studies. The test is the one
+#'   \code{\link{plot_forest_rob}} prints ("Test for subgroup differences"):
+#'   the between-subgroup Q of \pkg{meta} on the same model (random effects
+#'   when the meta object is random, common effect otherwise), with an
+#'   inverse-variance common-effect Q-between from the study estimates as the
+#'   fallback when the refit is impossible. A test that cannot be computed
+#'   keeps all studies. The level is a pmatools convention (the subgroup
+#'   credibility instruments' conventional 0.05), not a Core GRADE number.
+#'   Not read under \code{rob_direction_check = TRUE}, whose 0.5.x verdicts
+#'   are frozen. Reported as the \code{subgroup_test} fact.
+#' @param rob_dominated,rob_substantial_difference (v0.12.0) \code{NULL}
+#'   (default: use the computed answer), \code{TRUE} or \code{FALSE}: the
+#'   reviewer's own answer to Core GRADE Guide Fig 7-2's two decision nodes,
+#'   "Is the evidence dominated by high risk of bias studies?" and "Are there
+#'   substantial differences in estimate of effect between high and low risk
+#'   of bias studies?". A manual answer replaces the computed one at that
+#'   node and the route continues from it: \code{rob_dominated = TRUE} rates
+#'   down one level on all studies (under \code{rob_direction_check = TRUE},
+#'   the legacy five-rule check then decides the depth);
+#'   \code{rob_dominated = FALSE} goes on to the substantial-differences
+#'   node, whose answer picks the analysis set. A substantial-differences
+#'   answer on a route that ends at the dominance node is reported as not
+#'   applied. The \code{flow_path} fact follows the manual route, and the
+#'   notes, the \code{manual_dominance} / \code{manual_substantial_difference}
+#'   facts and \code{$rob_flowchart} keep the computed answer beside the
+#'   reviewer's. Different from the scalar \code{rob} override, which
+#'   bypasses the flowchart altogether (and cannot be combined with these).
+#'   Only used when \code{rob} is a vector or column name, and not applied
+#'   when no study is at high risk of bias.
+#' @param rob_flowchart_rationale (v0.12.0) Free-text justification,
+#'   \strong{required} (non-empty) whenever \code{rob_dominated} or
+#'   \code{rob_substantial_difference} is supplied.
 #' @param small_values \strong{Required} (v0.5.1, breaking). Are small outcome
 #'   values desirable? \code{"desirable"} if small values are good (eg,
 #'   mortality, symptom severity) or \code{"undesirable"} if small values are
@@ -836,6 +879,24 @@
 #'       set Core GRADE Guide Fig 7-2 recommends.}
 #'     \item{rob_refit}{\code{TRUE} when the low-RoB refit was actually
 #'       performed.}
+#'     \item{rob_sensitivity}{(v0.12.0) After a low-RoB refit, the
+#'       all-studies analysis summarised as the sensitivity analysis it is:
+#'       \code{label} ("Sensitivity analysis including high risk of bias
+#'       studies"), \code{sm}, \code{estimate}, \code{lower}, \code{upper}
+#'       (display scale), \code{k}, \code{model}, \code{effect} (the
+#'       formatted Effect string) and \code{text} (the footnote sentence).
+#'       \code{NULL} otherwise. The Summary of Findings tables, the report and
+#'       the bundle print it as a footnote, never as the main estimate.}
+#'     \item{rob_flowchart}{(v0.12.0) The two Core GRADE Guide Fig 7-2
+#'       decision nodes: \code{computed_dominated},
+#'       \code{computed_substantial} (\code{NA} when not reached or not
+#'       assessable), \code{manual_dominated}, \code{manual_substantial}
+#'       (\code{NULL} unless answered manually), \code{rationale},
+#'       \code{dominated} and \code{substantial} (the answers the route
+#'       used), \code{subgroup_test} (\code{computable}, \code{statistic},
+#'       \code{df}, \code{pval}, \code{model}, \code{source}) and
+#'       \code{subgroup_alpha}. Only \code{subgroup_alpha} is set when the
+#'       flowchart was bypassed.}
 #'     \item{rob_direction_check}{(v0.6) \code{TRUE} when the legacy 0.5.x
 #'       direction-of-bias check decided risk of bias.}
 #'     \item{rob_some_concerns}{(v0.6) \code{"low"} or \code{"high"}: the
@@ -970,7 +1031,16 @@ grade_meta <- function(meta_obj,
                        large_effect_rationale           = NULL,
                        ci_ratio_shortcut                = c("when_ois_unavailable",
                                                             "always"),
-                       ci_ratio_scale                   = c("rr", "fitted")) {
+                       ci_ratio_scale                   = c("rr", "fitted"),
+                       # Risk of bias, Guide Fig 7-2 (v0.12.0): the subgroup
+                       # test's significance level and the reviewer's own
+                       # answers to the two decision nodes. Last, so no
+                       # positional call shifts. See R/domain_rob.R.
+                       rob_subgroup_alpha               =
+                         PMA_ROB_SUBGROUP_ALPHA,
+                       rob_dominated                    = NULL,
+                       rob_substantial_difference       = NULL,
+                       rob_flowchart_rationale          = NULL) {
 
   # --- input check ---
   if (!inherits(meta_obj, "meta")) {
@@ -1027,6 +1097,12 @@ grade_meta <- function(meta_obj,
     if (length(rob_some_concerns) > 1L) rob_some_concerns[1] else rob_some_concerns
   )
   rob_direction_check <- .check_rob_direction_check(rob_direction_check)
+  # Checked here too, not only inside assess_rob(): a bad level, or a manual
+  # node answer without its rationale, must abort before any gate that
+  # offers the caller something else to fix first.
+  rob_subgroup_alpha  <- .check_rob_subgroup_alpha(rob_subgroup_alpha)
+  .check_rob_flowchart_answers(rob_dominated, rob_substantial_difference,
+                               rob_flowchart_rationale)
 
   # --- Core GRADE 5 Indirectness subdomains (PICO) ---
   # With a subdomain table the domain judgment defaults to the worst case, and
@@ -1107,9 +1183,14 @@ grade_meta <- function(meta_obj,
                         small_values            = small_values,
                         threshold_internal      = threshold_internal,
                         rationale               = rob_rationale,
-                        rob_direction_check     = rob_direction_check)
+                        rob_direction_check     = rob_direction_check,
+                        rob_subgroup_alpha      = rob_subgroup_alpha,
+                        rob_dominated           = rob_dominated,
+                        rob_substantial_difference = rob_substantial_difference,
+                        rob_flowchart_rationale = rob_flowchart_rationale)
   rob_analysis_set <- attr(d_rob, "analysis_set") %||% "all"
   rob_high_idx     <- attr(d_rob, "high_idx")
+  rob_flowchart    <- attr(d_rob, "flowchart")
   # Read immediately, for the same reason as the two attributes above: neither
   # .append_domain_note() nor dplyr::bind_rows() promises to carry attributes
   # of the row through.
@@ -1435,6 +1516,18 @@ grade_meta <- function(meta_obj,
       meta_full          = meta_full,
       rob_analysis_set   = rob_analysis_set,
       rob_refit          = refit_done,
+      # (v0.12.0) The all-studies analysis, summarised, whenever the rated
+      # estimate is the low-RoB refit: every renderer shows it as a
+      # labelled sensitivity analysis and never as the main estimate.
+      rob_sensitivity    = if (refit_done) {
+        .rob_sensitivity_record(meta_full, outcome_type)
+      },
+      # (v0.12.0) Both Fig 7-2 decision nodes: computed answer, the
+      # reviewer's manual answer (NULL = none), the rationale and the
+      # subgroup test, so the Shiny app can label its "Auto (computed: ...)"
+      # choice and export_bundle() can replay the manual answers.
+      rob_flowchart      = c(rob_flowchart,
+                             list(subgroup_alpha = rob_subgroup_alpha)),
       # Which risk-of-bias reading produced the judgment. Kept on the object so
       # export_bundle() can replay a legacy rating as one even without
       # grade_args: the two readings rate the same data differently.
@@ -1487,6 +1580,46 @@ PMA_RULE_SET_LABELS <- c(
     ))
   }
   rule_set
+}
+
+# The label every renderer prints above or beside the all-studies estimate
+# after a low-RoB refit. One constant, so the SoF tables, the report, the
+# bundle and the Shiny app cannot word it differently.
+PMA_ROB_SENSITIVITY_LABEL <-
+  "Sensitivity analysis including high risk of bias studies"
+
+# The all-studies analysis, summarised for display after a low-RoB refit:
+# pooled estimate and CI on the display scale (ratio measures
+# back-transformed), k, the model, and the formatted string the SoF Effect
+# column would have shown. NULL when the object has no usable estimate.
+.rob_sensitivity_record <- function(meta_full, outcome_type = "relative") {
+  if (is.null(meta_full)) return(NULL)
+  pooled <- .pooled_estimate(meta_full)
+  if (is.null(pooled$est) || length(pooled$est) != 1L ||
+      !is.finite(pooled$est)) {
+    return(NULL)
+  }
+  sm <- .sm_of(meta_full)
+  is_log <- !is.null(sm) && sm %in% c("RR", "OR", "HR", "IRR", "RoM")
+  disp <- function(x) {
+    if (is.null(x) || length(x) != 1L) return(NA_real_)
+    if (is_log) exp(x) else x
+  }
+  effect_text <- tryCatch(format_effect(meta_full, outcome_type),
+                          error = function(e) NA_character_)
+  k <- as.integer(meta_full$k %||% NA_integer_)
+  list(
+    label    = PMA_ROB_SENSITIVITY_LABEL,
+    sm       = sm,
+    estimate = disp(pooled$est),
+    lower    = disp(pooled$lower),
+    upper    = disp(pooled$upper),
+    k        = k,
+    model    = if (isTRUE(meta_full$random)) "random" else "common",
+    effect   = effect_text,
+    text     = sprintf("%s: %s, k = %d (all studies; not the analysis rated).",
+                       PMA_ROB_SENSITIVITY_LABEL, effect_text, k)
+  )
 }
 
 # Append a sentence to a domain row's notes, preserving the " | " separator

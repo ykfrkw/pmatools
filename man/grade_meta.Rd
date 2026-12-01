@@ -62,7 +62,11 @@ grade_meta(
   large_effect = c("auto", "plausible", "implausible"),
   large_effect_rationale = NULL,
   ci_ratio_shortcut = c("when_ois_unavailable", "always"),
-  ci_ratio_scale = c("rr", "fitted")
+  ci_ratio_scale = c("rr", "fitted"),
+  rob_subgroup_alpha = PMA_ROB_SUBGROUP_ALPHA,
+  rob_dominated = NULL,
+  rob_substantial_difference = NULL,
+  rob_flowchart_rationale = NULL
 )
 }
 \arguments{
@@ -181,7 +185,9 @@ branch's "Are there substantial differences in estimate of effect between
 high and low risk of bias studies?" node, symmetrically. The answer is
 yes when the two estimates fall in different zones relative to
 \eqn{\pm}threshold, or in the same non-trivial zone with a relative
-change beyond this value \emph{in either direction}. Yes restricts the
+change beyond this value \emph{in either direction} -- \strong{and}
+(v0.12.0) the test for subgroup differences between the high- and
+low-RoB studies reaches \code{p < rob_subgroup_alpha}. Yes restricts the
 analysis to the low risk of bias studies; neither answer rates down. The
 Guide's criteria are qualitative, so these numbers are pmatools'.
 
@@ -791,6 +797,50 @@ possible the fitted OR ratio and its cut-off of 2.5 are used and the notes
 say so. \code{"fitted"} reads the ratio on the fitted scale with its own
 cut-off, as before 0.11.0. Other measures are unaffected.
 \strong{Behaviour change (v0.11.0)} for OR fits on the CI-ratio path.}
+
+\item{rob_subgroup_alpha}{(v0.12.0) Significance level of the test for
+subgroup differences between high and low risk of bias studies. Default
+\code{PMA_ROB_SUBGROUP_ALPHA} (\code{0.05}), compared strictly
+(\code{<}). Under the default reading of Core GRADE Guide Fig 7-2 the
+"Are there substantial differences in estimate of effect between high
+and low risk of bias studies?" node answers Yes only when the estimates
+differ enough to matter (see \code{rob_inflation_threshold}) \emph{and}
+this test has \code{p < rob_subgroup_alpha}: the Guide asks for "formal
+tests of subgroup differences", and a shift that chance explains is no
+reason to discard studies. The test is the one
+\code{\link{plot_forest_rob}} prints ("Test for subgroup differences"):
+the between-subgroup Q of \pkg{meta} on the same model (random effects
+when the meta object is random, common effect otherwise), with an
+inverse-variance common-effect Q-between from the study estimates as the
+fallback when the refit is impossible. A test that cannot be computed
+keeps all studies. The level is a pmatools convention (the subgroup
+credibility instruments' conventional 0.05), not a Core GRADE number.
+Not read under \code{rob_direction_check = TRUE}, whose 0.5.x verdicts
+are frozen. Reported as the \code{subgroup_test} fact.}
+
+\item{rob_dominated, rob_substantial_difference}{(v0.12.0) \code{NULL}
+(default: use the computed answer), \code{TRUE} or \code{FALSE}: the
+reviewer's own answer to Core GRADE Guide Fig 7-2's two decision nodes,
+"Is the evidence dominated by high risk of bias studies?" and "Are there
+substantial differences in estimate of effect between high and low risk
+of bias studies?". A manual answer replaces the computed one at that
+node and the route continues from it: \code{rob_dominated = TRUE} rates
+down one level on all studies (under \code{rob_direction_check = TRUE},
+the legacy five-rule check then decides the depth);
+\code{rob_dominated = FALSE} goes on to the substantial-differences
+node, whose answer picks the analysis set. A substantial-differences
+answer on a route that ends at the dominance node is reported as not
+applied. The \code{flow_path} fact follows the manual route, and the
+notes, the \code{manual_dominance} / \code{manual_substantial_difference}
+facts and \code{$rob_flowchart} keep the computed answer beside the
+reviewer's. Different from the scalar \code{rob} override, which
+bypasses the flowchart altogether (and cannot be combined with these).
+Only used when \code{rob} is a vector or column name, and not applied
+when no study is at high risk of bias.}
+
+\item{rob_flowchart_rationale}{(v0.12.0) Free-text justification,
+\strong{required} (non-empty) whenever \code{rob_dominated} or
+\code{rob_substantial_difference} is supplied.}
 }
 \value{
 An S3 object of class \code{pmatools} containing:
@@ -847,6 +897,24 @@ low-RoB analysis when one was performed, otherwise the original.}
 set Core GRADE Guide Fig 7-2 recommends.}
 \item{rob_refit}{\code{TRUE} when the low-RoB refit was actually
 performed.}
+\item{rob_sensitivity}{(v0.12.0) After a low-RoB refit, the
+all-studies analysis summarised as the sensitivity analysis it is:
+\code{label} ("Sensitivity analysis including high risk of bias
+studies"), \code{sm}, \code{estimate}, \code{lower}, \code{upper}
+(display scale), \code{k}, \code{model}, \code{effect} (the
+formatted Effect string) and \code{text} (the footnote sentence).
+\code{NULL} otherwise. The Summary of Findings tables, the report and
+the bundle print it as a footnote, never as the main estimate.}
+\item{rob_flowchart}{(v0.12.0) The two Core GRADE Guide Fig 7-2
+decision nodes: \code{computed_dominated},
+\code{computed_substantial} (\code{NA} when not reached or not
+assessable), \code{manual_dominated}, \code{manual_substantial}
+(\code{NULL} unless answered manually), \code{rationale},
+\code{dominated} and \code{substantial} (the answers the route
+used), \code{subgroup_test} (\code{computable}, \code{statistic},
+\code{df}, \code{pval}, \code{model}, \code{source}) and
+\code{subgroup_alpha}. Only \code{subgroup_alpha} is set when the
+flowchart was bypassed.}
 \item{rob_direction_check}{(v0.6) \code{TRUE} when the legacy 0.5.x
 direction-of-bias check decided risk of bias.}
 \item{rob_some_concerns}{(v0.6) \code{"low"} or \code{"high"}: the

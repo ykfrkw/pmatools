@@ -4,7 +4,7 @@
 
 **Public URL:** https://yuki-furukawa.shinyapps.io/pmatools/
 **Deployment:** shinyapps.io (account: `yuki-furukawa`, appId: `17697029`)
-**App version:** 3.9.1 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
+**App version:** 3.10.0 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
 
 ---
 
@@ -750,6 +750,48 @@ cannot produce anything else; the check is against a hand-crafted message, and
 an unrecognised value is dropped rather than written, because a value that
 reached `state$rob_table` unrecognised would land the study in the `"unknown"`
 stratum where the app shows no warning.
+
+#### 3.4.3b Risk of bias — answering Fig 7-2's nodes, and what a refit presents [3.10.0]
+
+**The reviewer can answer both decision nodes.** Under the RoB evaluation, a
+collapsed `.inputs_details` block, *Answer the flowchart's decision nodes
+yourself*, holds two radios, `rob_dominated_answer` ("Is evidence dominated by
+high risk of bias studies?") and `rob_substantial_answer` ("Are there
+substantial differences…?"), each with the choices `auto` / `yes` / `no`, and
+a `rob_flowchart_rationale` textarea shown once either leaves Auto. The Auto
+label names the computed answer: "Auto (computed: Yes)", "Auto (computed: No)",
+"Auto (computed: not reached)", or "Auto (computed: not yet computed)" before
+the first rating. An observer relabels it from the latest rating with
+`updateRadioButtons()` and keeps the selection. `pma_rob_flowchart_args()`
+(`R/column_roles.R`) maps the inputs onto `grade_meta()`'s `rob_dominated`,
+`rob_substantial_difference` and `rob_flowchart_rationale`: a node on Auto sends
+nothing; a manual answer without a rationale sends nothing and a notification
+says why; the scalar RoB override bypasses the flowchart and the answers with
+it. The flowchart highlight follows the answers, because it lights the package's
+`flow_path`, which follows them. The three ids are outcome answers
+(`PMA_OUTCOME_INPUT_IDS$rob`), so they are banked and restored per outcome, and
+`PMA_GRADE_ARGS_EXPORTED` carries the arguments into the bundled `analysis.R`;
+`pma_outcome_grade_args()` recovers them from a banked rating's
+`$rob_flowchart`.
+
+**After a low-RoB refit every presentation is the refit.** `presented_ma`
+(`R/step3_grade.R`) is a reactiveVal holding `pma_presented_meta(g, state$ma)`:
+`g$meta` when the latest rating refitted, `state$ma` otherwise. It is updated
+only when `pma_meta_signature()` changes, so an unrelated re-rating redraws
+nothing. The Inconsistency and Indirectness forests and the whole Publication
+bias tab (its k, Egger's test, trim-and-fill and plots, through
+`step3_pubias_server(..., presented_ma = )`) read it. `state$ma` is kept where
+it has to be: **Step 2** (the analysis as run, all studies), the RoB-stratified
+forest (the RoB judgment's evidence), the missing-results auto-seed (study
+rows), and the Configuration and OIS seeders, which seed inputs before RoB is
+judged. The all-studies analysis appears only in `pma_rob_sensitivity_block()`,
+a collapsed `<details>` on Final certainty, *Sensitivity analysis: including
+high risk of bias studies (N studies)*, with its effect, its forest and "Not
+the analysis rated". The analysis-set banner lists "Rated: low risk of bias
+only (k)" first and "Sensitivity analysis: including high risk of bias studies
+(N)" second, and its rule text names the subgroup test and the manual answers.
+Export's *Sensitivity forest including high risk of bias studies* box is the
+package's `"forest_full"`.
 
 #### 3.4.4 Educational copy (final, American English) — RoB
 
