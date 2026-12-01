@@ -225,7 +225,12 @@ PMA_OUTCOME_INPUT_IDS <- list(
   # persists across a change of outcome. Moving its widget to this tab did not
   # change that. (rob_inf_threshold used to sit beside it here; the slider is
   # gone and the package default applies unconditionally.)
-  rob = c("rob_override", "rob_override_rationale", "rob_confirm_na"),
+  # The two Fig 7-2 decision-node answers and their shared rationale
+  # (pmatools 0.12.0) are answers about this outcome's evidence, like the
+  # override beside them.
+  rob = c("rob_dominated_answer", "rob_substantial_answer",
+          "rob_flowchart_rationale",
+          "rob_override", "rob_override_rationale", "rob_confirm_na"),
   # Step 3 - Inconsistency. ci_diff and threshold_side are gone: Core GRADE
   # 3's Steps 1 and 2 are derived by .auto_inconsistency(), and the app no
   # longer asks questions the algorithm has already answered. Step 3
@@ -394,6 +399,11 @@ PMA_GRADE_ARGS_EXPORTED <- c(
   # the package default (PMA_ROB_INFLATION_THRESHOLD) into the bundled
   # analysis.R.
   "rob", "rob_rationale", "rob_some_concerns",
+  # The reviewer's answers to Core GRADE Guide Fig 7-2's two decision nodes
+  # (pmatools 0.12.0). Emitted only when set (pma_rob_flowchart_args() names
+  # nothing for a node left on Auto); without them the bundled analysis.R
+  # re-computes both nodes and can land on a different analysis set.
+  "rob_dominated", "rob_substantial_difference", "rob_flowchart_rationale",
   "small_values",
   "indirectness", "indirectness_rationale", "indirectness_subdomains",
   "inconsistency", "inconsistency_rationale", "inconsistency_ci_diff",

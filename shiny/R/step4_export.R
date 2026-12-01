@@ -59,7 +59,7 @@ step4_ui <- function() {
           "Reproducible R script"                                = "script",
           "Results text"                                         = "results",
           "Forest plot (PDF)"                                    = "forest",
-          "Forest plot, all studies (PDF, after a low-RoB refit)" = "forest_full",
+          "Sensitivity forest including high risk of bias studies (PDF, after a low-RoB refit)" = "forest_full",
           "Forest plot stratified by RoB (PDF)"                  = "forest_rob",
           "Funnel plot (PDF)"                                    = "funnel",
           "Trim-and-fill funnel (PDF, k>=10)"                    = "funnel_trimfill",
@@ -368,7 +368,10 @@ step4_server <- function(input, output, session, state) {
         return(NULL)
       }
       lookup <- d[!duplicated(d$studlab), c("studlab", "rob"), drop = FALSE]
-      out <- as.character(lookup$rob[match(as.character(g$meta$studlab),
+      # meta_full: the stratified forest is drawn from every study, also
+      # after a low-RoB refit (see .rob_labels_for_outcome() in the package).
+      out <- as.character(lookup$rob[match(as.character(
+                                             (g$meta_full %||% g$meta)$studlab),
                                            as.character(lookup$studlab))])
       out[is.na(out) | !nzchar(trimws(out))] <- "*"
       out

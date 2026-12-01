@@ -783,7 +783,7 @@ test_that("results.txt names the analysis set when grade_meta refit on low RoB",
   txt <- read_bundle_results(zip_path)
 
   expect_false(any(grepl("^\\[ Meta-analysis summary \\]$", txt)))
-  expect_true(any(grepl("[ Meta-analysis summary - all studies (4 studies; NOT the analysis rated below) ]",
+  expect_true(any(grepl("[ Meta-analysis summary - all studies (4 studies; NOT the analysis rated below) - Sensitivity analysis including high risk of bias studies ]",
                         txt, fixed = TRUE)))
   expect_true(any(grepl("[ Meta-analysis summary - low risk of bias studies only (3 of 4 studies; rated below) ]",
                         txt, fixed = TRUE)))

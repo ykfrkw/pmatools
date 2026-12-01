@@ -438,6 +438,47 @@ step3_ui <- function(state = NULL) {
           pma_domain_reference(EDU_COPY$domains$rob),
           shiny::uiOutput("threshold_block_rob"),
           shiny::uiOutput("rob_evaluation"),
+          # The reviewer's own answers to the two decision nodes of the chart
+          # above (pmatools 0.12.0). Auto sends nothing and the computed
+          # answer stands; Yes / No replace it at that node, the highlighted
+          # route follows, and the shared rationale is required - without it
+          # the answers are not sent, like the scalar override further down.
+          # Static widgets with fixed labels, never updated from the
+          # server: the computed answer has its own output under each radio,
+          # so a re-rating can neither revert a click nor carry one
+          # outcome's answer into the next.
+          .inputs_details(open = TRUE,
+            title = "Answer the flowchart's decision nodes yourself",
+            htmltools::p(class = "pma-card-subtitle",
+              paste0("Auto uses the answer computed from the data. Choose ",
+                     "Yes or No only when your own judgment differs, and ",
+                     "say why below: the route, the judgment and the ",
+                     "analysis set then follow your answer, and the ",
+                     "computed answer is kept beside it in the notes.")),
+            shiny::radioButtons("rob_dominated_answer",
+              "Is the evidence dominated by high risk of bias studies?",
+              choiceNames  = PMA_ROB_NODE_CHOICE_NAMES,
+              choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
+              selected = "auto", inline = TRUE),
+            shiny::uiOutput("rob_dominated_computed"),
+            shiny::radioButtons("rob_substantial_answer",
+              paste0("Are there substantial differences in estimate of ",
+                     "effect between high and low risk of bias studies?"),
+              choiceNames  = PMA_ROB_NODE_CHOICE_NAMES,
+              choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
+              selected = "auto", inline = TRUE),
+            shiny::uiOutput("rob_substantial_computed"),
+            shiny::conditionalPanel(
+              paste0("(input['rob_dominated_answer'] || 'auto') != 'auto' || ",
+                     "(input['rob_substantial_answer'] || 'auto') != 'auto'"),
+              shiny::textAreaInput(
+                "rob_flowchart_rationale",
+                "Rationale (required for a manual answer)",
+                rows = 2, width = "100%",
+                placeholder = paste0("State why the computed answer was ",
+                                     "replaced."))
+            )
+          ),
           # Review-wide, and edited here because this is the tab where it
           # decides something: it sets which side of the binary split each
           # study falls on, and the stratified forest below draws exactly that
@@ -997,6 +1038,19 @@ step3_ui <- function(state = NULL) {
         shiny::tabPanel("Final certainty",
           shiny::uiOutput("cert_incomplete_banner"),
           shiny::uiOutput("analysis_set_banner_cert"),
+          # The all-studies analysis after a low-RoB refit. Static, so a
+          # re-rating fills it in place without collapsing it; shown only
+          # while output.rob_sensitivity_shown is TRUE.
+          shiny::conditionalPanel("output.rob_sensitivity_shown",
+            htmltools::tags$details(
+              class = "pma-rob-sensitivity",
+              htmltools::tags$summary(
+                shiny::textOutput("rob_sensitivity_summary", inline = TRUE)),
+              htmltools::p(class = "pma-card-subtitle",
+                shiny::textOutput("rob_sensitivity_text", inline = TRUE)),
+              htmltools::div(class = "pma-forest-image",
+                shiny::imageOutput("rob_sensitivity_forest",
+                                   height = "auto")))),
           htmltools::h5("Core GRADE Evidence Profile"),
           htmltools::div(
             style = "margin-top: 0.5rem; margin-bottom: 1rem;",
@@ -2654,7 +2708,12 @@ step3_server <- function(input, output, session, state) {
                        suspendWhenHidden = FALSE)
 
   output$ois_sd_ui <- shiny::renderUI({
-    obj <- state$ma
+    # The rated analysis: after a low-RoB refit the pooled SD of the low
+    # risk of bias studies. Safe to follow the refit: the OIS feeds only
+    # Imprecision, and the refit is decided by Risk of Bias, which never
+    # reads it. (The control-group risk cannot follow it the same way - see
+    # pma_analysis_set_banner().)
+    obj <- presented_ma() %||% state$ma
     # The OIS formula is 2(z_a+z_b)^2 sigma^2 / delta^2, so sigma and the
     # threshold have to be on the same scale. An SMD threshold is already in
     # within-study SD units, which makes sigma 1; prefilling the raw pooled SD
@@ -2914,11 +2973,29 @@ step3_server <- function(input, output, session, state) {
       rob_arg       <- rob_ov$value
       rob_rationale <- rob_ov$rationale
     }
+    # Manual answers to the two Fig 7-2 decision nodes. Not sent while the
+    # scalar override is in force (it bypasses the flowchart, and grade_meta()
+    # would abort on the combination), nor without the rationale.
+    flow <- pma_rob_flowchart_args(
+      input$rob_dominated_answer, input$rob_substantial_answer,
+      input$rob_flowchart_rationale, bypassed = !is.null(rob_ov$value))
+    if (identical(flow$status, "rationale_missing")) {
+      shiny::showNotification(
+        paste0("Risk of Bias: manual flowchart answer ignored - a written ",
+               "rationale is required."),
+        id = "rob_flowchart_rationale_missing", type = "warning",
+        duration = 6)
+    } else if (identical(flow$status, "bypassed")) {
+      shiny::showNotification(
+        paste0("Risk of Bias: the manual flowchart answers are not used ",
+               "while the overall judgment is overridden."),
+        id = "rob_flowchart_bypassed", type = "message", duration = 6)
+    }
     # .rob_some_concerns_setting() used to be called down in the argument list,
     # after the other four domains had been resolved. It is a pure read of
     # input$/state$ with no notification, so reading it here changes nothing
     # but the line it sits on.
-    list(
+    c(list(
       rob                      = rob_arg,
       rob_rationale            = rob_rationale,
       # Where the low/high boundary falls. The app defaults to "high" (only
@@ -2938,7 +3015,11 @@ step3_server <- function(input, output, session, state) {
       # applies unconditionally, and export_bundle() writes that same value
       # into the bundled analysis.R. Not naming the number here is the point:
       # it moved from 0.10 to 0.20 in 0.5.1 and the app followed for free.
-    )
+      # rob_subgroup_alpha (0.12.0) is not passed for the same reason.
+    ),
+    # Only the names actually set, so pma_grade_arg_specs() emits nothing
+    # for a node left on Auto.
+    flow$args)
   }
 
   # --- Inconsistency: scalar override + rationale, or manual flowchart ---
@@ -3873,6 +3954,83 @@ step3_server <- function(input, output, session, state) {
   output$analysis_set_banner_cert <- shiny::renderUI(
     pma_analysis_set_banner(grade_obj()))
 
+  # ----- The analysis every display after Risk of Bias is drawn from -------
+  # The low-RoB refit once Fig 7-2 restricted the evidence, state$ma
+  # otherwise (pma_presented_meta()). Held in a reactiveVal and replaced only
+  # when the analysis itself changes, so an unrelated re-rating (a rationale
+  # keystroke) does not redraw every forest and funnel. Read by the
+  # Inconsistency and Indirectness forests, the publication-bias wizard and
+  # its plots (step3_pubias_server()), and the Final certainty tab. Step 2,
+  # the RoB-stratified forest and the Configuration tab keep reading
+  # state$ma: they come before the risk of bias judgment, and the stratified
+  # forest is that judgment's evidence and needs every study.
+  #
+  # grade_obj() is read under tryCatch: before a rating exists it ends in
+  # req(), and that must fall back to state$ma rather than stop the observer.
+  presented_ma <- shiny::reactiveVal(NULL)
+  # The Step 2 analysis the presented one was last derived from. A plain
+  # variable, not reactive state: it only remembers, for the comparison.
+  presented_from <- NULL
+  shiny::observe({
+    ma  <- state$ma
+    g   <- tryCatch(grade_obj(), error = function(e) NULL)
+    nxt <- pma_presented_meta(g, ma)
+    ma_changed <- !identical(ma, presented_from)
+    presented_from <<- ma
+    if (pma_presented_meta_changed(shiny::isolate(presented_ma()), nxt,
+                                   ma_changed)) {
+      presented_ma(nxt)
+    }
+  })
+
+  # The computed answer to each Fig 7-2 decision node, beside its radio.
+  # Outputs only: the radios themselves are never updated from here.
+  .rob_node_computed <- function(field) {
+    g  <- tryCatch(grade_obj(), error = function(e) NULL)
+    fc <- g$rob_flowchart
+    bypassed <- nzchar(input$rob_override %||% "")
+    computed <- if (!is.null(fc$computed_dominated)) fc[[field]]
+    htmltools::p(class = "pma-card-subtitle", style = "margin: -0.25rem 0 0.5rem;",
+                 pma_rob_node_computed_text(computed, bypassed = bypassed))
+  }
+  output$rob_dominated_computed <- shiny::renderUI(
+    .rob_node_computed("computed_dominated"))
+  output$rob_substantial_computed <- shiny::renderUI(
+    .rob_node_computed("computed_substantial"))
+
+  # The all-studies analysis on the Final certainty tab, collapsed and
+  # labelled as the sensitivity analysis it is. The container is static in
+  # step3_ui(); these fill it and say whether to show it.
+  output$rob_sensitivity_shown <- shiny::reactive({
+    g <- tryCatch(grade_obj(), error = function(e) NULL)
+    !is.null(pma_rob_sensitivity_summary(g))
+  })
+  shiny::outputOptions(output, "rob_sensitivity_shown",
+                       suspendWhenHidden = FALSE)
+  output$rob_sensitivity_summary <- shiny::renderText({
+    g <- tryCatch(grade_obj(), error = function(e) NULL)
+    pma_rob_sensitivity_summary(g) %||% ""
+  })
+  output$rob_sensitivity_text <- shiny::renderText({
+    g <- tryCatch(grade_obj(), error = function(e) NULL)
+    pma_rob_sensitivity_text(g) %||% ""
+  })
+  output$rob_sensitivity_forest <- shiny::renderImage({
+    g <- tryCatch(grade_obj(), error = function(e) NULL)
+    full <- if (isTRUE(g$rob_refit)) g$meta_full
+    if (is.null(full)) {
+      return(list(src = "", contentType = "image/png", alt = "", width = "100%"))
+    }
+    pma_render_trimmed(
+      width  = 1400,
+      height = 200 + 80 * (full$k %||% 0L) + 400,
+      plot_fn = function() {
+        plot_forest(full, auto_layout = TRUE, title = paste0(
+          "All studies - ", pma_rob_sensitivity_label()))
+      }
+    )
+  }, deleteFile = TRUE)
+
   # output$rob_how_body was deleted here, with pma_how_collapse() and the five
   # EDU_COPY `how` bodies. It was live only because it interpolated
   # input$rob_inf_threshold, and that slider is gone too - producer and
@@ -4200,7 +4358,8 @@ step3_server <- function(input, output, session, state) {
 
   # ----- Indirectness stratified forest plot (mirror of RoB) -----
   output$indir_forest <- shiny::renderImage({
-    obj <- state$ma
+    # The rated analysis: the low-RoB refit once Fig 7-2 restricted it.
+    obj <- presented_ma()
     if (is.null(obj) || !.has_indir_forest_input()) return(NULL)
     indir_vec <- if (!is.null(state$data) && "indirectness" %in% names(state$data)) {
       .study_covariate(as.character(obj$studlab), "indirectness", default = "low")
@@ -4218,7 +4377,8 @@ step3_server <- function(input, output, session, state) {
 
   # ----- Inconsistency forest plot (render generous, trim, display) -----
   output$incon_forest <- shiny::renderImage({
-    obj <- state$ma
+    # The rated analysis: the low-RoB refit once Fig 7-2 restricted it.
+    obj <- presented_ma()
     if (is.null(obj)) {
       return(list(src = "", contentType = "image/png",
                   alt = "Run analysis first.", width = "100%"))
@@ -4251,7 +4411,8 @@ step3_server <- function(input, output, session, state) {
     threshold_baseline_state = threshold_baseline_state,
     .rare_active             = .rare_active,
     .display_args            = .display_args,
-    .threshold_grade_args    = .threshold_grade_args)
+    .threshold_grade_args    = .threshold_grade_args,
+    presented_ma             = presented_ma)
 
   # output$indirectness_banner and the state$indir_reviewed flag behind it were
   # deleted here. The banner said "no indirectness judgment recorded yet", and

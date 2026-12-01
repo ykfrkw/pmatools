@@ -124,17 +124,38 @@
 #   appreciable. It is drawn with one outgoing edge.
 #
 #   DEFAULT READING (rob_direction_check = FALSE) IS SYMMETRIC, as the node is
-#   worded. .assess_rob_magnitude() answers it:
-#     substantially different  <=>  zone(TE_all) != zone(TE_low), or both in
-#       the same non-trivial zone with |(|TE_all| - |TE_low|) / |TE_low||
-#       > rob_inflation_threshold (either direction).
+#   worded. .assess_rob_magnitude() answers it, and BOTH halves must hold:
+#     substantially different  <=>  (a) the estimates differ enough to matter:
+#                                       zone(TE_all) != zone(TE_low), or both in
+#                                       the same non-trivial zone with
+#                                       |(|TE_all| - |TE_low|) / |TE_low||
+#                                       > rob_inflation_threshold (either
+#                                       direction)
+#                                   AND (b) the test for subgroup differences
+#                                       between the high- and low-RoB studies
+#                                       has p < rob_subgroup_alpha
+#                                       (PMA_ROB_SUBGROUP_ALPHA, 0.05).
 #   The Guide's criteria are qualitative ("differing clinical decisions on the
 #   basis of low or high risk of bias studies or, alternatively, point
-#   estimates on different sides of and far from the decision threshold"), so the
-#   numbers are pmatools' and .ROB_SYMMETRIC_NODE_NOTE says so. The Guide also
-#   asks for "formal tests of subgroup differences between trials", which
-#   pmatools does not run; the note points the reader at them. A comparison
-#   that cannot be made keeps all studies.
+#   estimates on different sides of and far from the decision threshold"), so
+#   the numbers in (a) are pmatools' and .ROB_SYMMETRIC_NODE_NOTE says so. The
+#   Guide also asks for "formal tests of subgroup differences between trials";
+#   (b) is that test, computed by .rob_subgroup_test() with {meta}'s own
+#   subgroup machinery on the same model, so its p-value is the one the
+#   stratified forest (plot_forest_rob()) prints under "Test for subgroup
+#   differences". Until 0.11.x (a) alone decided, and a point-estimate shift
+#   between two statistically compatible subgroups was enough to drop studies.
+#   A comparison that cannot be made, and a test that cannot be computed, both
+#   keep all studies.
+#
+#   MANUAL ANSWERS (v0.12.0): rob_dominated and rob_substantial_difference
+#   (TRUE / FALSE, NULL = computed) let the reviewer answer either decision
+#   node; rob_flowchart_rationale is then required. A manual answer replaces
+#   the computed one at that node only, the route continues from it, and the
+#   notes, the facts and attr(row, "flowchart") keep the computed answer it
+#   replaced beside the reviewer's. Both modes honour them. With no high-RoB
+#   study at all there is nothing for either node to weigh, and they are set
+#   aside with a note.
 #
 #   In legacy mode the node is read with the directional five-rule verdict
 #   instead (rules 3-5 = different, 1-2 = similar), as in 0.5.1, with
@@ -184,6 +205,24 @@
 # comparison stays strict (`>`), so a change exactly at the threshold counts as
 # similar.
 PMA_ROB_INFLATION_THRESHOLD <- 0.20
+
+# Significance level of the test for subgroup differences between the high-
+# and low-RoB studies, below which a shift past the inflation threshold (or a
+# change of zone) counts as "substantially different" on the undominated
+# branch. A pmatools convention, not a Core GRADE number: the Guide asks for
+# "formal tests of subgroup differences" without naming a level. 0.05 is the
+# conventional level of the subgroup-credibility instruments the Guide's
+# wording follows (ICEMAN, Schandelmaier 2020, and the Sun 2010/2012 criteria
+# before it), which ask whether chance is an unlikely explanation of the
+# difference. Above it, chance is not excluded, and dropping the high-RoB
+# studies would discard evidence over a difference the data cannot tell from
+# noise -- so all studies are kept. Tests of subgroup differences are often
+# underpowered; a reviewer who judges the difference real despite the test
+# answers the node manually (rob_substantial_difference = TRUE, with
+# rob_flowchart_rationale). Every default that names it (assess_rob(),
+# .flowchart_rob(), .assess_rob_magnitude(), grade_meta()) and
+# export_bundle()'s fallback read this value; the comparison is strict (`<`).
+PMA_ROB_SUBGROUP_ALPHA <- 0.05
 
 # --------------------------------------------------------------------------
 # Flowchart node vocabulary (inst/figures/rob.svg, Guide Fig 7-2)
@@ -271,10 +310,12 @@ PMA_ROB_INFLATION_THRESHOLD <- 0.20
   "threshold); the numeric operationalisation -- a change of zone relative to ",
   "the +/-threshold, or a relative change in magnitude above the inflation ",
   "threshold in either direction -- is pmatools'. The Guide also asks for ",
-  "formal tests of subgroup differences between the trials, bearing in mind ",
-  "that they are often underpowered; pmatools does not run one here, so ",
-  "inspect plot_forest_rob() and its subgroup test before relying on this ",
-  "answer."
+  "formal tests of subgroup differences between the trials; pmatools ",
+  "requires that test (the one plot_forest_rob() prints) to reach p below ",
+  "the subgroup significance level as well, so a shift that chance explains ",
+  "keeps all studies. Such tests are often underpowered: a reviewer who ",
+  "judges the difference real despite the test answers this node manually ",
+  "(rob_substantial_difference, with rob_flowchart_rationale)."
 )
 
 # Appended where a LEGACY automated path stops at one level although a
@@ -377,10 +418,21 @@ PMA_ROB_INFLATION_THRESHOLD <- 0.20
 #' @param threshold_internal Clinical decision threshold on the analysis
 #'   scale (defines the trivial zone). Under the legacy check it also decides
 #'   how deep rule 5 goes.
+#' @param rob_subgroup_alpha Significance level of the test for subgroup
+#'   differences (high vs low risk of bias) that the default reading of the
+#'   substantial-differences node also requires. Default
+#'   `PMA_ROB_SUBGROUP_ALPHA` (`0.05`), strict `<`. Not read in legacy mode.
+#' @param rob_dominated,rob_substantial_difference `NULL` (default: computed)
+#'   or `TRUE` / `FALSE`: the reviewer's own answer to the dominance node and
+#'   to the substantial-differences node of Guide Fig 7-2.
+#' @param rob_flowchart_rationale Required, non-empty, whenever either manual
+#'   answer is supplied.
 #' @return A 1-row tibble with attributes `"analysis_set"` (`"all"` or
-#'   `"low_only"`) and `"high_idx"` (a logical vector aligned to
+#'   `"low_only"`), `"high_idx"` (a logical vector aligned to
 #'   `meta_obj$studlab`, so it can be passed straight to
-#'   `update.meta(subset = )`, or `NULL`).
+#'   `update.meta(subset = )`, or `NULL`) and `"flowchart"` (the computed and
+#'   manual answers at both nodes, and the subgroup test), or `NULL` off the
+#'   flowchart.
 #' @noRd
 assess_rob <- function(rob, meta_obj,
                        rob_some_concerns       = "low",
@@ -391,10 +443,18 @@ assess_rob <- function(rob, meta_obj,
                        small_values            = NULL,
                        threshold_internal      = NULL,
                        rationale               = NULL,
-                       rob_direction_check     = FALSE) {
+                       rob_direction_check     = FALSE,
+                       rob_subgroup_alpha      = PMA_ROB_SUBGROUP_ALPHA,
+                       rob_dominated           = NULL,
+                       rob_substantial_difference = NULL,
+                       rob_flowchart_rationale = NULL) {
   k <- meta_obj$k
 
   rob_direction_check <- .check_rob_direction_check(rob_direction_check)
+  rob_subgroup_alpha  <- .check_rob_subgroup_alpha(rob_subgroup_alpha)
+  manual <- .check_rob_flowchart_answers(rob_dominated,
+                                         rob_substantial_difference,
+                                         rob_flowchart_rationale)
   # The legacy check cannot run without a direction, so it keeps the 0.5.1
   # entry gate. The default reading has no direction and only rejects a
   # malformed value, never a missing one.
@@ -403,6 +463,19 @@ assess_rob <- function(rob, meta_obj,
   }
   rob_some_concerns      <- .check_rob_some_concerns(rob_some_concerns)
   rob_dominant_threshold <- .check_dominant_threshold(rob_dominant_threshold)
+
+  # Manual flowchart answers answer the flowchart; a scalar rob (or none)
+  # bypasses it, so the two cannot be combined without one of them being
+  # silently discarded.
+  if (manual$any && .rob_bypasses_flowchart(rob)) {
+    rlang::abort(paste0(
+      "rob_dominated / rob_substantial_difference answer the Core GRADE Guide ",
+      "Fig 7-2 flowchart, which ",
+      if (is.null(rob)) "rob = NULL" else "a scalar rob override",
+      " bypasses. Supply per-study risk of bias ratings (a vector or a ",
+      "column name), or drop the manual flowchart answers."
+    ))
+  }
 
   # NULL -> default "no"
   if (is.null(rob)) {
@@ -512,7 +585,11 @@ assess_rob <- function(rob, meta_obj,
                         threshold_internal  = threshold_internal,
                         some_concerns_as    = rob_some_concerns,
                         override_notes      = ovr$notes,
-                        direction_check     = rob_direction_check)
+                        direction_check     = rob_direction_check,
+                        subgroup_alpha      = rob_subgroup_alpha,
+                        manual_dominated    = manual$dominated,
+                        manual_substantial  = manual$substantial,
+                        manual_rationale    = manual$rationale)
 
   # .flowchart_rob() works in k-space, but the only consumer of "high_idx"
   # (grade_meta() -> .refit_low_rob() -> update.meta(subset = )) indexes the
@@ -539,6 +616,72 @@ assess_rob <- function(rob, meta_obj,
     ))
   }
   x
+}
+
+# The subgroup significance level: a single number in (0, 1). Shared by
+# assess_rob() and grade_meta() for the same reason as the flag above.
+.check_rob_subgroup_alpha <- function(x) {
+  if (is.null(x)) return(PMA_ROB_SUBGROUP_ALPHA)
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x <= 0 ||
+      x >= 1) {
+    rlang::abort(paste0(
+      "rob_subgroup_alpha must be a single number in (0, 1): the significance ",
+      "level the test for subgroup differences between high and low risk of ",
+      "bias studies must reach before Core GRADE Guide Fig 7-2's ",
+      "substantial-differences node answers Yes. Default ",
+      "PMA_ROB_SUBGROUP_ALPHA (0.05)."
+    ))
+  }
+  x
+}
+
+# The reviewer's manual answers to the two decision nodes. Each is NULL
+# (computed) or a single TRUE / FALSE; either one makes the rationale
+# mandatory, the transparency gate every override in pmatools carries.
+.check_rob_flowchart_answers <- function(dominated, substantial, rationale) {
+  check_flag <- function(x, arg) {
+    if (is.null(x)) return(NULL)
+    if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+      rlang::abort(sprintf(paste0(
+        "%s must be NULL (use the computed answer), TRUE or FALSE: the ",
+        "reviewer's own answer to a Core GRADE Guide Fig 7-2 decision node."),
+        arg))
+    }
+    x
+  }
+  dominated   <- check_flag(dominated, "rob_dominated")
+  substantial <- check_flag(substantial, "rob_substantial_difference")
+  any_manual  <- !is.null(dominated) || !is.null(substantial)
+  if (!any_manual) {
+    return(list(dominated = NULL, substantial = NULL, rationale = NULL,
+                any = FALSE))
+  }
+  ok <- is.character(rationale) && length(rationale) == 1L &&
+    !is.na(rationale) && nzchar(trimws(rationale))
+  if (!ok) {
+    rlang::abort(paste0(
+      "rob_flowchart_rationale is required when rob_dominated or ",
+      "rob_substantial_difference is supplied: a manual answer to a Core ",
+      "GRADE Guide Fig 7-2 decision node replaces the computed one, so it ",
+      "needs a written justification (a single non-empty string)."
+    ))
+  }
+  list(dominated = dominated, substantial = substantial,
+       rationale = trimws(rationale), any = TRUE)
+}
+
+# TRUE when `rob` never reaches the flowchart: NULL, or a scalar GRADE level.
+.rob_bypasses_flowchart <- function(rob) {
+  if (is.null(rob)) return(TRUE)
+  if (is.factor(rob)) rob <- as.character(rob)
+  if (!(length(rob) == 1L && is.character(rob))) return(FALSE)
+  level <- tryCatch(.normalize_rob_level(rob), error = function(e) NA)
+  isTRUE(level %in% GRADE_LEVELS)
+}
+
+# "Yes" / "No" for a node answer, "not reached" for NA.
+.yes_no <- function(x) {
+  if (length(x) != 1L || is.na(x)) "not reached" else if (isTRUE(x)) "Yes" else "No"
 }
 
 # --------------------------------------------------------------------------
@@ -616,9 +759,11 @@ assess_rob <- function(rob, meta_obj,
 # the schema at "one row per domain" means the extra information has to travel
 # as attributes; grade_meta() reads them immediately after assess_rob(),
 # before dplyr::bind_rows() drops them.
-.rob_row <- function(row, analysis_set = "all", high_idx = NULL) {
+.rob_row <- function(row, analysis_set = "all", high_idx = NULL,
+                     flowchart = NULL) {
   attr(row, "analysis_set") <- analysis_set
   attr(row, "high_idx")     <- high_idx
+  attr(row, "flowchart")    <- flowchart
   row
 }
 
@@ -768,7 +913,11 @@ assess_rob <- function(rob, meta_obj,
                            threshold_internal = NULL,
                            some_concerns_as = "low",
                            override_notes = NULL,
-                           direction_check = FALSE) {
+                           direction_check = FALSE,
+                           subgroup_alpha = PMA_ROB_SUBGROUP_ALPHA,
+                           manual_dominated = NULL,
+                           manual_substantial = NULL,
+                           manual_rationale = NULL) {
 
   # Binary low/high classification, on levels .normalize_rob_levels() has
   # already canonicalised. "very_serious" and "extremely_serious" are always
@@ -855,25 +1004,35 @@ assess_rob <- function(rob, meta_obj,
     tbl_note <- paste0(tbl_note, " | ", paste(override_notes, collapse = " | "))
   }
   legacy_tail <- if (direction_check) paste0(" ", .ROB_LEGACY_NOTE) else ""
+  has_manual  <- !is.null(manual_dominated) || !is.null(manual_substantial)
 
   # No high-RoB studies at all: the dominance share is 0, below any threshold
   # in (0, 1], and with nothing to exclude the restricted estimate IS the
   # pooled one. The ordinary undominated route therefore describes this case
   # exactly, and the chart lights it like any other. Identical in both modes:
-  # the legacy check had nothing to compare here either.
+  # the legacy check had nothing to compare here either. Manual answers are
+  # not applied: there is no high risk of bias evidence for either node to be
+  # about, and the note says they were set aside.
   if (n_high == 0) {
+    manual_tail <- if (has_manual) {
+      paste0(" Manual flowchart answers were not applied: with no high risk ",
+             "of bias studies there is nothing for either decision node to ",
+             "weigh.")
+    } else ""
     return(.rob_row(make_domain_row(
       domain   = "Risk of bias",
       judgment = "not_serious",
       auto     = FALSE,
       notes    = paste0(
         "No high-RoB studies. ", weight_note, "; ", fold_note,
-        ". -> Do not rate down. | ", tbl_note
+        ". -> Do not rate down.", manual_tail, " | ", tbl_note
       ),
       facts    = .facts(f_high, .flow_path_fact(c(
         .ROB_FLOW_UNDOMINATED, "pma-rob-edge-magnitude-similar",
         "pma-rob-leaf-all")))
-    ), analysis_set = "all", high_idx = high_idx))
+    ), analysis_set = "all", high_idx = high_idx,
+       flowchart = .rob_flowchart_record(
+         computed_dominated = FALSE, computed_substantial = FALSE)))
   }
 
   # ---- Guide Fig 7-2, node 1: is the evidence dominated by high-RoB
@@ -888,13 +1047,17 @@ assess_rob <- function(rob, meta_obj,
     dom_share <- 1
     dom_basis <- "none"
   }
-  dominated <- dom_share >= dominant_threshold
+  # The computed answer is kept under its own name: a manual answer replaces
+  # it at the node, but every note and fact that describes the arithmetic
+  # describes THIS one.
+  computed_dominated <- dom_share >= dominant_threshold
+  dominated <- computed_dominated
 
   dom_note <- switch(dom_basis,
     "weight" = sprintf(
       "High-RoB weight share %.0f%% %s dominance threshold %.0f%% -> dominated: %s",
-      100 * dom_share, if (dominated) ">=" else "<",
-      100 * dominant_threshold, if (dominated) "yes" else "no"
+      100 * dom_share, if (computed_dominated) ">=" else "<",
+      100 * dominant_threshold, if (computed_dominated) "yes" else "no"
     ),
     "count" = sprintf(
       paste0("Study weights could not be computed; dominance judged on the ",
@@ -902,8 +1065,8 @@ assess_rob <- function(rob, meta_obj,
              "dominated: %s. The count-share fallback is a pmatools ",
              "convention with no basis in Core GRADE, which speaks only of ",
              "'weight in the meta-analysis'"),
-      100 * dom_share, if (dominated) ">=" else "<",
-      100 * dominant_threshold, if (dominated) "yes" else "no"
+      100 * dom_share, if (computed_dominated) ">=" else "<",
+      100 * dominant_threshold, if (computed_dominated) "yes" else "no"
     ),
     sprintf(paste0("Neither the weight share nor the count share of high-RoB ",
                    "studies could be computed; dominance assumed (conservative) ",
@@ -917,18 +1080,55 @@ assess_rob <- function(rob, meta_obj,
     switch(dom_basis,
       "weight" = sprintf("%.0f%% (dominance threshold %.0f%%; dominated: %s)",
                          100 * dom_share, 100 * dominant_threshold,
-                         if (dominated) "yes" else "no"),
+                         if (computed_dominated) "yes" else "no"),
       "count"  = sprintf(paste0("not computable; judged on the count share ",
                                 "%.0f%% instead (dominance threshold %.0f%%; ",
                                 "dominated: %s)"),
                          100 * dom_share, 100 * dominant_threshold,
-                         if (dominated) "yes" else "no"),
+                         if (computed_dominated) "yes" else "no"),
       sprintf(paste0("not computable, and neither was the count share; ",
                      "dominance assumed (dominance threshold %.0f%%; ",
                      "dominated: yes)"), 100 * dominant_threshold)
     ),
     dom_share
   )
+
+  # ---- Every study at high risk of bias: there is no low risk of bias
+  # evidence, so "not dominated" (and the "appreciable evidence from low risk
+  # of bias studies" box behind it) cannot be true. A manual "No" is set
+  # aside like the manual answers of the n_high == 0 case above, and the
+  # substantial-differences answer with it (it is never reached), so the
+  # route cannot reach a low-only leaf that has no studies to refit on.
+  if (n_high == n_total && isFALSE(manual_dominated)) {
+    dom_note <- paste0(
+      dom_note, ". The reviewer's manual answer to the dominance node (No) ",
+      "was not applied: every study is at high risk of bias, so there is no ",
+      "low risk of bias evidence for the analysis to use")
+    manual_dominated <- NULL
+  }
+
+  # ---- Manual answer at the dominance node: replaces the computed one, and
+  # the route continues from it.
+  f_manual_dom <- NULL
+  if (!is.null(manual_dominated)) {
+    dominated <- manual_dominated
+    dom_note <- paste0(
+      dom_note, ". Dominance node answered manually by the reviewer: ",
+      .yes_no(manual_dominated), " (computed: ",
+      .yes_no(computed_dominated), "). Rationale: ", manual_rationale)
+    f_manual_dom <- .fact(
+      "manual_dominance", "Dominance node answered manually by the reviewer",
+      sprintf("%s (computed: %s). Rationale: %s",
+              .yes_no(manual_dominated), .yes_no(computed_dominated),
+              manual_rationale),
+      as.numeric(manual_dominated))
+  }
+  # A manual answer to a node the route never reaches is said to be unused.
+  unreached_note <- if (dominated && !is.null(manual_substantial)) {
+    paste0(" The reviewer's manual answer to the substantial-differences ",
+           "node (", .yes_no(manual_substantial), ") was not applied: the ",
+           "route ends at the dominance node.")
+  } else ""
 
   # ---- Node 2a, default: "Use results from all studies and rate down". No
   # comparison is made, so none is recorded: an estimate shift beside this
@@ -937,8 +1137,9 @@ assess_rob <- function(rob, meta_obj,
   if (dominated && !direction_check) {
     f_branch <- .fact(
       "fig2_branch", .ROB_FIG_LABEL,
-      paste0("dominated by high risk of bias studies -> use results from all ",
-             "studies and rate down"),
+      paste0("dominated by high risk of bias studies",
+             if (!is.null(manual_dominated)) " (answered manually)" else "",
+             " -> use results from all studies and rate down"),
       NA_real_
     )
     all_high_note <- if (n_high == n_total) {
@@ -950,12 +1151,20 @@ assess_rob <- function(rob, meta_obj,
       auto     = FALSE,
       notes    = paste0(
         all_high_note, weight_note, "; ", fold_note, ". ", dom_note, ". ",
-        .ROB_DOMINATED_NOTE, " | ", tbl_note
+        .ROB_DOMINATED_NOTE, unreached_note, " | ", tbl_note
       ),
-      facts    = .facts(f_high, f_weight, f_branch, .flow_path_fact(c(
+      facts    = .facts(f_high, f_weight, f_manual_dom, f_branch,
+                        .flow_path_fact(c(
         "pma-rob-node-dominance", "pma-rob-edge-dominance-yes",
         "pma-rob-leaf-ratedown")))
-    ), analysis_set = "all", high_idx = high_idx))
+    ), analysis_set = "all", high_idx = high_idx,
+       flowchart = .rob_flowchart_record(
+         computed_dominated = computed_dominated,
+         computed_substantial = NA,
+         manual_dominated = manual_dominated,
+         manual_substantial = manual_substantial,
+         manual_rationale = manual_rationale,
+         dominated = TRUE)))
   }
 
   # Both remaining routes compare the pooled estimate with the one restricted
@@ -991,6 +1200,12 @@ assess_rob <- function(rob, meta_obj,
     }
   }
 
+  # The default reading also asks the formal test for subgroup differences;
+  # the legacy reading is frozen at 0.5.x and never did.
+  sg_test <- if (!direction_check) {
+    .rob_subgroup_test(meta_obj, high_idx, te_vec = te_vec, se_vec = se_vec)
+  }
+
   cmp <- if (direction_check) {
     .assess_bias_direction(
       te_all              = te_all,
@@ -1011,10 +1226,13 @@ assess_rob <- function(rob, meta_obj,
       low_idx             = !high_idx,
       inflation_threshold = inflation_threshold,
       sm                  = .sm_of(meta_obj),
-      threshold_internal  = threshold_internal
+      threshold_internal  = threshold_internal,
+      subgroup_test       = sg_test,
+      subgroup_alpha      = subgroup_alpha
     )
   }
   f_shift <- .rob_shift_fact(cmp)
+  f_test  <- .rob_subgroup_fact(sg_test, subgroup_alpha)
 
   # ---- Node 2a, legacy: the five-rule check decides the judgment. The figure
   # has no box for it, so the path stops on the dominance node's Yes edge and
@@ -1034,6 +1252,7 @@ assess_rob <- function(rob, meta_obj,
           paste0("dominated by high risk of bias studies; direction of bias ",
                  "not assessable (rate down)")
         },
+        if (!is.null(manual_dominated)) " (dominance answered manually)" else "",
         " [legacy rob_direction_check = TRUE; beyond Core GRADE]"),
       as.numeric(cmp$rule)
     )
@@ -1043,20 +1262,28 @@ assess_rob <- function(rob, meta_obj,
       auto     = FALSE,
       notes    = paste0(
         weight_note, "; ", fold_note, ". ", dom_note, ". ",
-        cmp$note, legacy_tail, " | ",
+        cmp$note, legacy_tail, unreached_note, " | ",
         tbl_note
       ),
-      facts    = .facts(f_high, f_weight, f_shift, f_branch,
+      facts    = .facts(f_high, f_weight, f_manual_dom, f_shift, f_branch,
                         .flow_path_fact(c("pma-rob-node-dominance",
                                           "pma-rob-edge-dominance-yes")))
-    ), analysis_set = "all", high_idx = high_idx))
+    ), analysis_set = "all", high_idx = high_idx,
+       flowchart = .rob_flowchart_record(
+         computed_dominated = computed_dominated,
+         computed_substantial = NA,
+         manual_dominated = manual_dominated,
+         manual_substantial = manual_substantial,
+         manual_rationale = manual_rationale,
+         dominated = TRUE)))
   }
 
   # ---- Node 2b: not dominated. Neither answer rates down; only the
   # recommended analysis set changes. Default mode answers the "substantial
-  # differences" node symmetrically; legacy mode with the directional rule
-  # verdict (rules 3-5 = different, 1-2 = similar), whose depth does not cross
-  # into a branch that has no levels to rate down.
+  # differences" node symmetrically and asks the subgroup test as well;
+  # legacy mode with the directional rule verdict (rules 3-5 = different,
+  # 1-2 = similar), whose depth does not cross into a branch that has no
+  # levels to rate down.
   if (direction_check) {
     assessable  <- !is.na(cmp$rule %||% NA)
     substantial <- assessable && !identical(cmp$judgment, "not_serious")
@@ -1070,8 +1297,9 @@ assess_rob <- function(rob, meta_obj,
     basis_txt   <- cmp$basis %||% ""
     node_note   <- .ROB_SYMMETRIC_NODE_NOTE
   }
+  computed_substantial <- substantial
 
-  branch_note <- if (!assessable) {
+  computed_note <- if (!assessable) {
     paste0(
       "The high-vs-low risk of bias comparison is not assessable, so the ",
       "substantial-differences question cannot be answered. Per Core GRADE ",
@@ -1099,17 +1327,49 @@ assess_rob <- function(rob, meta_obj,
     )
   }
 
+  # ---- Manual answer at the substantial-differences node. The computed
+  # answer and its reasoning stay in the notes, after the reviewer's.
+  f_manual_sub <- NULL
+  branch_note  <- computed_note
+  if (!is.null(manual_substantial)) {
+    substantial <- manual_substantial
+    computed_word <- if (assessable) .yes_no(computed_substantial) else
+      "not assessable"
+    branch_note <- paste0(
+      "Substantial-differences node answered manually by the reviewer: ",
+      .yes_no(manual_substantial), " (computed: ", computed_word,
+      "). Rationale: ", manual_rationale, ". Per Core GRADE Guide Fig 7-2: ",
+      if (substantial) {
+        paste0("use only low risk of bias studies and do not rate down ",
+               "(analysis_set = 'low_only').")
+      } else {
+        paste0("use results from all studies and do not rate down ",
+               "(analysis_set = 'all').")
+      },
+      " Computed answer, replaced: ", computed_note)
+    f_manual_sub <- .fact(
+      "manual_substantial_difference",
+      "Substantial-differences node answered manually by the reviewer",
+      sprintf("%s (computed: %s). Rationale: %s",
+              .yes_no(manual_substantial), computed_word, manual_rationale),
+      as.numeric(manual_substantial))
+  }
+  answered_manually <- !is.null(manual_substantial)
+
   f_branch <- .fact(
     "fig2_branch", .ROB_FIG_LABEL,
     paste0(
-      if (!assessable) {
+      if (!assessable && !answered_manually) {
         paste0("not dominated; high-vs-low risk of bias comparison not ",
                "assessable -> use all studies")
       } else if (substantial) {
         paste0("not dominated; substantially different estimates of effect ",
+               if (answered_manually) "(answered manually) " else "",
                "-> use low risk of bias studies only")
       } else {
-        "not dominated; no substantial difference -> use all studies"
+        paste0("not dominated; no substantial difference ",
+               if (answered_manually) "(answered manually) " else "",
+               "-> use all studies")
       },
       if (direction_check) {
         " [legacy rob_direction_check = TRUE; beyond Core GRADE]"
@@ -1136,10 +1396,53 @@ assess_rob <- function(rob, meta_obj,
       cmp$diff_note %||% cmp$note, legacy_tail, " | ",
       tbl_note
     ),
-    facts    = .facts(f_high, f_weight, f_shift, f_branch,
-                      .flow_path_fact(flow_ids))
+    facts    = .facts(f_high, f_weight, f_manual_dom, f_shift, f_test,
+                      f_manual_sub, f_branch, .flow_path_fact(flow_ids))
   ), analysis_set = if (substantial) "low_only" else "all",
-     high_idx = high_idx)
+     high_idx = high_idx,
+     flowchart = .rob_flowchart_record(
+       computed_dominated   = computed_dominated,
+       computed_substantial = if (assessable) computed_substantial else NA,
+       manual_dominated     = manual_dominated,
+       manual_substantial   = manual_substantial,
+       manual_rationale     = manual_rationale,
+       dominated            = FALSE,
+       substantial          = substantial,
+       subgroup_test        = sg_test))
+}
+
+# The two decision nodes as the reviewer needs to see them beside the chart:
+# what the arithmetic answered, what the reviewer answered (NULL = nothing),
+# and what the route used. `computed_substantial` is NA when the node was not
+# reached (the evidence was dominated) or the comparison was not assessable.
+# Carried as attr(row, "flowchart") and lifted onto grade_meta()'s
+# $rob_flowchart, which the Shiny app reads for its "Auto (computed: ...)"
+# labels and export_bundle() for replaying the manual answers.
+.rob_flowchart_record <- function(computed_dominated, computed_substantial,
+                                  manual_dominated = NULL,
+                                  manual_substantial = NULL,
+                                  manual_rationale = NULL,
+                                  dominated = computed_dominated,
+                                  substantial = computed_substantial,
+                                  subgroup_test = NULL) {
+  # Only answers the route applied are recorded as manual: a substantial-
+  # differences answer on a dominated route was never used, and replaying it
+  # into the bundled analysis.R (export_bundle(), the app's outcome bank)
+  # would put an argument in the script that does nothing.
+  if (isTRUE(dominated)) manual_substantial <- NULL
+  if (is.null(manual_dominated) && is.null(manual_substantial)) {
+    manual_rationale <- NULL
+  }
+  list(
+    computed_dominated   = computed_dominated,
+    computed_substantial = computed_substantial,
+    manual_dominated     = manual_dominated,
+    manual_substantial   = manual_substantial,
+    rationale            = manual_rationale,
+    dominated            = dominated,
+    substantial          = if (isTRUE(dominated)) NA else substantial,
+    subgroup_test        = subgroup_test
+  )
 }
 
 # Structured companion to the comparison's prose: the two pooled estimates,
@@ -1267,19 +1570,26 @@ assess_rob <- function(rob, meta_obj,
 # Default reading of Guide Fig 7-2's "substantial differences" node
 #
 # Symmetric, as the node is worded:
-#   substantially different  <=>  zone(TE_all) != zone(TE_low)
-#                             or  same non-trivial zone and
-#                                 |relative change| > inflation_threshold
+#   substantially different  <=>  (zone(TE_all) != zone(TE_low)
+#                                  or  same non-trivial zone and
+#                                      |relative change| > inflation_threshold)
+#                             and  test for subgroup differences p <
+#                                  subgroup_alpha
 # The relative change counts in EITHER direction, so a deflation is as
 # different as an inflation. Both estimates in the trivial zone are "similar"
 # whatever their ratio: two near-null estimates lead to the same decision,
-# which is the Guide's first criterion. No `small_values`, no rating: this
-# function picks an analysis set and nothing else.
+# which is the Guide's first criterion. A shift the subgroup test cannot tell
+# from chance is "similar" too, and so is one whose test could not be
+# computed (`subgroup_test` NULL or not computable): restricting the evidence
+# needs both. No `small_values`, no rating: this function picks an analysis
+# set and nothing else.
 # --------------------------------------------------------------------------
 .assess_rob_magnitude <- function(te_all, te_vec, se_vec, low_idx,
                                   inflation_threshold =
                                     PMA_ROB_INFLATION_THRESHOLD,
-                                  sm = NULL, threshold_internal = NULL) {
+                                  sm = NULL, threshold_internal = NULL,
+                                  subgroup_test = NULL,
+                                  subgroup_alpha = PMA_ROB_SUBGROUP_ALPHA) {
   scale <- .rob_scale(sm)
   M     <- .rob_zone_bound(threshold_internal)
   threshold_note <- .rob_threshold_note(M, scale, sm)
@@ -1309,14 +1619,29 @@ assess_rob <- function(rob, meta_obj,
   zone_change      <- !identical(za, zl)
   magnitude_change <- !zone_change && !identical(za, "trivial") &&
                       is.finite(ratio) && abs(ratio) > inflation_threshold
-  substantial      <- zone_change || magnitude_change
+  shift_substantial <- zone_change || magnitude_change
 
-  basis <- if (zone_change) {
+  test_ok  <- isTRUE(subgroup_test$computable)
+  test_sig <- test_ok && subgroup_test$pval < subgroup_alpha
+  substantial <- shift_substantial && test_sig
+  test_txt <- .rob_subgroup_words(subgroup_test, subgroup_alpha)
+
+  shift_basis <- if (zone_change) {
     sprintf("the estimates fall in different zones: %s vs %s", za, zl)
   } else if (magnitude_change) {
     sprintf(paste0("same zone (%s), but the magnitude changes by %.0f%%, ",
                    "beyond the %.0f%% threshold"),
             za, 100 * abs(ratio), 100 * inflation_threshold)
+  }
+
+  basis <- if (shift_substantial && test_sig) {
+    paste0(shift_basis, "; ", test_txt)
+  } else if (shift_substantial && !test_ok) {
+    paste0(shift_basis, ", but ", test_txt, ", so chance is not excluded ",
+           "and the shift alone does not restrict the analysis")
+  } else if (shift_substantial) {
+    paste0(shift_basis, ", but ", test_txt, ", so chance is not excluded ",
+           "as the explanation of the difference")
   } else if (identical(za, "trivial")) {
     "both estimates in the trivial zone"
   } else if (is.finite(ratio)) {
@@ -1335,15 +1660,17 @@ assess_rob <- function(rob, meta_obj,
             100 * inflation_threshold)
   }
   diff_note <- sprintf(
-    "%s(all) = %.3f [zone = %s]; %s(excl. high-RoB) = %.3f [zone = %s]; %s; %s",
+    "%s(all) = %.3f [zone = %s]; %s(excl. high-RoB) = %.3f [zone = %s]; %s; %s; %s",
     scale$sm_label, scale$disp(te_all), za,
     scale$sm_label, scale$disp(te_low), zl,
-    change_str, threshold_note
+    change_str, .rob_subgroup_sentence(subgroup_test, subgroup_alpha),
+    threshold_note
   )
 
   list(
     assessable          = TRUE,
     substantial         = substantial,
+    shift_substantial   = shift_substantial,
     basis               = basis,
     rule                = NA_integer_,
     zone_all            = za,
@@ -1353,9 +1680,157 @@ assess_rob <- function(rob, meta_obj,
     te_low_disp         = scale$disp(te_low),
     sm_label            = scale$sm_label,
     inflation_threshold = inflation_threshold,
+    subgroup_computable = test_ok,
+    subgroup_statistic  = if (test_ok) subgroup_test$statistic else NA_real_,
+    subgroup_df         = if (test_ok) subgroup_test$df else NA_real_,
+    subgroup_pval       = if (test_ok) subgroup_test$pval else NA_real_,
+    subgroup_alpha      = subgroup_alpha,
     diff_note           = diff_note,
     note                = diff_note
   )
+}
+
+# --------------------------------------------------------------------------
+# The test for subgroup differences, high vs low risk of bias
+#
+# Guide Fig 7-2's substantial-differences node asks for "formal tests of
+# subgroup differences". The test is the one the stratified forest
+# (plot_forest_rob(), and the Shiny app's RoB forest) prints under "Test for
+# subgroup differences", because a reviewer who reads p = 0.10 under the plot
+# must not be told the node answered Yes on p < 0.05: it refits `meta_obj`
+# through {meta}'s own subgroup machinery (update(subgroup = )), on the same
+# two-level fold, and reads the between-subgroup Q of the model the analysis
+# reports -- random effects when meta_obj$random is TRUE, common effect
+# otherwise.
+#
+# When that refit is impossible (not a {meta} object, the studlab mapping
+# cannot be resolved, update() fails, or it returns no finite Q), a
+# common-effect analysis falls back to the inverse-variance Q-between computed
+# from the k-space TE / seTE: Q_b = sum_g W_g (TE_g - TE_pooled)^2,
+# df = groups - 1, which is the same test. A random-effects analysis does NOT:
+# the common-effect Q ignores between-study variance and is anticonservative
+# beside the random-effects test the forest would print, so a node answered
+# on it could restrict the analysis on a p-value nobody can see. The test is
+# then not computable. Not computable returns computable = FALSE, which the
+# caller reads as "chance not excluded" (all studies are kept).
+#
+# Returns list(computable, statistic, df, pval, model, source).
+# --------------------------------------------------------------------------
+.rob_subgroup_test <- function(meta_obj, high_idx, te_vec = NULL,
+                               se_vec = NULL) {
+  model <- if (isTRUE(meta_obj$random)) "random" else "common"
+  via_meta <- .rob_subgroup_test_meta(meta_obj, high_idx, model)
+  if (!is.null(via_meta)) return(via_meta)
+  if (identical(model, "random")) {
+    return(list(computable = FALSE, statistic = NA_real_, df = NA_real_,
+                pval = NA_real_, model = "random", source = "none"))
+  }
+  .rob_subgroup_test_iv(te_vec %||% meta_obj$TE, se_vec %||% meta_obj$seTE,
+                        high_idx)
+}
+
+.rob_subgroup_test_meta <- function(meta_obj, high_idx, model) {
+  if (!inherits(meta_obj, "meta")) return(NULL)
+  idx <- .rob_studlab_index(meta_obj, length(high_idx))
+  if (is.null(idx)) return(NULL)
+  high_full <- rep(FALSE, length(meta_obj$studlab))
+  high_full[idx] <- high_idx
+  # Same labels and level order as .rob_analysis_strata(), the fold the
+  # stratified forest draws.
+  strata <- factor(ifelse(high_full, "High risk of bias", "Low risk of bias"),
+                   levels = c("Low risk of bias", "High risk of bias"))
+  m_sg <- tryCatch(
+    suppressMessages(suppressWarnings(stats::update(
+      .subgroup_update_object(meta_obj),
+      subgroup = strata, subgroup.name = "Risk of bias (as analysed)"))),
+    error = function(e) NULL)
+  if (is.null(m_sg)) return(NULL)
+  q    <- m_sg[[paste0("Q.b.", model)]]
+  df   <- m_sg[[paste0("df.Q.b.", model)]] %||% m_sg$df.Q.b
+  pval <- m_sg[[paste0("pval.Q.b.", model)]]
+  if (length(q) != 1L || length(pval) != 1L || !is.finite(q) ||
+      !is.finite(pval)) {
+    return(NULL)
+  }
+  list(computable = TRUE, statistic = as.numeric(q),
+       df = as.numeric(df %||% NA_real_), pval = as.numeric(pval),
+       model = model, source = "meta")
+}
+
+.rob_subgroup_test_iv <- function(te_vec, se_vec, high_idx) {
+  none <- list(computable = FALSE, statistic = NA_real_, df = NA_real_,
+               pval = NA_real_, model = "common", source = "none")
+  if (is.null(te_vec) || is.null(se_vec) ||
+      length(te_vec) != length(high_idx) ||
+      length(se_vec) != length(high_idx)) {
+    return(none)
+  }
+  usable <- is.finite(te_vec) & is.finite(se_vec) & se_vec > 0
+  groups <- list(high = usable & high_idx, low = usable & !high_idx)
+  if (any(vapply(groups, function(g) !any(g), logical(1)))) return(none)
+  pooled <- vapply(groups, function(g) {
+    w <- 1 / se_vec[g]^2
+    c(te = sum(w * te_vec[g]) / sum(w), w = sum(w))
+  }, numeric(2))
+  te_overall <- sum(pooled["w", ] * pooled["te", ]) / sum(pooled["w", ])
+  q <- sum(pooled["w", ] * (pooled["te", ] - te_overall)^2)
+  if (!is.finite(q)) return(none)
+  list(computable = TRUE, statistic = q, df = 1, pval =
+         stats::pchisq(q, df = 1, lower.tail = FALSE),
+       model = "common", source = "inverse_variance")
+}
+
+# "p = 0.098" / "p < 0.001".
+.rob_p_words <- function(p) {
+  if (!is.finite(p)) return("p = NA")
+  if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)
+}
+
+# The clause the basis uses, e.g. "the test for subgroup differences is not
+# significant (Q = 2.74, df = 1, p = 0.098; significance level 0.05)".
+.rob_subgroup_words <- function(test, alpha) {
+  if (!isTRUE(test$computable)) {
+    return("the test for subgroup differences could not be computed")
+  }
+  sprintf("the test for subgroup differences is %s (Q = %.2f, df = %s, %s; significance level %s)",
+          if (test$pval < alpha) "significant" else "not significant",
+          test$statistic, format(test$df), .rob_p_words(test$pval),
+          format(alpha))
+}
+
+# The sentence diff_note carries, with the model it was computed under.
+.rob_subgroup_sentence <- function(test, alpha) {
+  if (!isTRUE(test$computable)) {
+    return(paste0("test for subgroup differences (high vs low risk of ",
+                  "bias): not computable"))
+  }
+  sprintf(paste0("test for subgroup differences (high vs low risk of bias, ",
+                 "%s): Q = %.2f, df = %s, %s (significance level %s)"),
+          .rob_subgroup_model_words(test), test$statistic, format(test$df),
+          .rob_p_words(test$pval), format(alpha))
+}
+
+.rob_subgroup_model_words <- function(test) {
+  switch(test$source %||% "",
+    meta = if (identical(test$model, "random")) "random-effects model" else
+      "common-effect model",
+    inverse_variance = "inverse-variance common-effect fallback",
+    "not computable")
+}
+
+# Structured companion: the key the Shiny app and the footnotes read.
+.rob_subgroup_fact <- function(test, alpha) {
+  if (is.null(test)) return(NULL)
+  .fact("subgroup_test",
+        "Test for subgroup differences (high vs low risk of bias)",
+        if (isTRUE(test$computable)) {
+          sprintf("Q = %.2f, df = %s, %s (%s; significance level %s)",
+                  test$statistic, format(test$df), .rob_p_words(test$pval),
+                  .rob_subgroup_model_words(test), format(alpha))
+        } else {
+          "not computable; all studies kept"
+        },
+        if (isTRUE(test$computable)) test$pval else NA_real_)
 }
 
 # --------------------------------------------------------------------------

@@ -258,7 +258,9 @@ export_bundle.pmatools_set <- function(x,
     if ("forest_full" %in% include && isTRUE(g$rob_refit)) {
       k_full <- g$meta_full$k %||% 0L
       add(.bundle_plot(function() plot_forest(g$meta_full,
-                                              title = paste0(nm, " (all studies)")),
+                                              title = paste0(
+                                                nm, " (all studies) - ",
+                                                PMA_ROB_SENSITIVITY_LABEL)),
                        sub_dir, sub_rel, "forest_plot_full",
                        width  = max(7, 3 + 0.3 * k_full),
                        height = max(5, 1.5 + 0.35 * k_full)))
@@ -272,9 +274,14 @@ export_bundle.pmatools_set <- function(x,
         if (is.null(fdr$title) || !nzchar(fdr$title %||% "")) {
           fdr$title <- paste0(nm, " (stratified by RoB)")
         }
-        k_extra <- g$meta$k %||% 0L
+        # Every study, not the refit: the stratified forest is the risk of
+        # bias judgment's own evidence, and after a low-RoB refit g$meta has
+        # one stratum left. .rob_labels_for_outcome() aligns to the same
+        # object.
+        rob_meta <- g$meta_full %||% g$meta
+        k_extra  <- rob_meta$k %||% 0L
         add(.bundle_plot(function() do.call(plot_forest_rob,
-                           c(list(meta_obj = g$meta, rob = rob_vec), fdr)),
+                           c(list(meta_obj = rob_meta, rob = rob_vec), fdr)),
                          sub_dir, sub_rel, "forest_plot_rob",
                          width  = max(8, 3 + 0.3 * k_extra),
                          height = max(7, 3 + 0.4 * (k_extra + 4))))
@@ -455,12 +462,13 @@ export_bundle.pmatools_set <- function(x,
 # be resolved, and the stratified forest plot is then skipped rather than drawn
 # with mismatched labels.
 .rob_labels_for_outcome <- function(set, nm, g, rob = NULL) {
-  studlab <- g$meta$studlab
+  rob_meta <- g$meta_full %||% g$meta
+  studlab  <- rob_meta$studlab
   if (is.null(studlab)) return(NULL)
 
   supplied <- if (is.list(rob) && !is.null(names(rob))) rob[[nm]] else rob
   if (!is.null(supplied)) {
-    if (length(supplied) %in% c(length(studlab), g$meta$k %||% -1L)) {
+    if (length(supplied) %in% c(length(studlab), rob_meta$k %||% -1L)) {
       return(as.character(supplied))
     }
     return(NULL)

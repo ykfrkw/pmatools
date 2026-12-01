@@ -249,6 +249,11 @@ test_that("the Risk of bias caption says what in the chart is not the source's",
   expect_match(caption, "assess_rob()", fixed = TRUE)
   expect_match(caption, "not the source's", fixed = TRUE)
   expect_match(caption, "either direction", fixed = TRUE)
+  # pmatools 0.12.0: the subgroup test is required, and the nodes can be
+  # answered by the reviewer.
+  expect_match(caption, "test for subgroup differences", fixed = TRUE)
+  expect_match(caption, "p < 0.05", fixed = TRUE)
+  expect_match(caption, "answer either", fixed = TRUE)
   expect_false(grepl("rule 5", caption, fixed = TRUE))
   expect_false(grepl("five rules", caption, fixed = TRUE))
 

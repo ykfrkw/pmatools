@@ -38,6 +38,10 @@ g <- grade_meta(
   rob_refit               = {{rob_refit_arg}},
   rob_inflation_threshold = {{rob_inf_threshold}},
   rob_direction_check     = {{rob_direction_check_arg}},
+  rob_subgroup_alpha      = {{rob_subgroup_alpha}},
+  rob_dominated           = {{rob_dominated_arg}},
+  rob_substantial_difference = {{rob_substantial_difference_arg}},
+  rob_flowchart_rationale = {{rob_flowchart_rationale_arg}},
   small_values            = {{small_values_arg}},
   indirectness            = {{indirectness_arg}},
   indirectness_dominant_threshold = {{indirectness_dom_threshold}},
@@ -90,8 +94,16 @@ print(g)
 summary(g)
 
 # ----- 4. Plots -----
-plot_forest(ma, title = "{{outcome_name}}")
-plot_funnel(ma)
+# g$meta is the analysis that was rated: the low risk of bias refit when Core
+# GRADE Guide Fig 7-2 restricted the evidence, otherwise `ma` itself.
+plot_forest(g$meta, title = "{{outcome_name}}")
+plot_funnel(g$meta)
+if (isTRUE(g$rob_refit)) {
+  # The all-studies analysis, as the sensitivity analysis it is.
+  plot_forest(g$meta_full, title = paste0(
+    "{{outcome_name}} (all studies) - ",
+    "Sensitivity analysis including high risk of bias studies"))
+}
 {{rare_block}}
 
 # ----- 5. SoF table -----

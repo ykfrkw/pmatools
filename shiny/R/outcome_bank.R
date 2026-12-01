@@ -362,6 +362,24 @@ pma_outcome_grade_args <- function(g) {
   if (!is.null(field("baseline_risk"))) {
     recovered$baseline_risk <- field("baseline_risk")
   }
+  # Manual answers to the Fig 7-2 decision nodes (pmatools 0.12.0): without
+  # them the script re-computes the node and can restrict, or not restrict,
+  # the analysis differently from the rating it documents. They travel with
+  # their rationale or not at all, which grade_meta() requires.
+  flow <- field("rob_flowchart")
+  if (is.list(flow) && is.character(flow$rationale) &&
+      length(flow$rationale) == 1L && nzchar(flow$rationale)) {
+    if (is.logical(flow$manual_dominated)) {
+      recovered$rob_dominated <- flow$manual_dominated
+    }
+    if (is.logical(flow$manual_substantial)) {
+      recovered$rob_substantial_difference <- flow$manual_substantial
+    }
+    if (!is.null(recovered$rob_dominated) ||
+        !is.null(recovered$rob_substantial_difference)) {
+      recovered$rob_flowchart_rationale <- flow$rationale
+    }
+  }
   # A rare-event rating re-run without these three is a DIFFERENT rating on the
   # same data: the OIS goes back to a participant basis, Inconsistency reads an
   # I2 the analysis withdrew, and the publication-bias wizard takes the Egger

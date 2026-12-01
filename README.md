@@ -542,13 +542,24 @@ analysis scale:
 - `trivial` : −Threshold ≤ TE ≤ +Threshold
 - `below`   : TE < −Threshold
 
-and calls them **substantially different** when the zones differ, or when both
-sit in the same non-trivial zone and the relative change
-`(|TE_all| − |TE_low|) / |TE_low|` exceeds `rob_inflation_threshold` (default
-20%) **in either direction**. Two trivial-zone estimates are never
-substantially different: they lead to the same decision. A comparison that
-cannot be made (no usable low-RoB pool) takes the "no" edge. The domain notes
-say the numbers are pmatools', on both leaves.
+and counts a **shift** when the zones differ, or when both sit in the same
+non-trivial zone and the relative change `(|TE_all| − |TE_low|) / |TE_low|`
+exceeds `rob_inflation_threshold` (default 20%) **in either direction**. Since
+0.12.0 a shift is **substantially different only when the test for subgroup
+differences** (high vs low risk of bias, the same test the forest prints, from
+{meta}'s `update(subgroup = )`) **has p < `rob_subgroup_alpha`** (default
+0.05): a shift the test cannot tell from chance keeps all studies. Two
+trivial-zone estimates are never substantially different: they lead to the
+same decision. A comparison or test that cannot be made takes the "no" edge.
+The domain notes say the numbers are pmatools', on both leaves, and quote Q,
+df and p.
+
+**Answering the nodes yourself (0.12.0).** `rob_dominated = TRUE/FALSE` and
+`rob_substantial_difference = TRUE/FALSE` replace the computed answers, with a
+required `rob_flowchart_rationale`; the computed answer is still recorded
+beside yours. After a refit, `$rob_sensitivity` holds the all-studies result,
+which every Summary of Findings table footnotes as "Sensitivity analysis
+including high risk of bias studies".
 
 ```r
 grade_meta(m,
@@ -556,7 +567,8 @@ grade_meta(m,
   threshold               = 1.20,           # Threshold on natural scale
   threshold_scale         = "ratio",        # OR/RR/HR/RoM: ratio; MD/SMD: te_scale
   small_values            = "undesirable",  # large OR = good (eg, response)
-  rob_inflation_threshold = 0.20)           # "substantially different" past 20%
+  rob_inflation_threshold = 0.20,           # a shift past 20% ...
+  rob_subgroup_alpha      = 0.05)           # ... and a subgroup test p < 0.05
 ```
 
 **Threshold placeholder: `suggest_threshold()`.** Returns a value to pre-fill an

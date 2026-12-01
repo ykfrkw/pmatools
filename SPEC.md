@@ -2,7 +2,7 @@
 
 > Authoritative specification for the pmatools R package. Implementation MUST conform to this document. UI-side concerns (Shiny wizard, educational copy, accordion layout) are specified separately in [`shiny/SPEC.md`](shiny/SPEC.md), which governs the app in this repository's `shiny/` directory.
 
-**Version target:** 0.11.1
+**Version target:** 0.12.0
 **Document history:** this file was written for v0.2.0 and has been updated in place for v0.5.0, v0.5.1, v0.5.2 and v0.6.0; section numbering is preserved so the diff stays readable. Sections that still describe v0.2 behaviour verbatim are marked **[v0.2 — superseded]** with a pointer to the section that governs.
 
 **Backward compatibility:** v0.2 introduced no breaking changes. v0.4.0 and v0.5.0 did — see `NEWS.md`, which is authoritative for the change list. The three that most affect callers:
@@ -450,6 +450,10 @@ grade_meta(
   rob_refit                        = TRUE,   # refit on the low-RoB subset when Fig 7-2 says so
   rob_inflation_threshold          = 0.20,   # relative change that is "substantially different"
   rob_direction_check              = FALSE,  # TRUE: legacy 0.5.x direction check (beyond Core GRADE; §5.1)
+  rob_subgroup_alpha               = 0.05,   # test for subgroup differences the "substantial" node requires (v0.12.0)
+  rob_dominated                    = NULL,   # TRUE/FALSE: reviewer's answer to the dominance node (v0.12.0)
+  rob_substantial_difference       = NULL,   # TRUE/FALSE: reviewer's answer to the substantial-differences node
+  rob_flowchart_rationale          = NULL,   # REQUIRED with either manual answer
 
   small_values                     = NULL,   # REQUIRED: "desirable" / "undesirable" (§4.5.1a)
 
@@ -550,6 +554,8 @@ rating is set up and `export_bundle()` can print it in `results.txt`.
 | `$meta_full` | the all-studies analysis |
 | `$rob_analysis_set` | `"all"` or `"low_only"` |
 | `$rob_refit` | logical; whether a refit actually took place |
+| `$rob_sensitivity` (v0.12.0) | after a refit only (else `NULL`): the all-studies result as a sensitivity analysis — `label` ("Sensitivity analysis including high risk of bias studies"), `sm`, `estimate`, `lower`, `upper` (display scale), `k`, `model`, `effect` (`format_effect()`) and `text`, the footnote line. §5.1 Step 2d |
+| `$rob_flowchart` (v0.12.0) | the Fig 7-2 node record: `computed_dominated`, `computed_substantial` (`NA` when not reached), `manual_dominated`, `manual_substantial` (`NULL` when not answered), `rationale`, the `dominated` / `substantial` answers applied, the `subgroup_test` list and `subgroup_alpha`. `export_bundle()` falls back to it |
 | `$rob_some_concerns` (v0.6.0) | `"low"` or `"high"`, the fold the rating used (§5.1 Step 0). `export_bundle()` falls back to it |
 | `$rob_direction_check` (v0.6.0) | logical; whether the legacy direction check (§5.1 Step 2c) was requested. `export_bundle()` reads it |
 | `$rule_set` (v0.8.0) | `"core_grade_guide"` or `"core_grade_bmj_2025"`, the rule set the rating was made under (§5.0a). `export_bundle()` falls back to it |
@@ -723,7 +729,7 @@ When `threshold` is supplied but auto-detection fails (unrecognized `sm`), the f
 inflation_ratio <- (abs(TE_all) - abs(TE_low)) / abs(TE_low)
 ```
 
-is not a judgment on its own. By default (v0.6.0) it is read **symmetrically**, as `|inflation_ratio| > rob_inflation_threshold`, and only on the non-dominated branch of Core GRADE Guide Fig 7-2, where it is one way an estimate can be "substantially different". Under the legacy `rob_direction_check = TRUE` it is an input to the zone-based direction check, evaluated only when the shift runs in the bias-favouring direction, on both branches. **§5.1 is authoritative for the whole domain.**
+is not a judgment on its own. By default (v0.6.0) it is read **symmetrically**, as `|inflation_ratio| > rob_inflation_threshold`, and only on the non-dominated branch of Core GRADE Guide Fig 7-2, where it is one way an estimate can shift; since v0.12.0 a shift is "substantially different" only when the test for subgroup differences also has `p < rob_subgroup_alpha` (§5.1 Step 2b). Under the legacy `rob_direction_check = TRUE` it is an input to the zone-based direction check, evaluated only when the shift runs in the bias-favouring direction, on both branches. **§5.1 is authoritative for the whole domain.**
 
 The default lives in one place, `PMA_ROB_INFLATION_THRESHOLD` in `R/domain_rob.R`, which `assess_rob()`, `.flowchart_rob()`, `.assess_bias_direction()` and `export_bundle()`'s fallback all read. It is **0.20** as of v0.5.1 (0.10 up to v0.5.0). Neither Core GRADE 4 nor the Core GRADE Guide quantifies the node this feeds, so the number is a pmatools convention; 0.10 was low enough that the ordinary gap between `TE_all` (usually random-effects) and `TE_low` (always fixed-effect) could clear it on its own.
 
@@ -1112,8 +1118,8 @@ export_bundle(
   output_dir   = ".",
   bundle_name  = "pmatools_results",
   include      = c("data", "script", "results",
-                   "forest", "forest_rob", "funnel", "funnel_trimfill",
-                   "pubias_missing_forest", "grade_table"),
+                   "forest", "forest_full", "forest_rob", "funnel",
+                   "funnel_trimfill", "pubias_missing_forest", "grade_table"),
   style        = c("bmj", "gradepro"),     # v0.5.1; same default as the set method
   per          = 1000,
   prediction   = FALSE,
@@ -1152,7 +1158,8 @@ Note the shape change from v0.2: display arguments are passed as the named lists
 ├── data_long.csv
 ├── analysis.R
 ├── results.txt
-├── forest_plot.pdf                     (width = max(7, 3 + 0.3*k))
+├── forest_plot.pdf                     (width = max(7, 3 + 0.3*k)); the rated analysis, the refit after one (v0.12.0)
+├── forest_plot_full.pdf                "forest_full"; after a low-RoB refit only, titled as the sensitivity analysis (v0.12.0)
 ├── forest_plot_rob.pdf                 "forest_rob"; needs `rob`
 ├── funnel_plot.pdf
 ├── funnel_trimfill.pdf                 "funnel_trimfill"
@@ -1171,6 +1178,8 @@ could not open the PDF. The generated `analysis.R` writes PDF only for the same
 reason.
 
 A renderer that fails warns and is skipped rather than aborting the whole bundle.
+
+**After a low-RoB refit the bundle presents the refit (v0.12.0).** `forest_plot.pdf`, the funnel plots and the missing-results forest draw `grade$meta` whatever `x` the caller passed (the Shiny app passes the all-studies analysis); the all-studies analysis appears only as `forest_plot_full.pdf`, titled "<outcome> (all studies) - Sensitivity analysis including high risk of bias studies", in `results.txt` when `x` is the all-studies analysis (its first block, whose heading then carries the same label, followed by the rated analysis as the second block; with `x` the refit there is no all-studies block), and in `forest_plot_rob.pdf`, which is the RoB judgment's own evidence and needs every study. The bundled `analysis.R` plots the same way. Before v0.12.0 every plot drew `x`.
 
 #### 4.8.3 Multi-outcome layout (`pmatools_set` method)
 
@@ -1401,7 +1410,7 @@ Outcome: {{outcome_name}}
 | `ma` is | Heading suffix |
 |---|---|
 | the rated (refitted) analysis | `- low risk of bias studies only (K of N studies; rated below)` |
-| the all-studies analysis (`grade$meta_full`) | `- all studies (N studies; NOT the analysis rated below)` |
+| the all-studies analysis (`grade$meta_full`) | `- all studies (N studies; NOT the analysis rated below) - Sensitivity analysis including high risk of bias studies` (the last clause v0.12.0) |
 | neither | `- analysis as supplied (NOT the analysis rated below)` |
 
 and when `ma` is **not** the rated analysis, the rated one is printed below it as a **second, separately headed block**, so the file always contains the analysis the certainty rating was made on. Two meta objects count as the same analysis set when their `k` and `studlab` match (`.same_analysis_set()`); the refit rebuilds the object, so `identical()` is too strict.
@@ -1779,7 +1788,15 @@ substantially different  <=>  zone(TE_all) != zone(TE_low)
                                and |(|TE_all| - |TE_low|) / |TE_low|| > rob_inflation_threshold)
 ```
 
-in **either direction** — an inflation and a deflation of more than `rob_inflation_threshold` (0.20) both answer yes. Two estimates in the trivial zone are not substantially different, however far apart, because they lead to the same decision. `.ROB_SYMMETRIC_NODE_NOTE` says so on both leaves. `small_values` is not consulted. `fig2_branch` reads "not dominated; substantially different estimates of effect -> use low risk of bias studies only", "not dominated; no substantial difference -> use all studies", or the not-assessable text, with `numeric = NA`; the comparison is recorded as `estimate_shift`.
+in **either direction** — an inflation and a deflation of more than `rob_inflation_threshold` (0.20) both count as a shift. Two estimates in the trivial zone are not substantially different, however far apart, because they lead to the same decision. `.ROB_SYMMETRIC_NODE_NOTE` says so on both leaves.
+
+**The shift is necessary, not sufficient (v0.12.0, breaking).** The Guide asks for formal tests of subgroup differences, and a shift the test cannot tell from chance is not a substantial difference. The node therefore answers Yes only when
+
+```
+(zone change  or  magnitude change)  and  p(test for subgroup differences) < rob_subgroup_alpha
+```
+
+with `rob_subgroup_alpha = PMA_ROB_SUBGROUP_ALPHA = 0.05` (`R/domain_rob.R`; the conventional two-sided level the ICEMAN and Sun et al. credibility criteria read a subgroup test against; a pmatools convention, since the Guide names no level). The test is the one the forest prints as "Test for subgroup differences": `.rob_subgroup_test()` calls `update(meta_obj, subgroup = <Low / High risk of bias>)` on the analysis as supplied (studlab-aligned through `.rob_alignment()`, so a study {meta} dropped is not a third stratum) and reads `Q.b.random` / `df.Q.b.random` / `pval.Q.b.random` when `meta_obj$random` is set, the `.common` fields otherwise. When `update()` fails, a common-effect analysis falls back to an inverse-variance between-strata Q on the per-study `TE` / `seTE` (fixed-effect within strata, df = 1), and says so; a random-effects analysis does not, because that Q ignores between-study variance and would be anticonservative beside the random-effects test the forest prints, so its test is then not computable. A test that cannot be computed at all (an empty stratum, non-finite results) answers **No**: the analysis keeps every study, and the note says the test could not be computed. The result is recorded in the `subgroup_test` fact (label "Test for subgroup differences (high vs low risk of bias)", `numeric` = p), in `diff_note` (e.g. "Q = 2.74, df = 1, p = 0.098 (random-effects model; significance level 0.05)") and in `$rob_flowchart$subgroup_test`. The dominated branch does not consult it; nor does the legacy check, which stays frozen at 0.5.x. `small_values` is not consulted. `fig2_branch` reads "not dominated; substantially different estimates of effect -> use low risk of bias studies only", "not dominated; no substantial difference -> use all studies", or the not-assessable text, with `numeric = NA`; the comparison is recorded as `estimate_shift`.
 
 **Up to 0.5.x this branch read the five-rule verdict directionally**, so a deflation (the low-RoB studies showing the *larger* effect) was "similar". That reading departed from the source, which names no direction, and was justified by keeping the two branches consistent; with the dominated branch no longer comparing estimates at all, there is nothing for it to stay consistent with. The directional reading survives only under `rob_direction_check = TRUE`.
 
@@ -1798,7 +1815,11 @@ On the dominated branch the rule verdict is the judgment, and `flow_path` stops 
 
 **Step 3 — refit (`rob_refit`, default `TRUE`).** When `analysis_set == "low_only"`, `grade_meta()` refits the meta-analysis on the low-RoB subset. Every downstream domain, the rating target, the baseline risk and the SoF table then use the restricted estimate, **so pooled numbers can change with no change to the input data**. The refit is announced with a message, recorded in the RoB notes, shown by `print()`, and footnoted in `sof_table()`. `rob_refit = FALSE` keeps the full analysis and returns the recommendation only.
 
-The object then carries `$meta` (rated analysis), `$meta_full` (all studies), `$rob_analysis_set`, `$rob_refit` and `$rob_direction_check` — see §4.5.
+The object then carries `$meta` (rated analysis), `$meta_full` (all studies), `$rob_analysis_set`, `$rob_refit`, `$rob_sensitivity`, `$rob_flowchart` and `$rob_direction_check` — see §4.5.
+
+**Step 2d — the reviewer's own answers (v0.12.0).** Both decision nodes can be answered by the reviewer: `rob_dominated = TRUE/FALSE` replaces the dominance gate's answer, `rob_substantial_difference = TRUE/FALSE` the substantial-differences node's, and `rob_flowchart_rationale` (one non-empty string, shared by both) is **required** with either; `assess_rob()` aborts without it, as it does for a scalar `rob` without `rob_rationale`. The computed answer is still computed and recorded beside the manual one: the notes read "…answered manually by the reviewer: Yes (computed: No). Rationale: …", followed by the computed answer's own basis, and the facts `manual_dominance` / `manual_substantial_difference` carry it. A manual answer chooses a route, not a judgment: answering dominance Yes rates down one level and keeps all studies; answering the substantial-differences node Yes takes the low-only leaf and triggers the usual refit. A substantial-differences answer on a route that never reaches that node (dominated, or no high-RoB study) is ignored with a note saying so. When **every** study is at high risk of bias, a manual "not dominated" is set aside the same way (there is no low risk of bias evidence for the "appreciable evidence" box or a low-only refit to rest on), and the route stays on the computed dominated answer. `$rob_flowchart` records as `manual_dominated` / `manual_substantial` only the answers the route applied (`rationale` is `NULL` when none was), and `export_bundle()` drops a `grade_args` spec for an answer the record leaves empty, so the bundled `analysis.R` never replays an unused answer. Manual answers abort with `rob = NULL` or a scalar `rob` (there is no flowchart to answer). They apply under `rob_direction_check = TRUE` and `rule_set = "core_grade_bmj_2025"` as well, replacing that mode's node answer; without them those modes are unchanged. `export_bundle()` writes all three into the bundled `analysis.R`, from `grade_args` or else `$rob_flowchart`.
+
+**After a refit the all-studies result is a sensitivity analysis.** `$rob_sensitivity` holds it, and `.rob_analysis_set_note()` appends its `text` ("Sensitivity analysis including high risk of bias studies: <effect>, k = N (all studies; not the analysis rated).") to the analysis-set footnote that `sof_table()`, `sof_bmj()`, `grade_table()`, `grade_report()` and the multi-outcome docx all print. The table body keeps the rated (refitted) numbers.
 
 Consequence (breaking in v0.5.0, unchanged): a body of evidence in which a *minority* of the weight is at high risk of bias can no longer be downgraded for risk of bias. Consequence (breaking in v0.6.0): a body of evidence in which the *majority* of the weight is at high risk of bias is always downgraded one level, never zero and never two, unless the legacy check is requested.
 

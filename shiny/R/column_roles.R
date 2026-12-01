@@ -16,7 +16,13 @@
 #   - The risk-of-bias analysis set (Core GRADE Guide Fig 7-2). When the flowchart
 #     reaches "use low risk of bias studies only", pmatools refits on that
 #     subset and reports it through an R-level message() that never reaches a
-#     browser. These helpers put the dropped studies on screen instead.
+#     browser. These helpers put the dropped studies on screen instead, pick
+#     the analysis every Step 3 display after Risk of Bias is drawn from
+#     (pma_presented_meta()), build the collapsible all-studies sensitivity
+#     block, and turn the reviewer's manual answers to the flowchart's two
+#     decision nodes into grade_meta() arguments
+#     (pma_rob_flowchart_args()) - the answers that decide which studies the
+#     analysis keeps.
 #
 # THE RULE FOR A NEW HELPER: it belongs here when it describes the INPUT to an
 # analysis - the columns, the fields, the studies - rather than the analysis's
@@ -181,6 +187,149 @@ pma_analysis_set_info <- function(g) {
   )
 }
 
+# The label of the all-studies analysis after a refit. The package's own
+# constant when the staged sources carry it, so the app and the exported
+# tables cannot word it differently; the literal is the same string.
+pma_rob_sensitivity_label <- function() {
+  if (exists("PMA_ROB_SENSITIVITY_LABEL", inherits = TRUE)) {
+    get("PMA_ROB_SENSITIVITY_LABEL", inherits = TRUE)
+  } else {
+    "Sensitivity analysis including high risk of bias studies"
+  }
+}
+
+# The analysis every Step 3 display after Risk of Bias is drawn from: the
+# low-RoB refit when Core GRADE Guide Fig 7-2 restricted the evidence and the
+# refit happened, otherwise `fallback` (the Step 2 analysis, state$ma). This
+# is the analysis grade_meta() rated every later domain on, so a forest or a
+# funnel drawn from anything else shows studies the rating excluded.
+pma_presented_meta <- function(g, fallback = NULL) {
+  if (!is.null(g) && identical(g$rob_analysis_set, "low_only") &&
+      isTRUE(g$rob_refit) && inherits(g$meta, "meta")) {
+    return(g$meta)
+  }
+  fallback
+}
+
+# What identifies an analysis for change detection between two RE-RATINGS of
+# the same Step 2 analysis. Beyond the studies and the pooled estimates it
+# carries every model setting a forest or funnel draws (which model is shown,
+# the tau2 estimator, the random-effects CI method, the CI level), so a
+# change of any of them is a change of analysis.
+pma_meta_signature <- function(m) {
+  if (is.null(m)) return(NULL)
+  pick <- c("sm", "k", "random", "common", "method", "method.tau",
+            "method.random.ci", "hakn", "level", "level.ma", "prediction",
+            "tau2", "TE.random", "seTE.random", "lower.random",
+            "upper.random", "TE.common", "seTE.common", "lower.common",
+            "upper.common")
+  c(list(studlab = as.character(m$studlab), TE = m$TE, seTE = m$seTE),
+    stats::setNames(lapply(pick, function(nm) m[[nm]]), pick))
+}
+
+# Whether the presented analysis has to be replaced. Always when the Step 2
+# analysis itself changed (`ma_changed`): the identity of state$ma is the
+# authority there, and no signature can be trusted to see every setting.
+# Otherwise - a re-rating of the same analysis - only when the analysis to
+# present differs, so a rationale keystroke does not redraw every plot.
+pma_presented_meta_changed <- function(current, nxt, ma_changed) {
+  if (isTRUE(ma_changed)) return(TRUE)
+  if (xor(is.null(current), is.null(nxt))) return(TRUE)
+  !identical(pma_meta_signature(current), pma_meta_signature(nxt))
+}
+
+# The collapsible all-studies block on the Final certainty tab is a STATIC
+# <details> in step3_ui() (a renderUI would rebuild it, and collapse it, on
+# every re-rating, and its imageOutput would not re-bind cleanly). These two
+# fill its summary line and its sentence; both are NULL unless the estimate
+# is the low-RoB refit, because only then is there a second analysis to
+# show - and it is shown there, labelled, and nowhere as the result.
+pma_rob_sensitivity_summary <- function(g) {
+  info <- pma_analysis_set_info(g)
+  if (is.null(info) || !isTRUE(info$refit)) return(NULL)
+  paste0("Sensitivity analysis: including high risk of bias studies (",
+         info$k_full, " studies)")
+}
+
+pma_rob_sensitivity_text <- function(g) {
+  info <- pma_analysis_set_info(g)
+  if (is.null(info) || !isTRUE(info$refit)) return(NULL)
+  sprintf(paste0("%s. Not the analysis rated: the certainty rating, the ",
+                 "Summary of Findings and every domain after Risk of ",
+                 "Bias rest on the %d low risk of bias studies. All ",
+                 "%d studies: %s."),
+          pma_rob_sensitivity_label(), info$k_used, info$k_full,
+          # The package's own formatting of the all-studies result, so the
+          # block and the SoF footnote cannot word it differently.
+          g$rob_sensitivity$effect %||% info$effect_all)
+}
+
+# ----- Manual answers to the two Fig 7-2 decision nodes ------------------
+# The Risk of Bias tab offers "Auto (computed: ...) / Yes / No" beside the
+# flowchart for "Is the evidence dominated by high risk of bias studies?" and
+# "Are there substantial differences in estimate of effect between high and
+# low risk of bias studies?". A non-Auto choice needs the shared rationale,
+# exactly like the scalar override beside it; without one the answers are
+# not sent (the scalar override's .override_or_ignore() behaviour), so
+# grade_meta() never sees an answer it would abort on.
+PMA_ROB_NODE_CHOICE_VALUES <- c("auto", "yes", "no")
+
+# "yes" -> TRUE, "no" -> FALSE, anything else (auto, NULL, "") -> NULL.
+pma_rob_node_value <- function(choice) {
+  if (is.null(choice) || length(choice) != 1L || is.na(choice)) return(NULL)
+  switch(as.character(choice), yes = TRUE, no = FALSE, NULL)
+}
+
+# The radio labels are fixed. The computed answer is NOT written into them:
+# relabelling a radio from the server means re-sending its selection, which
+# reverts a click made while a re-rating is in flight and pushes one
+# outcome's answer into the next outcome's freshly built widget. It is shown
+# in its own output beside each radio instead (pma_rob_node_computed_text()).
+PMA_ROB_NODE_CHOICE_NAMES <- c("Auto (use the computed answer)", "Yes", "No")
+
+# The computed answer to one node, as the line beside its radio. `computed`
+# is TRUE / FALSE, NA (the node was not reached) or NULL (nothing rated
+# yet); `bypassed` is TRUE while the scalar RoB override replaces the
+# flowchart, in which case nothing was computed and nothing is answered.
+pma_rob_node_computed_text <- function(computed, bypassed = FALSE) {
+  word <- if (isTRUE(bypassed)) {
+    "flowchart bypassed (rating overridden)"
+  } else if (is.null(computed) || length(computed) != 1L) {
+    "not yet computed"
+  } else if (is.na(computed)) {
+    "not reached"
+  } else if (isTRUE(computed)) "Yes" else "No"
+  sprintf("Computed answer: %s", word)
+}
+
+# The grade_meta() arguments the two choices and the rationale stand for.
+# `bypassed` is TRUE while the scalar rob override is in force: it replaces
+# the flowchart, so there is no node to answer and nothing is sent.
+#
+# Returns list(args = <named list, empty when nothing is sent>, status =
+# "none" | "applied" | "rationale_missing" | "bypassed"). Only the arguments
+# actually set are named in `args`, which is what pma_grade_arg_specs()
+# expects (an argument the reviewer did not set must be absent).
+pma_rob_flowchart_args <- function(dominated_choice, substantial_choice,
+                                   rationale, bypassed = FALSE) {
+  dom <- pma_rob_node_value(dominated_choice)
+  sub <- pma_rob_node_value(substantial_choice)
+  if (is.null(dom) && is.null(sub)) {
+    return(list(args = list(), status = "none"))
+  }
+  if (isTRUE(bypassed)) return(list(args = list(), status = "bypassed"))
+  rat <- if (is.null(rationale) || length(rationale) == 0L) "" else
+    trimws(as.character(rationale)[1])
+  if (is.na(rat) || !nzchar(rat)) {
+    return(list(args = list(), status = "rationale_missing"))
+  }
+  args <- list()
+  if (!is.null(dom)) args$rob_dominated <- dom
+  if (!is.null(sub)) args$rob_substantial_difference <- sub
+  args$rob_flowchart_rationale <- rat
+  list(args = args, status = "applied")
+}
+
 # One-line state notice for the persistent Step 3 indicator. Self-contained:
 # it reads the rated object only, so it is unaffected by anything the sticky
 # certainty badge / summary do.
@@ -210,7 +359,9 @@ pma_analysis_set_banner <- function(g) {
   rule <- paste0(
     "Core GRADE Guide Fig 7-2 recommends restricting the analysis to low ",
     "risk-of-bias studies when they and the high risk-of-bias studies give ",
-    "substantially different estimates.")
+    "substantially different estimates (a difference that matters and that ",
+    "the test for subgroup differences does not leave to chance, or the ",
+    "reviewer's own answer on the Risk of Bias tab).")
 
   if (!info$refit) {
     return(pma_banner(
@@ -238,15 +389,25 @@ pma_analysis_set_banner <- function(g) {
   pma_banner(
     htmltools::strong("Analysis restricted to low risk-of-bias studies. "),
     rule,
-    sprintf(paste0(" Every domain judgment, the rating target, the baseline ",
-                   "risk and the Summary of Findings below therefore rest on ",
-                   "%d of %d studies, not on the pooled estimate reported in ",
-                   "Step 2."), info$k_used, info$k_full),
+    sprintf(paste0(" Every domain judgment, the rating target, the forest ",
+                   "and funnel plots after Risk of Bias, the Summary of ",
+                   "Findings and the export therefore rest on %d of %d ",
+                   "studies, not on the pooled estimate reported in Step 2. ",
+                   "The control-group risk on the Configuration tab (the ",
+                   "threshold conversion, the OIS event rate and the ",
+                   "baseline risk of the absolute effects) stays the ",
+                   "all-studies risk: it converts the threshold the risk of ",
+                   "bias flowchart itself compares against, so it cannot ",
+                   "depend on that flowchart's answer. The all-studies ",
+                   "analysis is shown only as a sensitivity analysis."),
+            info$k_used, info$k_full),
     htmltools::div(
       class = "pma-analysis-set-compare",
-      estimate_row(sprintf("All studies (%d)", info$k_full), info$effect_all),
-      estimate_row(sprintf("Low risk of bias only (%d)", info$k_used),
-                   info$effect_low)
+      estimate_row(sprintf("Rated: low risk of bias only (%d)", info$k_used),
+                   info$effect_low),
+      estimate_row(sprintf(paste0("Sensitivity analysis: including high ",
+                                  "risk of bias studies (%d)"), info$k_full),
+                   info$effect_all)
     ),
     if (length(info$dropped)) {
       htmltools::div(

@@ -245,7 +245,11 @@ test_that("the low risk-of-bias refit keeps the score types", {
     ma, study_design = "RCT", rob = c("high", "low", "low"),
     small_values = "desirable", indirectness = "no",
     outcome_name = "Test", outcome_type = "absolute",
-    threshold_type = "null")))
+    threshold_type = "null",
+    # Answered manually (pmatools 0.12.0): the shift here is not significant
+    # on the subgroup test, and the subject is the refit, not the node.
+    rob_substantial_difference = TRUE,
+    rob_flowchart_rationale = "Fixture: force the low-RoB refit.")))
   expect_lt(g$meta$k, ma$k)
   expect_identical(attr(g$meta, "pmatools_score_type"),
                    attr(ma, "pmatools_score_type"))

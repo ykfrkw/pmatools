@@ -59,12 +59,14 @@ for (i in seq_along(set$order)) {
   plot_funnel(g$meta)
   grDevices::dev.off()
 
-  # Only meaningful when Core GRADE 4 Fig 2 restricted the analysis: the
-  # full-analysis forest then documents what was left out.
+  # Only meaningful when Core GRADE Guide Fig 7-2 restricted the analysis:
+  # the all-studies forest is then the sensitivity analysis.
   if (isTRUE(g$rob_refit)) {
     grDevices::pdf(file.path(dir_i, "forest_plot_full.pdf"),
                    width = 8, height = 6)
-    plot_forest(g$meta_full, title = paste0(nm, " (all studies)"))
+    plot_forest(g$meta_full, title = paste0(
+      nm, " (all studies) - ",
+      "Sensitivity analysis including high risk of bias studies"))
     grDevices::dev.off()
   }
 
