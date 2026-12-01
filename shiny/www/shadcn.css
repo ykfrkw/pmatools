@@ -1138,3 +1138,220 @@ details > summary {
   .pma-tab-status { forced-color-adjust: none; border-width: 2px; }
   .pma-tab-status-unknown { border-style: dotted; }
 }
+
+/* ---------------------------------------------------------------------------
+   Step 3, verdict first (R/step3_verdict.R). Each domain tab opens on a card
+   with the judgment, one reason sentence, an Auto / Manual pill and the
+   reviewed state; the reasoning follows in a collapsed "Why?" <details>.
+
+   The chip / pill text colours here are darker than the shared --grade-*-fg
+   tokens: those are the SoF palette and two of them (green, amber) fall short
+   of WCAG AA at this size on their own pastel. The darker text is scoped to
+   the new card and panel so the exported tables and existing badges keep
+   their colours.
+   --------------------------------------------------------------------------- */
+:root {
+  --aa-high-fg: #1b5e1a;   /* about 6:1 on --grade-high-bg */
+  --aa-low-fg:  #7a4f00;   /* about 6:1 on --grade-low-bg  */
+  --aa-vlow-fg: #7a0000;   /* about 7:1 on --grade-vlow-bg */
+}
+.pma-verdict-card .pma-badge.grade-high,
+.pma-cert-summary .pma-badge.grade-high { color: var(--aa-high-fg); }
+.pma-verdict-card .pma-badge.grade-low,
+.pma-cert-summary .pma-badge.grade-low  { color: var(--aa-low-fg); }
+.pma-verdict-card .pma-badge.grade-vlow,
+.pma-cert-summary .pma-badge.grade-vlow { color: var(--aa-vlow-fg); }
+
+.pma-verdict-card {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin: 0.25rem 0 0.75rem;
+  background: hsl(var(--card));
+}
+.pma-verdict-head { flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.35rem; }
+.pma-verdict-head > .pma-domain-name { margin: 0; font-size: 1.1rem; }
+.pma-verdict-reason { margin: 0; font-size: 0.92rem; line-height: 1.45; }
+.pma-verdict-manual {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+  color: hsl(var(--foreground));
+}
+
+.pma-mode-badge,
+.pma-review-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.05rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.pma-mode-auto   { color: hsl(var(--muted-foreground));
+                   border-color: hsl(var(--border)); background: hsl(var(--card)); }
+.pma-mode-manual { color: #1e3a8a; background: #dbeafe; border-color: #93c5fd; }
+.pma-review-done { color: var(--aa-high-fg); background: var(--grade-high-bg); }
+.pma-review-todo { color: var(--aa-low-fg);  background: var(--grade-low-bg); }
+
+/* The Why? panel. Quieter than a form <details>: it holds reasoning, not
+   answers. */
+details.pma-why {
+  background: hsl(var(--card));
+  margin: 0 0 1rem;
+  padding: 0.4rem 0.75rem;
+}
+details.pma-why > summary.pma-why-summary {
+  font-size: 0.88rem;
+  color: hsl(var(--foreground));
+  white-space: normal;
+}
+details.pma-why[open] > summary.pma-why-summary {
+  border-bottom: 1px solid hsl(var(--border));
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.4rem;
+}
+details.pma-why > summary.pma-why-summary:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+   Certainty summary panel (R/step3_summary_panel.R).
+
+   Below 1200px: a compact bar stuck to the top of the viewport, rows wrapping
+   as short-label pills so a 375px phone never scrolls sideways. From 1200px:
+   a right-hand column, sticky beside the card. The page container is widened
+   there to make room for it, so the card keeps roughly the width it had.
+   --------------------------------------------------------------------------- */
+.pma-step3-layout { display: block; }
+.pma-step3-main   { min-width: 0; }
+
+.pma-cert-summary {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  font-size: 0.85rem;
+  max-width: 100%;
+}
+.pma-sum-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+}
+.pma-sum-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: hsl(var(--muted-foreground));
+}
+.pma-sum-value { display: inline-flex; align-items: baseline; gap: 0.35rem;
+                 flex-wrap: wrap; }
+.pma-sum-symbols { font-size: 1.05rem; letter-spacing: 0.05em;
+                   color: hsl(var(--foreground)); }
+.pma-sum-level { font-weight: 700; font-size: 1rem; }
+.pma-sum-unrated { font-weight: 500; color: hsl(var(--muted-foreground)); }
+.pma-sum-provisional { font-size: 0.78rem; color: var(--aa-low-fg);
+                       font-weight: 600; }
+
+.pma-sum-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  margin: 0.2rem 0 0.35rem;
+  font-size: 0.78rem;
+  color: hsl(var(--muted-foreground));
+}
+.pma-sum-progress-todo { color: var(--aa-low-fg); font-weight: 600; }
+.pma-sum-progress-done { color: var(--aa-high-fg); font-weight: 600; }
+
+.pma-sum-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.pma-sum-item { margin: 0; min-width: 0; }
+.pma-sum-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9999px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  cursor: pointer;
+  text-align: left;
+}
+.pma-sum-row:hover { background: hsl(var(--muted)); }
+.pma-sum-row:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.pma-sum-row[aria-current="page"] {
+  border-color: hsl(var(--foreground));
+  font-weight: 600;
+}
+.pma-sum-label-long  { display: none; }
+.pma-sum-label-short { display: inline; }
+/* In the bar an Auto pill on every row would double its width; only Manual
+   is shown there. The row's accessible name carries Auto / Manual either way. */
+.pma-sum-row .pma-mode-auto { display: none; }
+.pma-sum-row .pma-mode-badge { padding: 0 0.3rem; font-size: 0.65rem; }
+.pma-sum-tick.is-done { color: var(--aa-high-fg); font-weight: 700; }
+.pma-sum-tick.is-todo { color: hsl(var(--muted-foreground)); }
+
+@media (min-width: 1200px) {
+  .container-fluid:has(.pma-step3-layout) { max-width: 1480px; }
+  .pma-step3-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-areas: "main aside";
+    gap: 1rem;
+    align-items: start;
+  }
+  .pma-step3-main { grid-area: main; }
+  .pma-cert-summary {
+    grid-area: aside;
+    top: 1rem;
+    margin-bottom: 0;
+    padding: 0.85rem 0.9rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+  .pma-sum-head { flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+  .pma-sum-meta { flex-direction: column; margin: 0.35rem 0 0.6rem; }
+  .pma-sum-list { flex-direction: column; flex-wrap: nowrap; gap: 0.15rem; }
+  .pma-sum-item { width: 100%; }
+  .pma-sum-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto 1rem;
+    width: 100%;
+    border-radius: 6px;
+    border-color: transparent;
+    padding: 0.35rem 0.45rem;
+    font-size: 0.82rem;
+  }
+  .pma-sum-row[aria-current="page"] { background: hsl(var(--muted)); }
+  .pma-sum-label-long  { display: inline; }
+  .pma-sum-label-short { display: none; }
+  .pma-sum-row .pma-mode-auto { display: inline-flex; }
+}

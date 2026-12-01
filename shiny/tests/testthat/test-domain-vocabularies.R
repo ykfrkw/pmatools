@@ -14,7 +14,7 @@
 #
 # `PMA_DOMAIN_LABELS` (the app, R/ui_helpers.R) is the TAB TITLE vocabulary,
 # and it says "Risk of Bias" with a capital B. Its values are shiny::tabPanel()
-# `value`s, the <h4> that .domain_header() prints, the words inside
+# `value`s, the <h4> that step3_verdict_card() prints, the words inside
 # pma_domain_jump_links(), and the name .override_or_ignore() sprintf()s into a
 # showNotification(). Every one of those is read by a person or matched against
 # another tab title. None of them reaches a package lookup - which is the fact

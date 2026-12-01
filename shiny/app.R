@@ -60,6 +60,8 @@ local_files <- c(
   "R/step3_threshold.R",
   "R/step3_imprecision.R",
   "R/step3_pubias.R",
+  "R/step3_verdict.R",
+  "R/step3_summary_panel.R",
   "R/step3_grade.R",
   "R/step4_export.R"
 )

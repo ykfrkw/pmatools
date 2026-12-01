@@ -4,7 +4,7 @@
 
 **Public URL:** https://yuki-furukawa.shinyapps.io/pmatools/
 **Deployment:** shinyapps.io (account: `yuki-furukawa`, appId: `17697029`)
-**App version:** 3.10.0 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
+**App version:** 3.11.0 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.10.0 → 3.11.0 makes every Step 3 domain tab verdict-first (a card with the judgment, one reason sentence, Auto / Manual and the reviewed state, the reasoning in a collapsed *Why?*) and adds a sticky live certainty summary panel (§3.4.13a); no rating changes; 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
 
 ---
 
@@ -82,6 +82,8 @@ shiny/
 │   ├── step3_pubias.R             # publication-bias wizard server half (bare ids, no NS)
 │   ├── step3_threshold.R          # decision-threshold + presentation helpers
 │   ├── step3_imprecision.R        # Imprecision judgment inputs -> grade_meta() args (pure)
+│   ├── step3_verdict.R            # domain-tab verdict card, reason sentence, Auto / Manual (§3.4.13a)
+│   ├── step3_summary_panel.R      # live certainty summary panel model + UI (§3.4.13a)
 │   ├── step4_export.R             # export/download module
 │   ├── ui_helpers.R               # shadcn-style chrome only (card, banner, stepper)
 │   ├── outcome_bank.R             # multi-outcome bank: uid, upsert, export set, modals
@@ -97,6 +99,7 @@ shiny/
 │   ├── shadcn.css                 # design tokens + component CSS
 │   ├── required-fields.js         # the two-tier required-field marking (§3.3.6)
 │   ├── flowchart.js               # lights up the branch each domain took
+│   ├── step3-ui.js                # summary-panel row clicks; Why? open state (§3.4.13a)
 │   └── embed-height.js            # posts document height to the WordPress embed
 ├── tests/
 │   ├── testthat.R                 # app suite entrypoint (§8)
@@ -664,6 +667,10 @@ changes.
 #### 3.4.1 Layout
 
 Top: Step header. Then a `bslib::accordion` with 5 panels (one per domain). Below: a sticky **Final certainty** summary card and **Display options** card.
+
+> As built (3.11.0): a seven-tab `tabsetPanel` inside one card, beside a sticky
+> certainty summary panel; each domain tab opens on a verdict card with its
+> reasoning in a collapsed *Why?* (§3.4.13a).
 
 #### 3.4.2 Step header copy
 
@@ -1448,6 +1455,11 @@ No new statistics. The comparison is derived from the **rated object** — `.rat
 > them. `<details>` is for *content* (reference plots, per-study grids, verbatim
 > tables), never a parking space for prose that failed the first test. A change
 > to a Step 3 tab is measured against that rule, not against a character count.
+>
+> **Amended in 3.11.0 (§3.4.13a):** on the five domain tabs the *reasoning*
+> (reference, threshold block, facts, flowchart) now sits in a collapsed
+> "Why?" under a verdict card whose one-line reason stays visible. Anything a
+> reviewer answers is still never collapsed.
 
 **The operational cap: 25 words.** A `.pma-card-subtitle` is the muted line
 under a control, read while the reviewer decides that control; past one desktop
@@ -2890,6 +2902,89 @@ be alive in one session.
 viewport, and left alone the strip is what sets the page's minimum width — a
 phone scrolled the *whole page* sideways to read a paragraph. `.pma-card
 .nav-tabs` is `overflow-x: auto` with proximity scroll-snap.
+
+### 3.4.13a Verdict-first domain tabs and the live certainty summary [3.11.0]
+
+Display only. Nothing here changes what `grade_obj()` sends to `grade_meta()`;
+the rating, the notes and the export are byte-identical to 3.10.0.
+
+**Each domain tab opens on a verdict card** (`step3_verdict_card()`,
+`R/step3_verdict.R`), which replaced the `.domain_header()` closure and keeps
+its `<h4 class="pma-domain-name">` and the `<key>_badge` / `<key>_chip`
+outputs. Beside them: an **Auto / Manual** pill (`verdict_mode_<key>`), a
+**reviewed** pill (`verdict_review_<key>`, read off `domain_confirmed()`), and
+under them **one reason sentence** (`verdict_reason_<key>`).
+
+- *Reason sentence* — `step3_domain_reason()`, pure, never decides anything.
+  In order: no rating → "Not rated yet …"; a scalar override (or the
+  Indirectness overall rating departing from the fold) in force → "Set by the
+  reviewer: <rationale>."; otherwise the decision fact the package recorded —
+  `fig2_branch` (Risk of bias), `zone_decision` (Inconsistency), `fig4_path`
+  (Imprecision) — with the first `->` written as a colon and later ones as
+  ", then"; Publication bias names the `flow_path` leaf through
+  `STEP3_PUBIAS_LEAF_REASONS`; Indirectness names the PICO answer(s) the
+  worst-case fold landed on. Fallbacks: the note's first sentence, then the
+  judgment label. Cut at a word past `STEP3_REASON_MAX_CHARS` (220); the full
+  text is in *Why?*.
+- *Auto / Manual* — `step3_domain_manual_reasons()` lists the reviewer inputs
+  **in force**, applying the same "no rationale, not in force" rule as
+  `grade_obj()` (without its notifications): the scalar override of any domain;
+  RoB's manual Fig 7-2 node answers (not while the override bypasses them);
+  Indirectness's overall rating departing from the fold; Imprecision's
+  large-effect answer and either OIS-target override; Publication bias's visual
+  funnel judgment in place of Egger. Any entry → **Manual**, and the list is
+  printed under the reason line (`.pma-verdict-manual`). The pill's `title`
+  repeats that printed line; it carries no text of its own, so §3.4.11's
+  no-tooltip rule still holds.
+
+**The reasoning moves into a collapsed `<details class="pma-why">`**
+(`step3_why_details()`, summary "Why? Show the reasoning"), placed between
+the card and the inputs: the reference line, the threshold block, the
+evaluation (verdict line, facts, flowchart) and, per tab, `indir_flowchart` +
+`indir_subdomain_table`, `impre_rare_sensitivity`, and Publication bias's
+chart with its two computed-node lines and the result evaluation (the
+breadcrumb is now that tab's on-screen progress indicator). Nothing was
+deleted. **Inputs stay outside it**: confirm boxes, overrides and rationales,
+the Fig 7-2 answers, the four PICO radios and the overall rating, the
+subgroup question, the Imprecision inputs, the wizard. This deliberately
+relaxes §3.4.11's "hide never" for *reasoning* on these five tabs — the
+verdict and its one-line reason are what stays visible — and it does not apply
+to anything a reviewer answers.
+
+The `<details>` are **static** in `step3_ui()`; only the outputs inside are
+re-rendered, so a re-rating never closes one. `www/step3-ui.js` stores each
+one's open state (`data-pma-persist`, `sessionStorage` key `pma-step3-open`)
+and restores it after `step_body` rebuilds the whole step, and fires a jQuery
+`shown` on open so Shiny re-measures outputs inside. Every output inside one
+has `suspendWhenHidden = FALSE` (`indir_subdomain_table` gained it).
+
+**The certainty summary panel** (`step3_summary_panel()`,
+`R/step3_summary_panel.R`) is an `<aside aria-label="Certainty summary">`
+on every Step 3 tab. Its state is `step3_summary_model(g, confirmed, modes)`,
+pure: certainty and score from the rating (never recomputed, so it includes
+*other considerations*), starting level, `n/6 reviewed` with
+"provisional" until all six gated tabs are confirmed, the analysis set
+("All studies (k = K)" or "Low risk of bias only (k of K studies)"), and one
+row per domain (chip, Auto / Manual, reviewed tick) after a Configuration row.
+
+- Rows are `<button type="button" data-key=…>` in a `<ul>`, each with a full
+  `aria-label`; the open tab's row has `aria-current="page"`. A click sends
+  `input$grade_summary_jump` (`step3-ui.js`) and the server calls
+  `updateTabsetPanel()`.
+- The certainty value sits in a static `aria-live="polite"` region; only its
+  child output (`cert_summary_value`) is replaced.
+- **Layout:** from 1200px a 260px right-hand column in a grid
+  (`.pma-step3-layout`), `position: sticky; top: 1rem`, and the page
+  container widens to 1480px there. Below 1200px a sticky bar at the top of
+  the card: short labels, pills that wrap, the Auto pill hidden (Manual
+  stays; the accessible name carries both). No horizontal scroll at 375px.
+- Text colours on the new card and panel use `--aa-*-fg` tokens (darker than
+  the SoF palette's green and amber) so chips and pills meet WCAG AA; the
+  shared badges elsewhere are unchanged.
+
+Tests: `test-step3-verdict.R` (reason per domain, Auto / Manual rules, the
+inputs-outside-*Why?* rule on the built UI) and
+`test-step3-summary-panel.R` (model, rows, live region).
 
 ### 3.4.14 Banking an outcome — automatic, keyed by uid (v0.5.1)
 
