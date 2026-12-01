@@ -41,7 +41,10 @@ see \code{.draw_forest_title()}.}
 \item{label_c}{Label for the control arm.}
 
 \item{xlim}{Optional numeric vector of length 2; if NULL and
-\code{auto_layout = TRUE}, computed from the data.}
+\code{auto_layout = TRUE}, computed from the data. Either way the range
+is widened, if it has to be, to show every pooled diamond (overall and
+per subgroup) whole: \code{\link[meta]{forest}} draws an arrow for a
+study CI that leaves the axis but clips a diamond without one.}
 
 \item{prediction}{Show 95 percent prediction interval (default TRUE if available).}
 
@@ -75,12 +78,13 @@ and \code{NA} or \code{NULL} is treated as \code{0}.}
 
 \item{addrow_below}{Number of blank rows between the pooled summary and
 the heterogeneity/test statistics printed at the bottom (passed as
-\code{addrows.below.overall}). Default \code{NULL} computes the value
-from the drawn content so the heterogeneity text clears the x-axis
-band, the \code{label.left}/\code{label.right} row, and any
-\code{xlab} row (see \code{.auto_addrow_below()}). \code{NA}, a
-negative value, or anything not a length-1 finite number falls back to
-that automatic derivation.}
+\code{addrows.below.overall}). The value is a floor-clamped request: the
+plot never uses fewer rows than the x-axis band needs (tick labels, the
+\code{label.left}/\code{label.right} row and any \code{xlab} row; see
+\code{.auto_addrow_below()}), so a smaller number -- \code{0} included --
+draws with that minimum and a larger one adds white space. Default
+\code{NULL} is the minimum. \code{NA}, a negative value, or anything not
+a length-1 finite number is treated as \code{NULL}.}
 
 \item{digits_mean, digits_sd}{Number of decimal places printed in the
 per-arm \code{Mean} and \code{SD} columns of a continuous outcome

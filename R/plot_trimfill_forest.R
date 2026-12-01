@@ -67,7 +67,18 @@ plot_trimfill_forest <- function(x, ...) {
   # at stale base coordinates on top of the heterogeneity band. Route the
   # annotation through text.addline1 instead, which meta lays out on its own
   # row below the heterogeneity statistics.
-  args <- list(x = tf, ...)
+  #
+  # Type sizes, row height and the rows kept clear under the axis are the
+  # ones every pmatools forest uses (R/forest_layout.R); anything passed
+  # through `...` replaces the default of the same name.
+  dots <- list(...)
+  args <- c(list(x = tf), .forest_style_args(
+    long_labels = .forest_has_long_labels(tf)))
+  for (name in setdiff(names(dots), "")) args[name] <- list(dots[[name]])
+  args$addrows.below.overall <- .resolve_addrow_below(
+    args$addrows.below.overall,
+    has_favors = .nzchar1(args$label.left) || .nzchar1(args$label.right),
+    has_xlab   = .nzchar1(args$xlab))
   if (is.null(args$text.addline1)) args$text.addline1 <- sub_label
   tryCatch(
     do.call(meta::forest, args),

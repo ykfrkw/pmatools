@@ -2,7 +2,9 @@
 #
 # Wraps meta::forest() with sensible defaults. auto_layout = TRUE handles
 # x-axis scaling (log for ratios, quantile-based for continuous), top margin
-# scaling with k, and label cex shrinking for long study names.
+# scaling with k, and label cex shrinking for long study names. Type sizes,
+# row height and the blank rows under the pooled result come from
+# R/forest_layout.R, which every other forest in the package shares.
 #
 # It takes a fitted `meta` object plus the display arguments the export bundle
 # and the Shiny app carry (title, arm labels, "Favors" labels, blank rows,
@@ -39,7 +41,10 @@
 #' @param label_e Label for the experimental arm.
 #' @param label_c Label for the control arm.
 #' @param xlim Optional numeric vector of length 2; if NULL and
-#'   \code{auto_layout = TRUE}, computed from the data.
+#'   \code{auto_layout = TRUE}, computed from the data. Either way the range
+#'   is widened, if it has to be, to show every pooled diamond (overall and
+#'   per subgroup) whole: \code{\link[meta]{forest}} draws an arrow for a
+#'   study CI that leaves the axis but clips a diamond without one.
 #' @param prediction Show 95 percent prediction interval (default TRUE if available).
 #' @param auto_layout Apply automatic margin/x-axis/cex tweaks (default TRUE).
 #' @param threshold_lines Optional numeric scalar on the TE scale (log scale
@@ -65,12 +70,13 @@
 #'   and \code{NA} or \code{NULL} is treated as \code{0}.
 #' @param addrow_below Number of blank rows between the pooled summary and
 #'   the heterogeneity/test statistics printed at the bottom (passed as
-#'   \code{addrows.below.overall}). Default \code{NULL} computes the value
-#'   from the drawn content so the heterogeneity text clears the x-axis
-#'   band, the \code{label.left}/\code{label.right} row, and any
-#'   \code{xlab} row (see \code{.auto_addrow_below()}). \code{NA}, a
-#'   negative value, or anything not a length-1 finite number falls back to
-#'   that automatic derivation.
+#'   \code{addrows.below.overall}). The value is a floor-clamped request: the
+#'   plot never uses fewer rows than the x-axis band needs (tick labels, the
+#'   \code{label.left}/\code{label.right} row and any \code{xlab} row; see
+#'   \code{.auto_addrow_below()}), so a smaller number -- \code{0} included --
+#'   draws with that minimum and a larger one adds white space. Default
+#'   \code{NULL} is the minimum. \code{NA}, a negative value, or anything not
+#'   a length-1 finite number is treated as \code{NULL}.
 #' @param digits_mean,digits_sd Number of decimal places printed in the
 #'   per-arm \code{Mean} and \code{SD} columns of a continuous outcome
 #'   (passed to \code{\link[meta]{forest}} as \code{digits.mean} /
@@ -136,14 +142,16 @@ plot_forest <- function(meta_obj,
   digits_mean <- .forest_digits(digits_mean)
   digits_sd   <- .forest_digits(digits_sd)
 
+  # The caller's count is a request for MORE room, never for less than the
+  # axis band needs: .resolve_addrow_below() floors it at .auto_addrow_below().
+  # A count below that minimum used to be honoured, and the Shiny panel's
+  # default of 0 put the heterogeneity p-value on top of the tick labels.
   dots <- list(...)
-  if (is.null(addrow_below)) {
-    has_favors <- .nzchar1(favors_left) || .nzchar1(favors_right) ||
-                  .nzchar1(dots$label.left) || .nzchar1(dots$label.right)
-    has_xlab   <- .nzchar1(dots$xlab)
-    addrow_below <- .auto_addrow_below(has_favors = has_favors,
-                                       has_xlab   = has_xlab)
-  }
+  has_favors <- .nzchar1(favors_left) || .nzchar1(favors_right) ||
+                .nzchar1(dots$label.left) || .nzchar1(dots$label.right)
+  addrow_below <- .resolve_addrow_below(addrow_below,
+                                        has_favors = has_favors,
+                                        has_xlab   = .nzchar1(dots$xlab))
 
   k  <- meta_obj$k
   sm <- .sm_of(meta_obj)
@@ -164,11 +172,6 @@ plot_forest <- function(meta_obj,
     par_old <- graphics::par(mar = c(6.5, 4, 0.5, 2), oma = c(0, 0, 0, 0))
     on.exit(graphics::par(par_old), add = TRUE)
   }
-
-  # Auto cex for long study labels
-  studlab <- meta_obj$studlab
-  long_lbl <- !is.null(studlab) && any(nchar(as.character(studlab)) > 30)
-  fs_lab <- if (isTRUE(auto_layout) && long_lbl) 0.85 else 1
 
   # Optional per-arm data columns, grouped intervention-first then control:
   #   studlab [event.e] [mean.e sd.e] [n.e] [event.c] [mean.c sd.c] [n.c]
@@ -218,25 +221,31 @@ plot_forest <- function(meta_obj,
   # only moves the threshold, and {meta} refuses an smlab of more than two
   # lines, so wrapping it in place does not generalise either. The title is
   # drawn afterwards instead, above the header; see .draw_forest_title().
-  args <- list(
-    x          = meta_obj,
-    smlab      = "",
-    prediction = prediction,
-    fs.study   = 9,
-    fs.heading = 11,
-    leftcols   = left_cols,
-    leftlabs   = left_labs,
-    rightcols  = c("effect.ci", "w.random"),
-    rightlabs  = c(effect_label, "Weight (%)"),
-    spacing    = 0.9,
-    addrow.overall       = addrow_above > 0,
-    addrows.below.overall = addrow_below,
-    ...
+  #
+  # Type sizes and row height come from .forest_style_args() (see
+  # R/forest_layout.R), shared with every other forest in the package.
+  args <- c(
+    list(
+      x          = meta_obj,
+      smlab      = "",
+      prediction = prediction,
+      leftcols   = left_cols,
+      leftlabs   = left_labs,
+      rightcols  = c("effect.ci", "w.random"),
+      rightlabs  = c(effect_label, "Weight (%)"),
+      addrow.overall        = addrow_above > 0,
+      addrows.below.overall = addrow_below
+    ),
+    .forest_style_args(long_labels = isTRUE(auto_layout) &&
+                         .forest_has_long_labels(meta_obj))
   )
-  # Assigned after the list literal rather than inside it, because `...` is
-  # spliced into that literal: a caller passing `digits.mean =` straight
-  # through would give `args` two elements of that name and do.call() aborts
-  # with "matched by multiple actual arguments". Membership is tested on
+  # A pass-through argument replaces the default of the same name rather than
+  # joining it: two elements of one name make do.call() abort with "matched by
+  # multiple actual arguments".
+  for (name in setdiff(names(dots), "")) args[name] <- list(dots[[name]])
+  # The digit counts are assigned the same way, after the merge, for the same
+  # reason: a caller passing `digits.mean =` straight through must not give
+  # `args` two elements of that name. Membership is tested on
   # names(dots), not with `dots$digits.mean`, because `$` on a list matches
   # partially and would let an unrelated `digits.meanwhile` suppress ours.
   # An explicit pass-through wins over the argument, the way label.left /
@@ -249,6 +258,18 @@ plot_forest <- function(meta_obj,
   if (!is.null(favors_left)  && nzchar(favors_left))  args$label.left  <- favors_left
   if (!is.null(favors_right) && nzchar(favors_right)) args$label.right <- favors_right
 
+  # Every pooled diamond stays on the axis, caller limits included: {meta}
+  # clips a diamond flat at the axis end with no arrow, which reads as a
+  # shorter CI (see .cover_summary_xlim()). A linear range that had to widen is
+  # re-snapped so its ends stay round; a log range is snapped below anyway.
+  if (!is.null(xlim)) {
+    xlim <- .cover_summary_xlim(xlim, meta_obj, is_ratio = is_ratio)
+    if (isTRUE(attr(xlim, "widened")) && !is_ratio) {
+      xlim <- .snap_lin_xlim(xlim)
+    }
+    xlim <- as.numeric(xlim)
+  }
+
   # Snap xlim to nice log ticks for ratio measures
   if (isTRUE(auto_layout) && is_ratio && !is.null(xlim)) {
     snapped <- .snap_log_xlim(xlim)
@@ -259,10 +280,6 @@ plot_forest <- function(meta_obj,
     if (isTRUE(auto_layout) && !is_ratio) {
       args$at <- .nice_lin_ticks(xlim)
     }
-  }
-
-  if (long_lbl && isTRUE(auto_layout)) {
-    args$fs.study <- 9 * fs_lab
   }
 
   # Try meta-native xline first if threshold_lines provided
@@ -429,22 +446,6 @@ PMA_FOREST_TITLE_CLEARANCE_IN <- 0.10
     }
   }
   c(lines, current)
-}
-
-# --------------------------------------------------------------------------
-# Dynamic bottom spacing below the pooled summary
-# --------------------------------------------------------------------------
-# meta::forest() is grid-based, so par(mar) does not move its layout; the
-# lever that separates the bottom heterogeneity/test text from the x-axis is
-# `addrows.below.overall`. The axis line plus tick labels occupy ~2 rows;
-# label.left/label.right add one more row under the axis, and a non-empty
-# xlab yet another (mirrors meta's own default heuristic in forest.meta).
-# Subgroup heterogeneity lines print inline under each subgroup diamond and
-# the bottom text block (overall heterogeneity + test-for-subgroup lines)
-# grows the grid layout row by row on its own, so no subgroup-count term is
-# needed here.
-.auto_addrow_below <- function(has_favors = FALSE, has_xlab = FALSE) {
-  2L + as.integer(isTRUE(has_favors)) + as.integer(isTRUE(has_xlab))
 }
 
 # One decimal-place count for a forest column, sanitised. A blank spinner in a
@@ -689,13 +690,32 @@ PMA_FOREST_STEP_TOLERANCE <- 1e-8
   c(xmin, xmax)
 }
 
-# Nice log ticks within (xmin, xmax)
+# Nice log ticks within (xmin, xmax). The 1-2-5 ladder puts eight ticks on an
+# axis from 0.2 to 50, and on the ~6 cm forest column {meta} draws they run
+# into one another ("0.20.51 2 5 1020"). Past PMA_FOREST_MAX_LOG_TICKS the
+# 2-multiples go first, then the 5-multiples, leaving the decades; 1 and the
+# two ends are kept throughout so the null line and the range stay labelled.
+PMA_FOREST_MAX_LOG_TICKS <- 6
+
 .nice_log_ticks <- function(xlim) {
   std <- c(0.001, 0.002, 0.005, 0.01, 0.02, 0.05,
            0.1, 0.2, 0.5, 1, 2, 5,
            10, 20, 50, 100, 200, 500, 1000)
   ticks <- std[std >= xlim[1] & std <= xlim[2]]
-  if (length(ticks) >= 4) ticks else std[std >= xlim[1] & std <= xlim[2] * 2]
+  if (length(ticks) < 4) return(std[std >= xlim[1] & std <= xlim[2] * 2])
+
+  mantissa <- round(ticks / 10^floor(log10(ticks) + 1e-9))
+  is_kept <- function(dropped) {
+    !(mantissa %in% dropped) | ticks == 1 |
+      ticks == min(ticks) | ticks == max(ticks)
+  }
+  for (dropped in list(2, c(2, 5))) {
+    if (length(ticks) <= PMA_FOREST_MAX_LOG_TICKS) break
+    keep <- is_kept(dropped)
+    ticks <- ticks[keep]
+    mantissa <- mantissa[keep]
+  }
+  ticks
 }
 
 # Nice linear ticks within (xmin, xmax): every multiple of the round step that

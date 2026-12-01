@@ -539,6 +539,7 @@ step3_ui <- function(state = NULL) {
               shiny::imageOutput("rob_forest", height = "auto"),
               type = 4, color = "#0f172a", size = 0.6,
               proxy.height = "320px")),
+          shiny::uiOutput("rob_forest_table"),
           pma_forest_display_panel("rob"),
           .override_details(
             shiny::selectInput("rob_override", NULL,
@@ -4024,6 +4025,8 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 200 + 80 * (full$k %||% 0L) + 400,
+      alt    = .forest_alt_text(full, title = paste0(
+        "All studies - ", pma_rob_sensitivity_label())),
       plot_fn = function() {
         plot_forest(full, auto_layout = TRUE, title = paste0(
           "All studies - ", pma_rob_sensitivity_label()))
@@ -4315,6 +4318,8 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 400 + 80 * (obj$k %||% 0L) + 600,
+      alt    = .forest_alt_text(.rob_forest_described() %||% obj,
+                                title = da$title),
       plot_fn = function() {
         # Two strata, folded by the package with the SAME internal the
         # assessor uses (.rob_high_levels). The plot used to split studies
@@ -4328,6 +4333,27 @@ step3_server <- function(input, output, session, state) {
       }
     )
   }, deleteFile = TRUE)
+
+  # The stratified object the RoB forest draws, for its alt text and its
+  # "Show data as table" block; built by the same package helper
+  # plot_forest_rob() uses, so the words describe the strata on the plot.
+  # NULL when the strata cannot be formed (the plot then shows a placeholder
+  # or the unstratified forest). Warnings about unrecognised labels are the
+  # plot's to raise, not this description's.
+  .rob_forest_described <- shiny::reactive({
+    obj <- state$ma
+    if (is.null(obj)) return(NULL)
+    rob_vec <- .study_covariate(as.character(obj$studlab), "rob", default = "*")
+    if (!length(rob_vec) %in% c(obj$k, length(obj$studlab))) return(NULL)
+    tryCatch(suppressWarnings(
+      .rob_subgroup_meta(obj, rob_vec, .rob_some_concerns_setting())),
+      error = function(e) NULL)
+  })
+  output$rob_forest_table <- shiny::renderUI({
+    described <- .rob_forest_described() %||% state$ma
+    if (is.null(described)) return(NULL)
+    pma_forest_a11y_table(described)
+  })
 
   .has_indir_forest_input <- function() {
     vals <- character()
@@ -4368,6 +4394,8 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 400 + 80 * (obj$k %||% 0L) + 600,
+      alt    = paste(.forest_alt_text(obj, title = da$title),
+                     "Studies are grouped by indirectness."),
       plot_fn = function() {
         do.call(plot_forest_indirectness,
                 c(list(meta_obj = obj, indirectness = indir_vec), da))
@@ -4387,6 +4415,7 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 200 + 80 * (obj$k %||% 0L) + 400,
+      alt    = .forest_alt_text(obj, title = da$title),
       plot_fn = function() {
         do.call(plot_forest,
                 c(list(meta_obj = obj, auto_layout = TRUE), da))

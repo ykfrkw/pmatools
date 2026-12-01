@@ -96,11 +96,19 @@ PMA_APP_ROOT <- local({
 #
 # R/sm_names.R joined in 0.9.1: step3_grade.R reads every `$sm` through
 # .sm_of(), so {meta}'s "ROM" is read as pmatools' "RoM".
+#
+# R/forest_accessibility.R joined in 0.12.1 with R/plot_forest.R (for
+# .resolve_arm_labels() and .nzchar1(), which it reads) and R/forest_layout.R
+# (which plot_forest.R and rare_events.R call into): the "Show data as table"
+# block (pma_forest_a11y_table() in R/plot_panels.R) prints the package's own
+# .forest_study_table() rows, so its test must see that function, not a stub.
 for (.stem in c("grade_vocabulary.R", "house_style.R", "domain_row.R",
                 "meta_quantities.R", "effect_scales.R",
                 "multi_outcome.R", "data_ingest.R",
                 "not_reported.R", "rare_events.R", "rare_step3.R",
-                "domain_imprecision.R", "sm_names.R")) {
+                "domain_imprecision.R", "sm_names.R",
+                "forest_layout.R", "plot_forest.R",
+                "forest_accessibility.R")) {
   for (.f in c(file.path(PMA_APP_ROOT, "R", "_pmatools", .stem),
                file.path(dirname(PMA_APP_ROOT), "R", .stem))) {
     if (file.exists(.f)) {

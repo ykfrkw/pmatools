@@ -718,6 +718,9 @@ step3_pubias_server <- function(input, output, session, state,
     pma_render_trimmed(
       width  = 1400,
       height = 400 + 80 * (k_avail + k_miss) + 600,
+      alt    = paste(.forest_alt_text(obj, title = da$title),
+                     sprintf("%d stud%s listed under Missing results.",
+                             k_miss, if (k_miss == 1L) "y" else "ies")),
       plot_fn = function() {
         do.call(plot_forest_pubias_subgroup,
                 c(list(meta_obj = obj, missing_df = m_df,

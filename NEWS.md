@@ -1,3 +1,41 @@
+# pmatools 0.12.1
+
+## Bug fixes
+
+* **Forest plots no longer print text on top of the x-axis.** Two causes, both
+  fixed at the root in the new `R/forest_layout.R`, which every forest now
+  shares (`plot_forest()` and its delegates, `plot_forest_pubias_subgroup()`,
+  `plot_trimfill_forest()`, `plot_rare_sensitivity_forest()`):
+  * `{meta}` sizes forest rows in `spacing` device lines but places the
+    "Favors ..." labels 2.5 lines *of fs.lr* below the lowest row. With
+    `spacing = 0.9` on a 12 pt device and the 12 pt default fs.lr the two
+    disagreed, and the Favors row climbed onto the tick labels by the gap
+    times the number of rows under the forest. `spacing` is now derived so
+    that one row is exactly one label line, which removes the drift.
+  * `addrow_below` was honoured literally, so the Shiny panel's default of `0`
+    drew the heterogeneity and subgroup-test lines straight under the axis,
+    on the tick labels. It is now floor-clamped at `.auto_addrow_below()`,
+    computed from the band's geometry (2 rows, 3 with Favors labels, 4 with an
+    xlab as well); a larger value still adds space.
+* **One font size across a forest.** Study, heading and pooled rows, the axis
+  and the Favors labels are all 10 pt (pooled rows stay bold); the statistics
+  lines are 9 pt. Pooled rows used to be set at {meta}'s 12 pt default beside
+  9 pt study rows, and their CI text collided with the diamond.
+* **Pooled diamonds are never clipped.** `{meta}` draws an arrow for a study CI
+  that leaves the axis but clips a diamond flat with no mark. The x-range,
+  automatic or typed, is widened to contain the overall and every subgroup's
+  pooled CI (the RoB-stratified repro: an axis ending at 10 under a
+  `2.62 [0.45; 15.11]` diamond). On a log axis the tick ladder is thinned past
+  six ticks so labels such as `0.2 0.5 1 2 5 10 20 50` no longer run together.
+
+## New internals
+
+* `.forest_alt_text()`, `.forest_study_table()` and
+  `.rare_sensitivity_alt_text()` (`R/forest_accessibility.R`) render a forest
+  as text, for alt text and a study-level table; `.rob_subgroup_meta()` returns
+  the object `plot_forest_rob()` draws. The Shiny app (3.10.1) uses them, and
+  also renders its plots at 2x pixel density.
+
 # pmatools 0.12.0
 
 ## Breaking changes / Behaviour changes

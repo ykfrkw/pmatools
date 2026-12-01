@@ -56,6 +56,22 @@ plot_forest_rob <- function(meta_obj, rob, some_concerns_as = NULL, ...) {
     return(invisible(NULL))
   }
 
+  m_sg <- .rob_subgroup_meta(meta_obj, rob, some_concerns_as)
+  if (is.null(m_sg)) {
+    plot_forest(meta_obj, auto_layout = TRUE, ...)
+    return(invisible(NULL))
+  }
+
+  plot_forest(m_sg, auto_layout = TRUE, ...)
+  invisible(NULL)
+}
+
+# The RoB-stratified meta object plot_forest_rob() draws, or NULL when the
+# refit fails. Split out so the Shiny app can describe the same object it shows
+# (alt text and the study table under the stratified forest; see
+# R/forest_accessibility.R) instead of re-deriving the strata at its call site.
+# Assumes `rob` already has a usable length -- plot_forest_rob() checks it.
+.rob_subgroup_meta <- function(meta_obj, rob, some_concerns_as = NULL) {
   rob_norm <- .normalise_rob(rob)
   if (is.null(some_concerns_as)) {
     rob_factor    <- factor(rob_norm,
@@ -75,15 +91,8 @@ plot_forest_rob <- function(meta_obj, rob, some_concerns_as = NULL, ...) {
     )),
     error = function(e) NULL
   )
-
-  if (is.null(m_sg)) {
-    plot_forest(meta_obj, auto_layout = TRUE, ...)
-    return(invisible(NULL))
-  }
-
-  m_sg <- .restore_rare_overall(m_sg, meta_obj)
-  plot_forest(m_sg, auto_layout = TRUE, ...)
-  invisible(NULL)
+  if (is.null(m_sg)) return(NULL)
+  .restore_rare_overall(m_sg, meta_obj)
 }
 
 # Normalise per-study RoB labels to plot strata. Delegates to the shared

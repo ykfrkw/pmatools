@@ -68,10 +68,11 @@ column.}
 \item{show_events}{Logical, fallback-only (see \code{show_n}).}
 
 \item{addrow_above, addrow_below}{Number of blank rows above/below the
-overall pooled effect line. \code{addrow_below = NULL} (default) is
-computed from the drawn content so the bottom heterogeneity/test text
-clears the x-axis band and any \code{label.left}/\code{label.right}
-row (see \code{.auto_addrow_below()}). The two-subgroup view draws no
+overall pooled effect line. \code{addrow_below} is never allowed below
+the count that keeps the bottom heterogeneity/test text clear of the
+x-axis band and any \code{label.left}/\code{label.right} row (see
+\code{.auto_addrow_below()}); \code{NULL} (default) is that minimum. The
+two-subgroup view draws no
 overall summary (the Available-results pool is the only diamond), so
 \code{addrow_below} matters there only if \code{overall = TRUE} is
 passed through \code{...}.}

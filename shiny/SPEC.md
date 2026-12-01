@@ -4,7 +4,7 @@
 
 **Public URL:** https://yuki-furukawa.shinyapps.io/pmatools/
 **Deployment:** shinyapps.io (account: `yuki-furukawa`, appId: `17697029`)
-**App version:** 3.10.0 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
+**App version:** 3.10.1 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.10.0 → 3.10.1 carries pmatools 0.12.1 (forest layout: no text on the tick labels, one font size, pooled diamonds kept on the axis) and renders plots at 2x pixel density, gives every forest alt text, and adds a "Show data as table" block under the Step 2 and RoB-stratified forests (§3.3.4a); 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
 
 ---
 
@@ -536,8 +536,10 @@ spinners and the per-arm column checkbox.
   so the axis follows the instrument rather than one wide trial — widened if
   need be to keep the pooled diamond on the plot, and rounded outward to round
   numbers that the ticks then land on. A number typed into either field is used
-  **exactly as typed**: nothing clamps or rounds a caller's limits, because the
-  axis moving under a number the user chose is not a nicety.
+  as typed — nothing clamps or rounds a caller's limits — with one exception
+  (pmatools 0.12.1): the range is widened as far as it must be to show every
+  pooled diamond whole, because {meta} clips a diamond at the axis end without
+  an arrow and a clipped diamond reads as a narrower CI.
 
 - **`digits_mean` / `digits_sd` both default to 1**, matching
   `plot_forest()`'s own defaults (SPEC.md §4.3) rather than `{meta}`'s 2 and 4.
@@ -549,15 +551,14 @@ spinners and the per-arm column checkbox.
   is harder to find than one that is inert.
 
 - **The blank-row spinners default to 1 above and 0 below.** Above = 1
-  reproduces the blank row `meta::forest()` draws on its own. Below = 0 is
-  tighter than `plot_forest()`'s own default, which is `NULL` = derive from the
-  drawn content (SPEC.md §4.3): `.auto_addrow_below()` reserves 2–4 rows for the
-  axis band, the Favors labels and the xlab, and that clearance is whitespace
-  most forests do not need. Clearing the field sends `NULL` and restores the
-  derived spacing, which is the fix when the heterogeneity text lands on the
-  x-axis — most likely with the per-arm columns hidden. `pma_addrow_below()`
-  does the coercion; `0` is a real answer to it and only a blank, a negative or
-  a non-number becomes `NULL`.
+  reproduces the blank row `meta::forest()` draws on its own. Below is a
+  floor-clamped request since pmatools 0.12.1 (SPEC.md §4.3): `plot_forest()`
+  never draws fewer rows than `.auto_addrow_below()` says the axis band, the
+  Favors labels and the xlab need, so 0 (and a blank) mean "the minimum" and
+  a larger number adds space. Before 0.12.1 the 0 was honoured literally and
+  the heterogeneity p-value printed on top of the tick labels.
+  `pma_addrow_below()` still does the coercion (a blank, a negative or a
+  non-number becomes `NULL`).
 
 - **Layout is `.pma-display-grid`**, four columns. A child that needs the whole
   row carries `.pma-span-4` (title, the blank-row hint, the checkbox); a child
@@ -593,6 +594,30 @@ forest- and funnel-display widgets, and re-rendering it would reset every value
 typed into them — the same hazard `output$step2_nav` exists to avoid. The
 conditions are written so the placeholder, not the empty card, is what shows
 before the flag has arrived from the server.
+
+#### 3.3.4a Plot images: pixel density, alt text, data table (3.10.1)
+
+Every plot the app shows is a PNG from `pma_render_trimmed()`
+(`R/plot_panels.R`), displayed at `width: 100%` of its card. Its `width`,
+`height` and `res` are given at 1x and multiplied by `PMA_PLOT_PIXEL_RATIO`
+(2) — the drawing keeps its size in inches, so its layout and on-screen size
+are unchanged, and only the pixel density doubles, which keeps text and
+hairlines sharp on a retina display. The magick trim border scales with it.
+
+`pma_render_trimmed(alt = )` sets the image's alt text. Every forest passes one
+built by the package's `.forest_alt_text()` (SPEC.md §4.3b) from the object it
+draws: Step 2, the rare-event method forest (`.rare_sensitivity_alt_text()`),
+the RoB-stratified forest (from `.rob_subgroup_meta()`, so the subgroups named
+are the ones on the plot), the all-studies sensitivity forest, the
+Inconsistency and Indirectness forests, and the RoB-ME available-vs-missing
+forest (which adds the count of missing studies).
+
+Under the Step 2 forest (`output$forest_plot_table`) and the RoB-stratified
+forest (`output$rob_forest_table`) sits a collapsed **"Show data as table"**
+`<details>` block from `pma_forest_a11y_table(meta_obj)`: a real `<table>`
+with a caption, column headers and row headers, one row per study from
+`.forest_study_table()` — study, the stratum for the RoB forest, events/N or
+mean (SD), N per arm, effect with its 95% CI, and weight.
 
 #### 3.3.5 Why this matters
 
