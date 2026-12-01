@@ -838,13 +838,15 @@ export_bundle.meta <- function(x,
     rob_subgroup_alpha = grade_args[["rob_subgroup_alpha", exact = TRUE]][["value"]] %||%
       grade$rob_flowchart$subgroup_alpha %||% PMA_ROB_SUBGROUP_ALPHA,
     rob_dominated_arg = .arg_lit(
-      grade_args[["rob_dominated", exact = TRUE]],
+      .rob_flow_spec(grade_args, grade, "rob_dominated", "manual_dominated"),
       fallback = .flag_lit(grade$rob_flowchart$manual_dominated)),
     rob_substantial_difference_arg = .arg_lit(
-      grade_args[["rob_substantial_difference", exact = TRUE]],
+      .rob_flow_spec(grade_args, grade, "rob_substantial_difference",
+                     "manual_substantial"),
       fallback = .flag_lit(grade$rob_flowchart$manual_substantial)),
     rob_flowchart_rationale_arg = .arg_lit(
-      grade_args[["rob_flowchart_rationale", exact = TRUE]],
+      .rob_flow_spec(grade_args, grade, "rob_flowchart_rationale",
+                     "rationale"),
       fallback = {
         r <- grade$rob_flowchart$rationale
         if (is.character(r) && length(r) == 1L && !is.na(r)) {
@@ -1288,6 +1290,19 @@ export_bundle.meta <- function(x,
 }
 
 # A logical scalar as an R literal; anything else (NULL, NA) is "NULL".
+# A manual Fig 7-2 answer is replayed into analysis.R only when the rating
+# applied it. grade$rob_flowchart records exactly the answers the route used
+# (an answer to a node the route never reached, or a "not dominated" set
+# aside because every study is high risk of bias, is absent there), so when
+# the record exists a grade_args spec for a field it leaves empty is dropped;
+# the spec, which carries provenance, is kept otherwise.
+.rob_flow_spec <- function(grade_args, grade, arg, field) {
+  spec <- grade_args[[arg, exact = TRUE]]
+  flow <- grade$rob_flowchart
+  if (is.list(flow) && is.null(flow[[field]])) return(NULL)
+  spec
+}
+
 .flag_lit <- function(x) {
   if (is.logical(x) && length(x) == 1L && !is.na(x)) {
     if (x) "TRUE" else "FALSE"

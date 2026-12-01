@@ -1093,6 +1093,20 @@ assess_rob <- function(rob, meta_obj,
     dom_share
   )
 
+  # ---- Every study at high risk of bias: there is no low risk of bias
+  # evidence, so "not dominated" (and the "appreciable evidence from low risk
+  # of bias studies" box behind it) cannot be true. A manual "No" is set
+  # aside like the manual answers of the n_high == 0 case above, and the
+  # substantial-differences answer with it (it is never reached), so the
+  # route cannot reach a low-only leaf that has no studies to refit on.
+  if (n_high == n_total && isFALSE(manual_dominated)) {
+    dom_note <- paste0(
+      dom_note, ". The reviewer's manual answer to the dominance node (No) ",
+      "was not applied: every study is at high risk of bias, so there is no ",
+      "low risk of bias evidence for the analysis to use")
+    manual_dominated <- NULL
+  }
+
   # ---- Manual answer at the dominance node: replaces the computed one, and
   # the route continues from it.
   f_manual_dom <- NULL
@@ -1411,6 +1425,14 @@ assess_rob <- function(rob, meta_obj,
                                   dominated = computed_dominated,
                                   substantial = computed_substantial,
                                   subgroup_test = NULL) {
+  # Only answers the route applied are recorded as manual: a substantial-
+  # differences answer on a dominated route was never used, and replaying it
+  # into the bundled analysis.R (export_bundle(), the app's outcome bank)
+  # would put an argument in the script that does nothing.
+  if (isTRUE(dominated)) manual_substantial <- NULL
+  if (is.null(manual_dominated) && is.null(manual_substantial)) {
+    manual_rationale <- NULL
+  }
   list(
     computed_dominated   = computed_dominated,
     computed_substantial = computed_substantial,
@@ -1682,11 +1704,15 @@ assess_rob <- function(rob, meta_obj,
 # otherwise.
 #
 # When that refit is impossible (not a {meta} object, the studlab mapping
-# cannot be resolved, update() fails, or it returns no finite Q), the
-# fallback is the inverse-variance common-effect Q-between computed from the
-# k-space TE / seTE: Q_b = sum_g W_g (TE_g - TE_pooled)^2, df = groups - 1.
-# The result says which one it is. Neither being computable returns
-# computable = FALSE, which the caller reads as "chance not excluded".
+# cannot be resolved, update() fails, or it returns no finite Q), a
+# common-effect analysis falls back to the inverse-variance Q-between computed
+# from the k-space TE / seTE: Q_b = sum_g W_g (TE_g - TE_pooled)^2,
+# df = groups - 1, which is the same test. A random-effects analysis does NOT:
+# the common-effect Q ignores between-study variance and is anticonservative
+# beside the random-effects test the forest would print, so a node answered
+# on it could restrict the analysis on a p-value nobody can see. The test is
+# then not computable. Not computable returns computable = FALSE, which the
+# caller reads as "chance not excluded" (all studies are kept).
 #
 # Returns list(computable, statistic, df, pval, model, source).
 # --------------------------------------------------------------------------
@@ -1695,6 +1721,10 @@ assess_rob <- function(rob, meta_obj,
   model <- if (isTRUE(meta_obj$random)) "random" else "common"
   via_meta <- .rob_subgroup_test_meta(meta_obj, high_idx, model)
   if (!is.null(via_meta)) return(via_meta)
+  if (identical(model, "random")) {
+    return(list(computable = FALSE, statistic = NA_real_, df = NA_real_,
+                pval = NA_real_, model = "random", source = "none"))
+  }
   .rob_subgroup_test_iv(te_vec %||% meta_obj$TE, se_vec %||% meta_obj$seTE,
                         high_idx)
 }

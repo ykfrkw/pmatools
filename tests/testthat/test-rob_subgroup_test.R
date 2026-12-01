@@ -124,17 +124,34 @@ test_that("a significant subgroup difference past the threshold restricts", {
 test_that("an uncomputable test keeps all studies and says so", {
   # A plain list cannot be refitted, and with no usable low-RoB standard
   # error the inverse-variance fallback has no second group either.
+  # A common-effect analysis that cannot be refitted falls back to the
+  # inverse-variance Q-between, which IS computable.
   fake <- list(
     TE = c(1.0, 0.3, 0.3, 0.3), seTE = c(0.1, 0.14, 0.14, 0.14),
-    w.random = c(100, 50, 50, 50), random = TRUE,
-    TE.random = 0.58, seTE.random = 0.06, sm = "RR")
+    w.common = c(100, 50, 50, 50), random = FALSE, common = TRUE,
+    TE.common = 0.58, seTE.common = 0.06, sm = "RR")
   row <- pmatools:::.flowchart_rob(different_rob, fake,
                                    threshold_internal = log(1.05))
   f <- attr(row, "facts")
-  # The list falls back to the inverse-variance Q-between, which IS computable.
   expect_match(f$value[f$key == "subgroup_test"],
                "inverse-variance common-effect fallback", fixed = TRUE)
   expect_equal(attr(row, "analysis_set"), "low_only")
+
+  # A random-effects analysis does not: the common-effect Q would be
+  # anticonservative beside the random-effects test, so the test is not
+  # computable and all studies are kept.
+  fake_re <- list(
+    TE = fake$TE, seTE = fake$seTE, w.random = c(100, 50, 50, 50),
+    random = TRUE, TE.random = 0.58, seTE.random = 0.06, sm = "RR")
+  test_re <- pmatools:::.rob_subgroup_test(
+    fake_re, different_rob == "very_serious", te_vec = fake_re$TE,
+    se_vec = fake_re$seTE)
+  expect_false(test_re$computable)
+  expect_identical(test_re$model, "random")
+  row_re <- pmatools:::.flowchart_rob(different_rob, fake_re,
+                                      threshold_internal = log(1.05))
+  expect_equal(attr(row_re, "analysis_set"), "all")
+  expect_match(row_re$notes, "could not be computed", fixed = TRUE)
 
   # No usable low-RoB standard error: neither route can form the test.
   fake$seTE <- c(0.1, NA, NA, NA)
@@ -241,6 +258,64 @@ test_that("a manual No on the dominance node continues to the next node", {
                     rob_flowchart_rationale = "n/a")
   expect_equal(rob_row(g2)$judgment, "serious")
   expect_match(rob_row(g2)$notes, "was not applied", fixed = TRUE)
+})
+
+test_that("a manual 'not dominated' is set aside when every study is high RoB", {
+  m <- metagen(TE = c(1.0, 0.3, 0.4), seTE = sqrt(1 / c(150, 50, 50)),
+               studlab = c("H1", "H2", "H3"), sm = "RR", tau.preset = 0)
+  rob <- c("very_serious", "very_serious", "very_serious")
+  g <- quiet_grade(m, rob = rob, small_values = "undesirable",
+                   threshold = 1.05, threshold_scale = "ratio",
+                   rob_dominated = FALSE, rob_substantial_difference = TRUE,
+                   rob_flowchart_rationale = "Reviewer thinks otherwise.")
+  row <- rob_row(g)
+  expect_equal(row$judgment, "serious")
+  expect_equal(g$rob_analysis_set, "all")
+  expect_false(isTRUE(g$rob_refit))
+  expect_match(row$notes, "(No) was not applied: every study is at high risk",
+               fixed = TRUE)
+  expect_match(row$notes, "was not applied: the route ends at the dominance",
+               fixed = TRUE)
+  expect_true("pma-rob-leaf-ratedown" %in% rob_path(g))
+  expect_equal(nrow(rob_fact(g, "manual_dominance")), 0L)
+  # Nothing applied, so nothing recorded as manual - and nothing replayed.
+  expect_null(g$rob_flowchart$manual_dominated)
+  expect_null(g$rob_flowchart$manual_substantial)
+  expect_null(g$rob_flowchart$rationale)
+  expect_true(isTRUE(g$rob_flowchart$dominated))
+})
+
+test_that("an unreached substantial answer is not replayed into analysis.R", {
+  # 60% high-RoB weight: dominated, so the second node is never reached.
+  m <- metagen(TE = c(1.0, 0.3, 0.3), seTE = sqrt(1 / c(150, 50, 50)),
+               studlab = c("H", "L1", "L2"), sm = "RR", tau.preset = 0)
+  rob <- c("very_serious", "no", "no")
+  g <- quiet_grade(m, rob = rob, small_values = "undesirable",
+                   threshold = 1.05, threshold_scale = "ratio",
+                   rob_substantial_difference = TRUE,
+                   rob_flowchart_rationale = "Unused.")
+  expect_null(g$rob_flowchart$manual_substantial)
+  expect_null(g$rob_flowchart$rationale)
+  # Even when the caller's grade_args carry the answer (the Shiny app's
+  # specs), the record of what was applied wins.
+  specs <- list(
+    rob_substantial_difference = list(value = TRUE, origin = "scalar"),
+    rob_flowchart_rationale    = list(value = "Unused.", origin = "scalar"))
+  out_dir <- tempfile(); dir.create(out_dir)
+  for (ga in list(NULL, specs)) {
+    zip_path <- suppressWarnings(suppressMessages(
+      export_bundle(g, output_dir = out_dir,
+                    bundle_name = paste0("unreached", length(ga)),
+                    include = c("script"), grade_args = ga)))
+    ex <- tempfile(); dir.create(ex)
+    utils::unzip(zip_path, exdir = ex)
+    script <- paste(readLines(list.files(ex, "analysis.R$",
+                                         full.names = TRUE,
+                                         recursive = TRUE)), collapse = "\n")
+    expect_no_match(script, "rob_substantial_difference = TRUE",
+                    fixed = TRUE)
+    expect_no_match(script, "Unused.", fixed = TRUE)
+  }
 })
 
 test_that("manual answers need a rationale, a flowchart, and a flag", {

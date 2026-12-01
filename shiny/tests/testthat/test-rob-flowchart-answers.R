@@ -43,14 +43,19 @@ test_that("the scalar override bypasses the manual answers", {
   expect_identical(out$args, list())
 })
 
-test_that("the Auto label names the computed answer", {
-  expect_identical(pma_rob_node_choice_names(TRUE),
-                   c("Auto (computed: Yes)", "Yes", "No"))
-  expect_identical(pma_rob_node_choice_names(FALSE)[1], "Auto (computed: No)")
-  expect_identical(pma_rob_node_choice_names(NA)[1],
-                   "Auto (computed: not reached)")
-  expect_identical(pma_rob_node_choice_names(NULL)[1],
-                   "Auto (computed: not yet computed)")
+test_that("the radio labels are fixed; the computed answer is its own line", {
+  expect_identical(PMA_ROB_NODE_CHOICE_NAMES,
+                   c("Auto (use the computed answer)", "Yes", "No"))
+  expect_identical(pma_rob_node_computed_text(TRUE), "Computed answer: Yes")
+  expect_identical(pma_rob_node_computed_text(FALSE), "Computed answer: No")
+  expect_identical(pma_rob_node_computed_text(NA),
+                   "Computed answer: not reached")
+  expect_identical(pma_rob_node_computed_text(NULL),
+                   "Computed answer: not yet computed")
+  expect_identical(pma_rob_node_computed_text(NULL, bypassed = TRUE),
+                   "Computed answer: flowchart bypassed (rating overridden)")
+  expect_identical(pma_rob_node_computed_text(TRUE, bypassed = TRUE),
+                   "Computed answer: flowchart bypassed (rating overridden)")
   expect_identical(PMA_ROB_NODE_CHOICE_VALUES, c("auto", "yes", "no"))
   expect_null(pma_rob_node_value("auto"))
   expect_true(pma_rob_node_value("yes"))
@@ -64,7 +69,22 @@ test_that("the three inputs are outcome answers, rendered on the RoB tab", {
   expect_true(all(ids %in% pma_restorable_input_ids()))
   html <- as.character(step3_ui())
   for (id in ids) expect_match(html, sprintf("id=\"%s\"", id), fixed = TRUE)
-  expect_match(html, "Auto (computed: not yet computed)", fixed = TRUE)
+  expect_match(html, "Auto (use the computed answer)", fixed = TRUE)
+  for (id in c("rob_dominated_computed", "rob_substantial_computed",
+               "rob_sensitivity_summary", "rob_sensitivity_text",
+               "rob_sensitivity_forest")) {
+    expect_match(html, sprintf("id=\"%s\"", id), fixed = TRUE)
+  }
+  # The sensitivity container is static: a <details> in the UI itself.
+  expect_match(html, "pma-rob-sensitivity", fixed = TRUE)
+  expect_match(html, "output.rob_sensitivity_shown", fixed = TRUE)
+})
+
+test_that("no server code re-sends the node radios' selection", {
+  src <- paste(readLines(file.path(PMA_APP_ROOT, "R", "step3_grade.R"), warn = FALSE),
+               collapse = "\n")
+  expect_false(grepl("updateRadioButtons\\([^)]*rob_(dominated|substantial)",
+                     src))
 })
 
 # ----- the bundled analysis.R --------------------------------------------------
@@ -141,6 +161,28 @@ test_that("after a low-RoB refit the presented analysis is g$meta", {
   expect_identical(pma_meta_signature(g$meta), pma_meta_signature(g$meta))
 })
 
+test_that("a random -> common switch replaces the presented analysis", {
+  skip_if_not_installed("meta")
+  random <- meta::metagen(TE = c(0.1, 0.5, 0.3, 0.9),
+                          seTE = c(0.2, 0.25, 0.3, 0.2),
+                          studlab = paste0("S", 1:4), sm = "SMD",
+                          random = TRUE, common = FALSE)
+  common <- stats::update(random, random = FALSE, common = TRUE)
+  # No refit: the presented analysis is the Step 2 one, whichever model.
+  expect_identical(pma_presented_meta(NULL, fallback = common), common)
+  # A new Step 2 analysis always replaces it...
+  expect_true(pma_presented_meta_changed(random, common, ma_changed = TRUE))
+  # ...and even judged by the signature alone the two are different analyses.
+  expect_false(identical(pma_meta_signature(random),
+                         pma_meta_signature(common)))
+  expect_true(pma_presented_meta_changed(random, common, ma_changed = FALSE))
+  hk <- stats::update(random, method.random.ci = "HK")
+  expect_true(pma_presented_meta_changed(random, hk, ma_changed = FALSE))
+  # A re-rating of the same analysis does not.
+  expect_false(pma_presented_meta_changed(random, random, ma_changed = FALSE))
+  expect_true(pma_presented_meta_changed(NULL, random, ma_changed = FALSE))
+})
+
 test_that("the SoF and the banner present the refit, all studies as sensitivity", {
   pkg <- skip_if_no_pkg()
   skip_if_not_installed("flextable")
@@ -164,14 +206,19 @@ test_that("the SoF and the banner present the refit, all studies as sensitivity"
   expect_lt(regexpr("Rated: low risk", banner, fixed = TRUE),
             regexpr("Sensitivity analysis: including", banner, fixed = TRUE))
 
-  block <- as.character(pma_rob_sensitivity_block(g, forest = "FOREST"))
-  expect_match(block, "<details", fixed = TRUE)
-  expect_match(block, paste0("Sensitivity analysis: including high risk of ",
-                             "bias studies (4 studies)"), fixed = TRUE)
-  expect_match(block, "Not the analysis rated", fixed = TRUE)
-  expect_match(block, "FOREST", fixed = TRUE)
+  expect_identical(pma_rob_sensitivity_summary(g),
+                   paste0("Sensitivity analysis: including high risk of ",
+                          "bias studies (4 studies)"))
+  expect_match(pma_rob_sensitivity_text(g), "Not the analysis rated",
+               fixed = TRUE)
+  expect_match(pma_rob_sensitivity_text(g), full_effect, fixed = TRUE)
 
-  expect_null(pma_rob_sensitivity_block(
-    different_rating(pkg, rob_substantial_difference = FALSE,
-                     rob_flowchart_rationale = "Chance.")))
+  g_all <- different_rating(pkg, rob_substantial_difference = FALSE,
+                            rob_flowchart_rationale = "Chance.")
+  expect_null(pma_rob_sensitivity_summary(g_all))
+  expect_null(pma_rob_sensitivity_text(g_all))
+
+  # The banner does not claim the control-group risk follows the refit.
+  expect_no_match(banner, "the baseline risk, the forest", fixed = TRUE)
+  expect_match(banner, "stays the all-studies risk", fixed = TRUE)
 })

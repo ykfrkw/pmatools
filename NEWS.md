@@ -15,14 +15,20 @@
   change**: an analysis that 0.11.x restricted to low risk of bias studies on a
   shift alone now keeps all studies when the test is not significant. The
   dominated branch, `rob_direction_check = TRUE` and
-  `rule_set = "core_grade_bmj_2025"` are unchanged.
+  `rule_set = "core_grade_bmj_2025"` are unchanged. When the subgroup refit
+  fails, a common-effect analysis falls back to an inverse-variance Q; a
+  random-effects analysis does not (the common-effect Q would be
+  anticonservative), and the test counts as not computable.
 * **`export_bundle()` presents the refit after a low-RoB refit.**
   `forest_plot.pdf`, the funnel plots and the missing-results forest draw
   `grade$meta` whatever `x` was passed; the all-studies analysis appears as
   the new `forest_plot_full.pdf` (`"forest_full"`, now in the default
   `include`), titled "Sensitivity analysis including high risk of bias
-  studies", and in `results.txt`'s second block, whose heading gains that
-  label. The bundled `analysis.R` plots the same way.
+  studies". In `results.txt`, when `x` is the all-studies analysis (as the
+  Shiny app passes it), the first block is that analysis and its heading
+  gains the same label; the rated analysis follows as the second block, as
+  before. When `x` is the refit, `results.txt` has no all-studies block. The
+  bundled `analysis.R` plots the same way.
 
 ## New features
 
@@ -30,7 +36,12 @@
   nodes: `rob_dominated` and `rob_substantial_difference` (`TRUE` / `FALSE`),
   with a required `rob_flowchart_rationale`. The computed answer is still
   recorded beside the manual one, in the notes and in `$rob_flowchart`.
-  `export_bundle()` writes all three into `analysis.R`.
+  A manual "not dominated" is set aside when every study is at high risk of
+  bias (there is no low risk of bias evidence to use), and a
+  substantial-differences answer on a route that never reaches that node is
+  not applied; both say so in the notes. `$rob_flowchart` and
+  `export_bundle()`'s `analysis.R` carry only the answers actually
+  applied.
 * `$rob_sensitivity`: after a refit, the all-studies result (estimate, CI, k,
   model and a footnote line). `sof_table()`, `sof_bmj()`, `grade_table()`,
   `grade_report()` and the multi-outcome tables footnote it as "Sensitivity

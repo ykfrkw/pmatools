@@ -443,8 +443,10 @@ step3_ui <- function(state = NULL) {
           # answer stands; Yes / No replace it at that node, the highlighted
           # route follows, and the shared rationale is required - without it
           # the answers are not sent, like the scalar override further down.
-          # Static widgets: the computed answer is written into the Auto
-          # label by an observer, so a re-rating never rebuilds them.
+          # Static widgets with fixed labels, never updated from the
+          # server: the computed answer has its own output under each radio,
+          # so a re-rating can neither revert a click nor carry one
+          # outcome's answer into the next.
           .inputs_details(open = TRUE,
             title = "Answer the flowchart's decision nodes yourself",
             htmltools::p(class = "pma-card-subtitle",
@@ -455,15 +457,17 @@ step3_ui <- function(state = NULL) {
                      "computed answer is kept beside it in the notes.")),
             shiny::radioButtons("rob_dominated_answer",
               "Is the evidence dominated by high risk of bias studies?",
-              choiceNames  = pma_rob_node_choice_names(NULL),
+              choiceNames  = PMA_ROB_NODE_CHOICE_NAMES,
               choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
               selected = "auto", inline = TRUE),
+            shiny::uiOutput("rob_dominated_computed"),
             shiny::radioButtons("rob_substantial_answer",
               paste0("Are there substantial differences in estimate of ",
                      "effect between high and low risk of bias studies?"),
-              choiceNames  = pma_rob_node_choice_names(NULL),
+              choiceNames  = PMA_ROB_NODE_CHOICE_NAMES,
               choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
               selected = "auto", inline = TRUE),
+            shiny::uiOutput("rob_substantial_computed"),
             shiny::conditionalPanel(
               paste0("(input['rob_dominated_answer'] || 'auto') != 'auto' || ",
                      "(input['rob_substantial_answer'] || 'auto') != 'auto'"),
@@ -1034,7 +1038,19 @@ step3_ui <- function(state = NULL) {
         shiny::tabPanel("Final certainty",
           shiny::uiOutput("cert_incomplete_banner"),
           shiny::uiOutput("analysis_set_banner_cert"),
-          shiny::uiOutput("rob_sensitivity_block"),
+          # The all-studies analysis after a low-RoB refit. Static, so a
+          # re-rating fills it in place without collapsing it; shown only
+          # while output.rob_sensitivity_shown is TRUE.
+          shiny::conditionalPanel("output.rob_sensitivity_shown",
+            htmltools::tags$details(
+              class = "pma-rob-sensitivity",
+              htmltools::tags$summary(
+                shiny::textOutput("rob_sensitivity_summary", inline = TRUE)),
+              htmltools::p(class = "pma-card-subtitle",
+                shiny::textOutput("rob_sensitivity_text", inline = TRUE)),
+              htmltools::div(class = "pma-forest-image",
+                shiny::imageOutput("rob_sensitivity_forest",
+                                   height = "auto")))),
           htmltools::h5("Core GRADE Evidence Profile"),
           htmltools::div(
             style = "margin-top: 0.5rem; margin-bottom: 1rem;",
@@ -2692,7 +2708,12 @@ step3_server <- function(input, output, session, state) {
                        suspendWhenHidden = FALSE)
 
   output$ois_sd_ui <- shiny::renderUI({
-    obj <- state$ma
+    # The rated analysis: after a low-RoB refit the pooled SD of the low
+    # risk of bias studies. Safe to follow the refit: the OIS feeds only
+    # Imprecision, and the refit is decided by Risk of Bias, which never
+    # reads it. (The control-group risk cannot follow it the same way - see
+    # pma_analysis_set_banner().)
+    obj <- presented_ma() %||% state$ma
     # The OIS formula is 2(z_a+z_b)^2 sigma^2 / delta^2, so sigma and the
     # threshold have to be on the same scale. An SMD threshold is already in
     # within-study SD units, which makes sigma 1; prefilling the raw pooled SD
@@ -3947,48 +3968,52 @@ step3_server <- function(input, output, session, state) {
   # grade_obj() is read under tryCatch: before a rating exists it ends in
   # req(), and that must fall back to state$ma rather than stop the observer.
   presented_ma <- shiny::reactiveVal(NULL)
+  # The Step 2 analysis the presented one was last derived from. A plain
+  # variable, not reactive state: it only remembers, for the comparison.
+  presented_from <- NULL
   shiny::observe({
-    g <- tryCatch(grade_obj(), error = function(e) NULL)
-    nxt <- pma_presented_meta(g, state$ma)
-    cur <- shiny::isolate(presented_ma())
-    if (!identical(pma_meta_signature(nxt), pma_meta_signature(cur)) ||
-        xor(is.null(nxt), is.null(cur))) {
+    ma  <- state$ma
+    g   <- tryCatch(grade_obj(), error = function(e) NULL)
+    nxt <- pma_presented_meta(g, ma)
+    ma_changed <- !identical(ma, presented_from)
+    presented_from <<- ma
+    if (pma_presented_meta_changed(shiny::isolate(presented_ma()), nxt,
+                                   ma_changed)) {
       presented_ma(nxt)
     }
   })
 
-  # The Auto choice of each Fig 7-2 decision node names the computed answer.
-  # Relabelled in place (choiceNames only, the selection re-sent unchanged),
-  # so a re-rating never resets what the reviewer chose.
-  shiny::observe({
-    # Also on every entry into Step 3: app.R rebuilds the widgets from
-    # step3_ui(), which writes the "not yet computed" labels back.
-    step3_entries()
+  # The computed answer to each Fig 7-2 decision node, beside its radio.
+  # Outputs only: the radios themselves are never updated from here.
+  .rob_node_computed <- function(field) {
     g  <- tryCatch(grade_obj(), error = function(e) NULL)
     fc <- g$rob_flowchart
-    has_flow <- !is.null(fc$computed_dominated)
-    labels <- list(
-      rob_dominated_answer   = if (has_flow) fc$computed_dominated,
-      rob_substantial_answer = if (has_flow) fc$computed_substantial)
-    for (id in names(labels)) {
-      shiny::updateRadioButtons(
-        session, id,
-        choiceNames  = pma_rob_node_choice_names(labels[[id]]),
-        choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
-        selected     = shiny::isolate(input[[id]]) %||% "auto",
-        inline       = TRUE)
-    }
-  })
+    bypassed <- nzchar(input$rob_override %||% "")
+    computed <- if (!is.null(fc$computed_dominated)) fc[[field]]
+    htmltools::p(class = "pma-card-subtitle", style = "margin: -0.25rem 0 0.5rem;",
+                 pma_rob_node_computed_text(computed, bypassed = bypassed))
+  }
+  output$rob_dominated_computed <- shiny::renderUI(
+    .rob_node_computed("computed_dominated"))
+  output$rob_substantial_computed <- shiny::renderUI(
+    .rob_node_computed("computed_substantial"))
 
   # The all-studies analysis on the Final certainty tab, collapsed and
-  # labelled as the sensitivity analysis it is. Empty unless the rated
-  # estimate is the low-RoB refit.
-  output$rob_sensitivity_block <- shiny::renderUI({
+  # labelled as the sensitivity analysis it is. The container is static in
+  # step3_ui(); these fill it and say whether to show it.
+  output$rob_sensitivity_shown <- shiny::reactive({
     g <- tryCatch(grade_obj(), error = function(e) NULL)
-    pma_rob_sensitivity_block(
-      g,
-      forest = htmltools::div(class = "pma-forest-image",
-        shiny::imageOutput("rob_sensitivity_forest", height = "auto")))
+    !is.null(pma_rob_sensitivity_summary(g))
+  })
+  shiny::outputOptions(output, "rob_sensitivity_shown",
+                       suspendWhenHidden = FALSE)
+  output$rob_sensitivity_summary <- shiny::renderText({
+    g <- tryCatch(grade_obj(), error = function(e) NULL)
+    pma_rob_sensitivity_summary(g) %||% ""
+  })
+  output$rob_sensitivity_text <- shiny::renderText({
+    g <- tryCatch(grade_obj(), error = function(e) NULL)
+    pma_rob_sensitivity_text(g) %||% ""
   })
   output$rob_sensitivity_forest <- shiny::renderImage({
     g <- tryCatch(grade_obj(), error = function(e) NULL)

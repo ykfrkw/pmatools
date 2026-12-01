@@ -758,11 +758,16 @@ collapsed `.inputs_details` block, *Answer the flowchart's decision nodes
 yourself*, holds two radios, `rob_dominated_answer` ("Is evidence dominated by
 high risk of bias studies?") and `rob_substantial_answer` ("Are there
 substantial differences…?"), each with the choices `auto` / `yes` / `no`, and
-a `rob_flowchart_rationale` textarea shown once either leaves Auto. The Auto
-label names the computed answer: "Auto (computed: Yes)", "Auto (computed: No)",
-"Auto (computed: not reached)", or "Auto (computed: not yet computed)" before
-the first rating. An observer relabels it from the latest rating with
-`updateRadioButtons()` and keeps the selection. `pma_rob_flowchart_args()`
+a `rob_flowchart_rationale` textarea shown once either leaves Auto. The
+radio labels are fixed (`PMA_ROB_NODE_CHOICE_NAMES`, "Auto (use the computed
+answer)" / "Yes" / "No") and **never updated from the server**: re-sending a
+radio's selection reverts a click made during an in-flight re-rating and
+carries one outcome's answer into the next outcome's freshly built widget.
+The computed answer is its own output under each radio
+(`rob_dominated_computed`, `rob_substantial_computed`,
+`pma_rob_node_computed_text()`): "Computed answer: Yes" / "No" / "not
+reached", "not yet computed" before the first rating, and "flowchart bypassed
+(rating overridden)" while the scalar RoB override is set. `pma_rob_flowchart_args()`
 (`R/column_roles.R`) maps the inputs onto `grade_meta()`'s `rob_dominated`,
 `rob_substantial_difference` and `rob_flowchart_rationale`: a node on Auto sends
 nothing; a manual answer without a rationale sends nothing and a notification
@@ -776,18 +781,31 @@ it. The flowchart highlight follows the answers, because it lights the package's
 
 **After a low-RoB refit every presentation is the refit.** `presented_ma`
 (`R/step3_grade.R`) is a reactiveVal holding `pma_presented_meta(g, state$ma)`:
-`g$meta` when the latest rating refitted, `state$ma` otherwise. It is updated
-only when `pma_meta_signature()` changes, so an unrelated re-rating redraws
-nothing. The Inconsistency and Indirectness forests and the whole Publication
+`g$meta` when the latest rating refitted, `state$ma` otherwise.
+`pma_presented_meta_changed()` decides when to replace it: **always** when
+`state$ma` itself changed (a new Step 2 run, including a switch between
+random and common effects, Hartung-Knapp, the CI level or the tau2
+estimator), and on a re-rating of the same analysis only when
+`pma_meta_signature()` (studies, estimates and the model settings) differs,
+so a rationale keystroke redraws nothing. The OIS SD prefill also reads it
+(Imprecision only, which the refit never depends on). The Inconsistency and Indirectness forests and the whole Publication
 bias tab (its k, Egger's test, trim-and-fill and plots, through
 `step3_pubias_server(..., presented_ma = )`) read it. `state$ma` is kept where
 it has to be: **Step 2** (the analysis as run, all studies), the RoB-stratified
 forest (the RoB judgment's evidence), the missing-results auto-seed (study
 rows), and the Configuration and OIS seeders, which seed inputs before RoB is
-judged. The all-studies analysis appears only in `pma_rob_sensitivity_block()`,
-a collapsed `<details>` on Final certainty, *Sensitivity analysis: including
-high risk of bias studies (N studies)*, with its effect, its forest and "Not
-the analysis rated". The analysis-set banner lists "Rated: low risk of bias
+judged. **The control-group risk deliberately stays on all studies**: it
+converts the absolute threshold to the analysis scale, the risk of bias
+flowchart's zones are read against that threshold, and a risk that followed
+the refit would let the refit move the threshold that decides the refit. The
+OIS event rate and the SoF baseline risk share that one number, and the
+banner says so rather than claiming they rest on the low risk of bias
+studies. The all-studies analysis appears only in a static, collapsed
+`<details>` on Final certainty (shown while `output.rob_sensitivity_shown`),
+*Sensitivity analysis: including high risk of bias studies (N studies)*, with
+its effect (`pma_rob_sensitivity_summary()`, `pma_rob_sensitivity_text()`),
+its forest and "Not the analysis rated". It is static so that a re-rating
+fills it in place without collapsing it. The analysis-set banner lists "Rated: low risk of bias
 only (k)" first and "Sensitivity analysis: including high risk of bias studies
 (N)" second, and its rule text names the subgroup test and the manual answers.
 Export's *Sensitivity forest including high risk of bias studies* box is the
@@ -2555,7 +2573,9 @@ the app and the roxygen topic `?grade_flowcharts` quote the same file and functi
 Fig 2)" and "Core GRADE Guide Fig 9-1 (formerly Core GRADE 4 Fig 5)". The risk of
 bias `departure` sentence names pmatools' numeric reading of the
 substantial-differences node (a change of zone, or a relative change of more than 20%
-in either direction); the publication-bias one says the first node is computed. The
+in either direction, and since 3.10.0 a test for subgroup differences with p < 0.05),
+and says the reviewer can answer either node instead (§3.4.3b); the publication-bias
+one says the first node is computed. The
 app shows **only** the Guide's flowchart: it has no `rob_direction_check` control of
 its own, and no **default** caption mentions the five legacy direction rules or a
 two-level rule 5 — `tests/testthat/test-flowchart-ui.R` pins both. The legacy check is
