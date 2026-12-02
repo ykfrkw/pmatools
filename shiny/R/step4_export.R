@@ -158,7 +158,7 @@ step4_ui <- function() {
       )
       # The "pooling is only a small part of a systematic review" paragraph
       # used to be restated here, verbatim, from the Step 1 header. It is now
-      # EDU_COPY$intro_modal and is shown once at the start of the session.
+      # EDU_COPY$intro_banner, shown at the top of Step 1 until dismissed.
     ),
 
     pma_wizard_nav(current_step = 4)

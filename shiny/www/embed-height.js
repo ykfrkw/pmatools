@@ -39,6 +39,11 @@
       var top = kids[i].offsetTop;
       var h = kids[i].offsetHeight;
       if (typeof top !== 'number' || typeof h !== 'number') continue;
+      // Fixed-position overlays (the shell's busy bar and tour backdrop,
+      // Shiny's notification panel, modal backdrops) are sized to the
+      // viewport, not the content. Counting them pins the frame to its own
+      // current height, the same trap as the scrollHeight fallback below.
+      if (getComputedStyle(kids[i]).position === 'fixed') continue;
       bottom = Math.max(bottom, top + h);
     }
     if (!bottom) return Math.ceil(document.documentElement.scrollHeight);

@@ -119,7 +119,10 @@ for (.stem in c("grade_vocabulary.R", "house_style.R", "domain_row.R",
 }
 rm(.stem)
 
-for (.f in c("R/ui_helpers.R", "R/outcome_bank.R", "R/outcome_provenance.R",
+# R/app_shell.R (the page shell: splash, header, banner, tour stops) is pure
+# chrome like R/ui_helpers.R and is tested by test-app-shell.R.
+for (.f in c("R/ui_helpers.R", "R/app_shell.R",
+             "R/outcome_bank.R", "R/outcome_provenance.R",
              "R/judgment_display.R", "R/plot_panels.R", "R/column_roles.R",
              "R/sof_display.R", "R/educational_copy.R", "R/step3_threshold.R",
              "R/step3_imprecision.R", "R/step3_pubias.R", "R/step3_reason.R",
