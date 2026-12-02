@@ -82,7 +82,8 @@ shiny/
 │   ├── step3_pubias.R             # publication-bias wizard server half (bare ids, no NS)
 │   ├── step3_threshold.R          # decision-threshold + presentation helpers
 │   ├── step3_imprecision.R        # Imprecision judgment inputs -> grade_meta() args (pure)
-│   ├── step3_verdict.R            # domain-tab verdict card, reason sentence, Auto / Manual (§3.4.13a)
+│   ├── step3_reason.R             # plain-language reason sentence per domain verdict (§3.4.13a)
+│   ├── step3_verdict.R            # domain-tab verdict card, Auto / Manual (§3.4.13a)
 │   ├── step3_summary_panel.R      # live certainty summary panel model + UI (§3.4.13a)
 │   ├── step4_export.R             # export/download module
 │   ├── ui_helpers.R               # shadcn-style chrome only (card, banner, stepper)
@@ -99,7 +100,7 @@ shiny/
 │   ├── shadcn.css                 # design tokens + component CSS
 │   ├── required-fields.js         # the two-tier required-field marking (§3.3.6)
 │   ├── flowchart.js               # lights up the branch each domain took
-│   ├── step3-ui.js                # summary-panel row clicks; Why? open state (§3.4.13a)
+│   ├── step3-ui.js                # summary-panel rows, aria-current, phone toggle; Why? state (§3.4.13a)
 │   └── embed-height.js            # posts document height to the WordPress embed
 ├── tests/
 │   ├── testthat.R                 # app suite entrypoint (§8)
@@ -2915,24 +2916,52 @@ outputs. Beside them: an **Auto / Manual** pill (`verdict_mode_<key>`), a
 **reviewed** pill (`verdict_review_<key>`, read off `domain_confirmed()`), and
 under them **one reason sentence** (`verdict_reason_<key>`).
 
-- *Reason sentence* — `step3_domain_reason()`, pure, never decides anything.
-  In order: no rating → "Not rated yet …"; a scalar override (or the
-  Indirectness overall rating departing from the fold) in force → "Set by the
-  reviewer: <rationale>."; otherwise the decision fact the package recorded —
-  `fig2_branch` (Risk of bias), `zone_decision` (Inconsistency), `fig4_path`
-  (Imprecision) — with the first `->` written as a colon and later ones as
-  ", then"; Publication bias names the `flow_path` leaf through
-  `STEP3_PUBIAS_LEAF_REASONS`; Indirectness names the PICO answer(s) the
-  worst-case fold landed on. Fallbacks: the note's first sentence, then the
-  judgment label. Cut at a word past `STEP3_REASON_MAX_CHARS` (220); the full
-  text is in *Why?*.
+- *Reason sentence* — `step3_domain_reason()` (`R/step3_reason.R`), pure,
+  never decides anything. In order: Publication bias still *pending* (below) →
+  "Not answered yet: work through the questions below."; no rating → "Not
+  rated yet …"; a scalar override (or the Indirectness overall rating
+  departing from the fold) in force → "Set by the reviewer: <rationale>.",
+  the reviewer's text as written (no rewriting), cut at a word past
+  `STEP3_REASON_MAX_CHARS` (220). Otherwise a **fixed plain-language sentence
+  keyed on the `flow_path` leaf** the route ended on, with numbers read off the
+  facts (`high_rob_studies`, `high_rob_weight_share`, `i2`, `zone_counts`,
+  `zone_decision`, `ois`, `fig4_path`), e.g. "High risk of bias studies carry
+  16% of the weight and agree with the rest: not rated down.", "Studies fall
+  on both sides of the threshold (40% above vs 60% below): rated down two
+  levels.", "… so the sample size was checked: too few participants (427 of
+  1712 needed), rated down one level.". Variants: RoB adds "(answered by the
+  reviewer)" when a manual Fig 7-2 answer drove the leaf, and has its own
+  not-assessable sentence; Inconsistency on a rare-events route (I² not
+  assessable) says to inspect the forest plot; Publication bias words a visual
+  judgment as one, the Egger-failed case as "not formally assessed … a
+  qualitative assessment is needed", and an assumed answer as "(assumed)".
+  Indirectness: "Rated down because of: Outcome (surrogate outcome)." from
+  the PICO answer(s) the worst-case fold landed on. A leaf with no sentence
+  falls back to the judgment label and a pointer to *Why?* — never to the
+  package's notes, which stay verbatim in *Why?*.
+- *Pending* — Publication bias is rated by `grade_meta()` from the start, on
+  answers the package assumes for unanswered questions. Until its wizard
+  reaches the result node (`pubias_node() == "result"`, returned by
+  `step3_pubias_server()` beside `pubias_reopen`), the card shows a grey
+  "Not rated" badge and chip (`step3_verdict_badge()`) and the pending
+  sentence, and the summary row reads "Not answered yet". The same grey
+  badge stands on any domain while there is no rating (never a default
+  "Not serious" / +0).
 - *Auto / Manual* — `step3_domain_manual_reasons()` lists the reviewer inputs
   **in force**, applying the same "no rationale, not in force" rule as
-  `grade_obj()` (without its notifications): the scalar override of any domain;
-  RoB's manual Fig 7-2 node answers (not while the override bypasses them);
+  `grade_obj()` (without its notifications), **and only where the rated route
+  used it** (the domain's `flow_path`; before a rating the input alone
+  decides): the scalar override of any domain; RoB's manual Fig 7-2 node
+  answers when the package recorded them (`manual_dominance` /
+  `manual_substantial_difference` facts; not while the override bypasses
+  them); Inconsistency's subgroup answer when the route reached step 3;
   Indirectness's overall rating departing from the fold; Imprecision's
-  large-effect answer and either OIS-target override; Publication bias's visual
-  funnel judgment in place of Egger. Any entry → **Manual**, and the list is
+  large-effect answer when the route reached the large-effect node, and an
+  OIS-target override when it reached the OIS node; Publication bias's visual
+  funnel judgment when the route reached Q3. An answer the package was
+  supplied but did not evaluate (a visual funnel on a k < 10 route, a
+  large-effect answer when the interval crosses) stays Auto. Any entry →
+  **Manual**, and the list is
   printed under the reason line (`.pma-verdict-manual`). The pill's `title`
   repeats that printed line; it carries no text of its own, so §3.4.11's
   no-tooltip rule still holds.
@@ -2940,7 +2969,8 @@ under them **one reason sentence** (`verdict_reason_<key>`).
 **The reasoning moves into a collapsed `<details class="pma-why">`**
 (`step3_why_details()`, summary "Why? Show the reasoning"), placed between
 the card and the inputs: the reference line, the threshold block, the
-evaluation (verdict line, facts, flowchart) and, per tab, `indir_flowchart` +
+evaluation (facts, flowchart — the verdict line it used to open with is gone,
+the card above states the judgment once) and, per tab, `indir_flowchart` +
 `indir_subdomain_table`, `impre_rare_sensitivity`, and Publication bias's
 chart with its two computed-node lines and the result evaluation (the
 breadcrumb is now that tab's on-screen progress indicator). Nothing was
@@ -2967,24 +2997,33 @@ pure: certainty and score from the rating (never recomputed, so it includes
 ("All studies (k = K)" or "Low risk of bias only (k of K studies)"), and one
 row per domain (chip, Auto / Manual, reviewed tick) after a Configuration row.
 
-- Rows are `<button type="button" data-key=…>` in a `<ul>`, each with a full
-  `aria-label`; the open tab's row has `aria-current="page"`. A click sends
-  `input$grade_summary_jump` (`step3-ui.js`) and the server calls
-  `updateTabsetPanel()`.
+- Rows are `<button type="button" data-key=… data-tab=…>` in a `<ul>`, each
+  with a full `aria-label`; the open tab's row has `aria-current="page"`,
+  moved by `step3-ui.js` on `shown.bs.tab` (the server does not re-render the
+  list on a tab switch, so a keyboard-activated row keeps its focus). A click
+  sends `input$grade_summary_jump` (`step3-ui.js`) and the server calls
+  `updateTabsetPanel()`. A pending domain's row is unrated (see *Pending*).
 - The certainty value sits in a static `aria-live="polite"` region; only its
   child output (`cert_summary_value`) is replaced.
 - **Layout:** from 1200px a 260px right-hand column in a grid
   (`.pma-step3-layout`), `position: sticky; top: 1rem`, and the page
   container widens to 1480px there. Below 1200px a sticky bar at the top of
   the card: short labels, pills that wrap, the Auto pill hidden (Manual
-  stays; the accessible name carries both). No horizontal scroll at 375px.
+  stays; the accessible name carries both). Below 768px the bar is one line —
+  certainty, `n/6 reviewed` (`cert_summary_count`) and a "Details" toggle
+  (`aria-expanded`, `aria-controls="cert_summary_body"`) that opens the meta
+  and rows; the toggle and count are hidden from 768px. No horizontal scroll
+  at 375px.
 - Text colours on the new card and panel use `--aa-*-fg` tokens (darker than
   the SoF palette's green and amber) so chips and pills meet WCAG AA; the
   shared badges elsewhere are unchanged.
 
-Tests: `test-step3-verdict.R` (reason per domain, Auto / Manual rules, the
-inputs-outside-*Why?* rule on the built UI) and
-`test-step3-summary-panel.R` (model, rows, live region).
+Tests: `test-step3-reason.R` (every leaf's sentence, the variants, pending,
+unrated, rationale kept as written, and a real rating giving every
+flowcharted domain a leaf sentence), `test-step3-verdict.R` (unrated badge,
+Auto / Manual rules incl. the `flow_path` gating, the inputs-outside-*Why?*
+rule on the built UI) and `test-step3-summary-panel.R` (model, pending row,
+rows, live region, phone toggle).
 
 ### 3.4.14 Banking an outcome — automatic, keyed by uid (v0.5.1)
 

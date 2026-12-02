@@ -41,8 +41,12 @@ STEP3_SUMMARY_SHORT_LABELS <- c(
 )
 
 # The summary panel's whole state, from a rating and the confirmation vector.
-# `modes` is a named list (by domain key) of step3_domain_mode() results.
-step3_summary_model <- function(g, confirmed = NULL, modes = NULL) {
+# `modes` is a named list (by domain key) of step3_domain_mode() results;
+# `pending` names domains whose questions are not answered yet (Publication
+# bias before its wizard reaches the result), which are shown unrated rather
+# than as the default the package assumed.
+step3_summary_model <- function(g, confirmed = NULL, modes = NULL,
+                                pending = character(0)) {
   keys <- names(STEP3_SUMMARY_DOMAINS)
   da <- if (!is.null(g)) g$domain_assessments
   row_of <- function(domain) {
@@ -55,15 +59,18 @@ step3_summary_model <- function(g, confirmed = NULL, modes = NULL) {
       isTRUE(unname(confirmed[[key]]))
   }
   rows <- do.call(rbind, lapply(keys, function(key) {
-    r <- row_of(STEP3_SUMMARY_DOMAINS[[key]])
+    r <- if (!key %in% pending) row_of(STEP3_SUMMARY_DOMAINS[[key]])
     judgment <- if (is.null(r)) NA_character_ else as.character(r$judgment)
     dg <- if (is.null(r)) NA_integer_ else as.integer(r$downgrade)
-    if (!is.null(r) && is.na(dg)) dg <- as.integer(.grade_level_downgrade(judgment))
+    if (!is.null(r) && is.na(dg)) {
+      dg <- as.integer(.grade_level_downgrade(judgment))
+    }
     mode <- modes[[key]] %||% step3_domain_mode(character(0))
     data.frame(key = key, label = PMA_DOMAIN_LABELS[[key]],
                short = STEP3_SUMMARY_SHORT_LABELS[[key]],
                judgment = judgment,
-               judgment_label = if (is.na(judgment)) "Not rated"
+               judgment_label = if (key %in% pending) "Not answered yet"
+                                else if (is.na(judgment)) "Not rated"
                                 else pma_judgment_label(judgment),
                downgrade = dg, mode = mode$mode, mode_label = mode$label,
                mode_detail = mode$detail, reviewed = reviewed(key),
@@ -112,7 +119,10 @@ step3_certainty_symbols <- function(score) {
 }
 
 # The summary panel's static shell. The certainty sits in a static
-# aria-live region so a re-rating is announced; the rows are refilled.
+# aria-live region so a re-rating is announced; the rows are refilled. Below
+# 768px only the head line shows (certainty and reviewed count) and the toggle
+# opens the body; www/step3-ui.js flips it, and as the shell is static the
+# choice survives every re-render inside it.
 step3_summary_panel <- function() {
   htmltools::tags$aside(
     class = "pma-cert-summary", `aria-label` = "Certainty summary",
@@ -120,9 +130,21 @@ step3_summary_panel <- function() {
       htmltools::span(class = "pma-sum-title", "Certainty"),
       htmltools::div(class = "pma-sum-value", `aria-live` = "polite",
                      `aria-atomic` = "true",
-                     shiny::uiOutput("cert_summary_value", inline = TRUE))),
-    shiny::uiOutput("cert_summary_meta"),
-    shiny::uiOutput("cert_summary_rows"))
+                     shiny::uiOutput("cert_summary_value", inline = TRUE)),
+      shiny::uiOutput("cert_summary_count", inline = TRUE),
+      htmltools::tags$button(type = "button", class = "pma-sum-toggle",
+                             `aria-expanded` = "false",
+                             `aria-controls` = "cert_summary_body",
+                             "Details")),
+    htmltools::div(id = "cert_summary_body", class = "pma-sum-body",
+      shiny::uiOutput("cert_summary_meta"),
+      shiny::uiOutput("cert_summary_rows")))
+}
+
+# The reviewed count for the one-line bar below 768px.
+step3_summary_count_ui <- function(model) {
+  htmltools::span(class = "pma-sum-count",
+                  sprintf("%d/%d reviewed", model$n_reviewed, model$n_total))
 }
 
 step3_summary_value_ui <- function(model) {
@@ -161,6 +183,7 @@ step3_summary_meta_ui <- function(model) {
   htmltools::tags$li(class = "pma-sum-item",
     htmltools::tags$button(
       type = "button", class = "pma-sum-row", `data-key` = key,
+      `data-tab` = label,
       `aria-label` = spoken,
       `aria-current` = if (isTRUE(current)) "page" else NULL,
       htmltools::span(class = "pma-sum-label",
@@ -174,7 +197,9 @@ step3_summary_meta_ui <- function(model) {
 }
 
 # The rows: Configuration first (no rating of its own), then the five
-# domains. `current_tab` is the selected tab's value, marked aria-current.
+# domains. `current_tab` is the selected tab's value, marked aria-current;
+# step3_server() passes none and www/step3-ui.js moves the mark on a tab
+# switch, so a click does not re-render the list and lose keyboard focus.
 step3_summary_rows_ui <- function(model, current_tab = NULL) {
   tick_word <- function(r) if (r) "reviewed" else "not yet reviewed"
   config <- .step3_summary_row(

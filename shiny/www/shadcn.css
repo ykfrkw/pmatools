@@ -1319,6 +1319,34 @@ details.pma-why > summary.pma-why-summary:focus-visible {
 .pma-sum-tick.is-done { color: var(--aa-high-fg); font-weight: 700; }
 .pma-sum-tick.is-todo { color: hsl(var(--muted-foreground)); }
 
+/* The phone form: one line (certainty + reviewed count) with a Details
+   toggle; the body opens only on request (www/step3-ui.js adds is-expanded).
+   The count and the toggle exist only here. */
+.pma-sum-count { font-size: 0.78rem; color: hsl(var(--muted-foreground)); }
+.pma-sum-toggle {
+  margin-left: auto;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.pma-sum-toggle:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+@media (max-width: 767.98px) {
+  .pma-sum-head { align-items: center; }
+  .pma-cert-summary:not(.is-expanded) .pma-sum-body { display: none; }
+  .pma-cert-summary.is-expanded .pma-sum-body { margin-top: 0.35rem; }
+}
+@media (min-width: 768px) {
+  .pma-sum-count, .pma-sum-toggle { display: none; }
+}
+
 @media (min-width: 1200px) {
   .container-fluid:has(.pma-step3-layout) { max-width: 1480px; }
   .pma-step3-layout {

@@ -126,4 +126,22 @@ test_that("the panel shell puts the certainty in a polite live region", {
   expect_identical(lengths(regmatches(ui, gregexpr("pma-cert-summary", ui))),
                    1L)
   expect_match(ui, "class=\"pma-step3-layout\"", fixed = TRUE)
+  # The phone form: a reviewed count and a toggle bound to the body.
+  expect_match(html, "id=\"cert_summary_count\"", fixed = TRUE)
+  expect_match(html, "aria-controls=\"cert_summary_body\"", fixed = TRUE)
+  expect_match(html, "id=\"cert_summary_body\"", fixed = TRUE)
+})
+
+test_that("a pending domain is shown unanswered, not at the assumed level", {
+  model <- step3_summary_model(.rated(), .all_confirmed(FALSE),
+                               pending = "pubias")
+  row <- model$rows[model$rows$key == "pubias", ]
+  expect_true(is.na(row$judgment))
+  expect_identical(row$judgment_label, "Not answered yet")
+  html <- as.character(step3_summary_rows_ui(model))
+  expect_match(html, "Publication bias: Not answered yet, Auto", fixed = TRUE)
+  # The other domains still carry their rating.
+  expect_false(anyNA(model$rows$judgment[model$rows$key != "pubias"]))
+  expect_match(as.character(step3_summary_count_ui(model)), "0/6 reviewed",
+               fixed = TRUE)
 })

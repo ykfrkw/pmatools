@@ -3935,33 +3935,40 @@ step3_server <- function(input, output, session, state) {
     row$notes[1]
   }
 
-  output$rob_badge    <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Risk of bias") %||% "not_serious"))
-  output$incon_badge  <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Inconsistency") %||% "not_serious"))
-  output$indir_badge  <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Indirectness") %||% "not_serious"))
-  output$impre_badge  <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Imprecision") %||% "not_serious"))
-  output$pubias_badge <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Publication bias") %||% "not_serious"))
-
-  output$rob_chip    <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Risk of bias") %||% "not_serious"))
-  output$incon_chip  <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Inconsistency") %||% "not_serious"))
-  output$indir_chip  <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Indirectness") %||% "not_serious"))
-  output$impre_chip  <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Imprecision") %||% "not_serious"))
-  output$pubias_chip <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Publication bias") %||% "not_serious"))
-
   # ----- Verdict cards and the certainty summary panel ---------------------
-  # Display only (R/step3_verdict.R, R/step3_summary_panel.R): nothing below
-  # changes what grade_obj() sends. The widgets are read raw, and the pure
-  # helpers apply the same "a choice without its rationale is not in force"
-  # rule grade_obj() applies, without its notifications.
+  # Display only (R/step3_verdict.R, R/step3_reason.R,
+  # R/step3_summary_panel.R): nothing below changes what grade_obj() sends.
+  # The widgets are read raw, and the pure helpers apply the same "a choice
+  # without its rationale is not in force" rule grade_obj() applies, without
+  # its notifications.
+  #
+  # Publication bias is PENDING until its wizard reaches the result node.
+  # grade_obj() rates it from the start, on the answers the package assumes
+  # for unanswered questions, and a card or a summary row repeating that
+  # rating would present an assumption as a finding. The old layout gated the
+  # same verdict on output$pubias_show_result, for the same reason.
+  .verdict_pending <- function(key) {
+    identical(key, "pubias") &&
+      !identical(tryCatch(pubias_node(), error = function(e) NULL), "result")
+  }
+  # The judgment the card shows: NULL while unrated or pending.
+  .verdict_judgment <- function(key) {
+    if (.verdict_pending(key)) return(NULL)
+    domain_judgment(STEP3_SUMMARY_DOMAINS[[key]])
+  }
+  .badge_ids <- c(rob = "rob", inconsistency = "incon",
+                  indirectness = "indir", imprecision = "impre",
+                  pubias = "pubias")
+  for (.domain_key in names(.badge_ids)) {
+    local({
+      key <- .domain_key
+      output[[paste0(.badge_ids[[key]], "_badge")]] <- shiny::renderUI(
+        step3_verdict_badge(.verdict_judgment(key)))
+      output[[paste0(.badge_ids[[key]], "_chip")]] <- shiny::renderUI(
+        step3_verdict_badge(.verdict_judgment(key), chip = TRUE))
+    })
+  }
+
   verdict_mode_inputs <- shiny::reactive({
     stats::setNames(lapply(STEP3_MODE_INPUT_IDS, function(id) input[[id]]),
                     STEP3_MODE_INPUT_IDS)
@@ -3970,11 +3977,14 @@ step3_server <- function(input, output, session, state) {
     inputs <- verdict_mode_inputs()
     worst  <- indir_worst_case()
     stats::setNames(lapply(names(STEP3_SUMMARY_DOMAINS), function(key) {
-      step3_domain_mode(step3_domain_manual_reasons(key, inputs, worst))
+      facts <- tryCatch(domain_fact_table(STEP3_SUMMARY_DOMAINS[[key]]),
+                        error = function(e) NULL)
+      step3_domain_mode(step3_domain_manual_reasons(key, inputs, worst,
+                                                    facts = facts))
     }), names(STEP3_SUMMARY_DOMAINS))
   })
   # The reviewer's own rationale while a scalar override rates the domain;
-  # NULL otherwise, and the reason is read off the facts instead.
+  # NULL otherwise, and the reason is read off the route instead.
   .verdict_override_rationale <- function(key) {
     if (identical(key, "indirectness")) {
       return(if (isTRUE(indir_override_active())) .rat_val("indir_rationale"))
@@ -3995,11 +4005,12 @@ step3_server <- function(input, output, session, state) {
       output[[paste0("verdict_reason_", key)]] <- shiny::renderUI({
         reason <- tryCatch(
           step3_domain_reason(
-            domain, domain_judgment(domain),
+            domain, .verdict_judgment(key),
             facts = domain_fact_table(domain),
             notes = domain_notes(domain),
             override_rationale = .verdict_override_rationale(key),
-            indir_subdomains = if (key == "indirectness") indir_subdomains()),
+            indir_subdomains = if (key == "indirectness") indir_subdomains(),
+            pending = .verdict_pending(key)),
           error = function(e) "This domain could not be summarised.")
         step3_verdict_reason_ui(reason, domain_modes()[[key]])
       })
@@ -4008,14 +4019,21 @@ step3_server <- function(input, output, session, state) {
 
   summary_model <- shiny::reactive({
     g <- tryCatch(grade_obj(), error = function(e) NULL)
-    step3_summary_model(g, domain_confirmed(), domain_modes())
+    pending <- Filter(.verdict_pending, names(STEP3_SUMMARY_DOMAINS))
+    step3_summary_model(g, domain_confirmed(), domain_modes(),
+                        pending = pending)
   })
   output$cert_summary_value <- shiny::renderUI(
     step3_summary_value_ui(summary_model()))
   output$cert_summary_meta <- shiny::renderUI(
     step3_summary_meta_ui(summary_model()))
+  output$cert_summary_count <- shiny::renderUI(
+    step3_summary_count_ui(summary_model()))
+  # No current_tab here: re-rendering the list on every tab switch would drop
+  # the keyboard focus a row click leaves on its button. www/step3-ui.js moves
+  # aria-current instead.
   output$cert_summary_rows <- shiny::renderUI(
-    step3_summary_rows_ui(summary_model(), current_tab = input$grade_tabs))
+    step3_summary_rows_ui(summary_model()))
 
   # A row click (www/step3-ui.js) opens that tab, like the banner links.
   shiny::observeEvent(input$grade_summary_jump, {
@@ -4175,8 +4193,9 @@ step3_server <- function(input, output, session, state) {
       facts <- domain_fact_table(domain)
       htmltools::tagList(
         htmltools::h5("Evaluation"),
-        pma_domain_verdict(domain_judgment(domain) %||% "not_serious",
-                           domain_downgrade(domain)),
+        # The verdict line that stood here repeated the card above the Why?
+        # this evaluation sits in (3.11.0); the card is the one statement of
+        # the judgment now.
         # `pinned` facts go first so the six-row list cannot cut them off.
         pma_facts_list(step3_facts_pinned_first(facts, pinned), keys = keys),
         # The picture of the decision, with the branch this analysis took lit
@@ -4498,7 +4517,7 @@ step3_server <- function(input, output, session, state) {
   # breadcrumb click is the wizard's one piece of stored state, and a click
   # left over from the previous outcome must not decide which question the
   # next one opens on.
-  pubias_reopen <- step3_pubias_server(
+  pubias_wiring <- step3_pubias_server(
     input, output, session, state,
     threshold_abs_state      = threshold_abs_state,
     threshold_baseline_state = threshold_baseline_state,
@@ -4506,6 +4525,10 @@ step3_server <- function(input, output, session, state) {
     .display_args            = .display_args,
     .threshold_grade_args    = .threshold_grade_args,
     presented_ma             = presented_ma)
+  pubias_reopen <- pubias_wiring$reopen
+  # Which wizard node is on screen; the verdict card and the summary panel
+  # show Publication bias as pending until it is "result".
+  pubias_node   <- pubias_wiring$node
 
   # output$indirectness_banner and the state$indir_reviewed flag behind it were
   # deleted here. The banner said "no indirectness judgment recorded yet", and

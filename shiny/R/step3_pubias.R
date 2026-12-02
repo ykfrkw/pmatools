@@ -52,8 +52,11 @@
 # fragment in this app has the same four leading arguments, and a fragment
 # that quietly drops one is a trap for the next reactive that needs it.
 #
-# Returns pubias_reopen, the one piece of stored state, so that
-# state$step3_reset() can clear it when the reviewer moves to another outcome.
+# Returns list(reopen, node). `reopen` is pubias_reopen, the one piece of
+# stored state, so that state$step3_reset() can clear it when the reviewer
+# moves to another outcome. `node` is the pubias_node() reactive, read by the
+# verdict card and the summary panel to show the domain as pending until the
+# wizard reaches its result.
 step3_pubias_server <- function(input, output, session, state,
                                 threshold_abs_state,
                                 threshold_baseline_state,
@@ -846,6 +849,7 @@ step3_pubias_server <- function(input, output, session, state,
   shiny::outputOptions(output, "pubias_dot_missing", suspendWhenHidden = FALSE)
 
   # The breadcrumb's stored state, handed back to step3_server() so that
-  # state$step3_reset() can clear it. Nothing else in the wizard escapes.
-  pubias_reopen
+  # state$step3_reset() can clear it, and the node on screen (read-only) for
+  # the verdict card. Nothing else in the wizard escapes.
+  list(reopen = pubias_reopen, node = pubias_node)
 }

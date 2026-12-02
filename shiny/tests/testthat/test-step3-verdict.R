@@ -1,136 +1,32 @@
 # test-step3-verdict.R - the verdict card that opens each Step 3 domain tab
-# (R/step3_verdict.R): the one-sentence reason, the Auto / Manual decision,
-# and the layout rule that the reasoning collapses while every input the
-# reviewer must act on stays outside the collapsed Why?.
-#
-# The reason sentence restates a fact the package recorded, so most cases
-# below hand it a hand-built facts table shaped like domain_facts(); one test
-# rates a real analysis through the staged package to catch a fact key that
-# was renamed under it.
+# (R/step3_verdict.R): the Auto / Manual decision, the unrated badge, and the
+# layout rule that the reasoning collapses while every input the reviewer must
+# act on stays outside the collapsed Why?. The reason sentence itself is
+# tested in test-step3-reason.R.
 
 library(testthat)
 
-.facts <- function(...) {
-  pairs <- list(...)
+.path_facts <- function(path, ...) {
+  pairs <- c(list(...), flow_path = paste(path, collapse = " "))
   data.frame(key = names(pairs), label = names(pairs),
              value = unlist(pairs, use.names = FALSE),
              stringsAsFactors = FALSE)
 }
 
-# ----- Reason sentence ------------------------------------------------------
+# ----- The badge before a rating ---------------------------------------------
 
-test_that("an unrated domain says so rather than inventing a reason", {
-  expect_match(step3_domain_reason("Risk of bias", NULL), "^Not rated yet")
-})
-
-test_that("a scalar override in force is explained in the reviewer's words", {
-  out <- step3_domain_reason("Imprecision", "very_serious",
-                             facts = .facts(fig4_path = "ignored -> x"),
-                             override_rationale = "few events overall")
-  expect_identical(out, "Set by the reviewer: few events overall.")
-})
-
-test_that("Risk of bias reads the Fig 7-2 branch fact", {
-  out <- step3_domain_reason("Risk of bias", "not_serious",
-    facts = .facts(high_rob_studies = "1 of 5",
-                   fig2_branch = paste("not dominated; no substantial",
-                                       "difference -> use all studies")))
-  expect_identical(out,
-    "Not dominated; no substantial difference: use all studies.")
-})
-
-test_that("Inconsistency reads the zone decision and keeps its full stop", {
-  out <- step3_domain_reason("Inconsistency", "not_serious",
-    facts = .facts(i2 = "37%", zone_decision = paste(
-      "Largest single-zone share 80% >= 80% -> direction consistent,",
-      "do not rate down.")))
-  expect_identical(out, paste("Largest single-zone share 80% >= 80%:",
-                              "direction consistent, do not rate down."))
-})
-
-test_that("Imprecision reads the Fig 4 path, later arrows become 'then'", {
-  out <- step3_domain_reason("Imprecision", "serious",
-    facts = .facts(fig4_path = "CI crosses -> OIS not met -> rate down one"))
-  expect_identical(out, "CI crosses: OIS not met, then rate down one.")
-})
-
-test_that("Publication bias names the leaf the route ended on", {
-  facts <- .facts(k = "5", flow_path = paste(
-    "pma-pubias-node-q0 pma-pubias-edge-q0-yes pma-pubias-node-q2",
-    "pma-pubias-node-q4 pma-pubias-edge-q4-no pma-pubias-leaf-nodown-q4"))
-  expect_identical(step3_domain_reason("Publication bias", "not_serious",
-                                       facts = facts),
-                   unname(STEP3_PUBIAS_LEAF_REASONS[
-                     "pma-pubias-leaf-nodown-q4"]))
-  # Every leaf the figure draws has a sentence; one without falls back to
-  # the note rather than to nothing.
-  expect_true(all(nzchar(STEP3_PUBIAS_LEAF_REASONS)))
-  odd <- .facts(flow_path = "pma-pubias-leaf-somewhere-new")
-  expect_identical(step3_domain_reason("Publication bias", "serious",
-                                       facts = odd,
-                                       notes = "Q1: small studies. Q2: more."),
-                   "Q1: small studies.")
-})
-
-test_that("Indirectness names the PICO answer the worst case landed on", {
-  none <- step3_domain_reason("Indirectness", "not_serious",
-                              indir_subdomains = NULL)
-  expect_match(none, "overall rating")
-
-  fine <- data.frame(subdomain = c("Population", "Outcome"),
-                     judgment = c("no_difference", "similar_definition"),
-                     stringsAsFactors = FALSE)
-  expect_match(step3_domain_reason("Indirectness", "not_serious",
-                                   indir_subdomains = fine),
-               "None of the four PICO answers")
-
-  bad <- data.frame(subdomain = c("Population", "Outcome"),
-                    judgment = c("dissimilar", "surrogate_far"),
-                    stringsAsFactors = FALSE)
-  out <- step3_domain_reason("Indirectness", "very_serious",
-                             indir_subdomains = bad)
-  expect_match(out, "Outcome (Surrogate, far from the patient-important",
-               fixed = TRUE)
-  expect_false(grepl("Population", out))
-})
-
-test_that("with no fact, the first sentence of the note is used, then the label", {
-  expect_identical(
-    step3_domain_reason("Inconsistency", "serious", facts = NULL,
-                        notes = "AUTO Step 1: I2 > 30%. More text here."),
-    "AUTO Step 1: I2 > 30%.")
-  expect_identical(step3_domain_reason("Inconsistency", "serious"),
-                   "Serious.")
-})
-
-test_that("a long fact is cut at a word, not mid-word", {
-  long <- paste(rep("alpha", 80), collapse = " ")
-  out <- step3_reason_sentence(long, max_chars = 40L)
-  expect_lte(nchar(out), 44L)
-  expect_match(out, "alpha \\.\\.\\.$")
-})
-
-test_that("a real rating gives every flowcharted domain a sentence", {
-  pkg <- pma_vendored_pkg()
-  if (is.null(pkg)) skip("No staged bundle: run Rscript shiny/stage_bundle.R")
-  skip_if_not_installed("meta")
-  m <- meta::metagen(TE = log(c(0.6, 0.8, 0.7, 1.1, 0.5)),
-                     seTE = c(0.2, 0.25, 0.3, 0.2, 0.35),
-                     studlab = paste0("S", 1:5), sm = "RR")
-  g <- suppressMessages(suppressWarnings(pkg$grade_meta(
-    m, rob = c("no", "no", "very_serious", "no", "no"),
-    small_values = "undesirable", threshold = 1.1,
-    threshold_scale = "ratio", outcome_name = "X")))
-  for (domain in c("Risk of bias", "Inconsistency", "Imprecision",
-                   "Publication bias")) {
-    row <- g$domain_assessments[g$domain_assessments$domain == domain, ]
-    out <- step3_domain_reason(domain, row$judgment,
-                               facts = pkg$domain_facts(g, domain),
-                               notes = row$notes)
-    expect_true(nzchar(out), info = domain)
-    expect_false(grepl("->", out, fixed = TRUE), info = domain)
-    expect_false(grepl("^Not rated", out), info = domain)
+test_that("an unrated or pending domain shows a grey badge, not the default", {
+  for (j in list(NULL, NA_character_, "")) {
+    badge <- as.character(step3_verdict_badge(j))
+    chip  <- as.character(step3_verdict_badge(j, chip = TRUE))
+    expect_match(badge, "grade-unrated", fixed = TRUE)
+    expect_match(badge, "Not rated", fixed = TRUE)
+    expect_false(grepl("Not serious", badge, fixed = TRUE))
+    expect_match(chip, "grade-unrated", fixed = TRUE)
+    expect_false(grepl("+0", chip, fixed = TRUE))
   }
+  expect_identical(as.character(step3_verdict_badge("serious", chip = TRUE)),
+                   as.character(pma_downgrade_chip("serious")))
 })
 
 # ----- Auto / Manual ---------------------------------------------------------
@@ -214,6 +110,66 @@ test_that("the mode carries a label and the sentence the badge repeats", {
                "pma-verdict-manual", fixed = TRUE)
   expect_false(grepl("pma-verdict-manual",
                      as.character(step3_verdict_reason_ui("R.", auto))))
+})
+
+
+# ----- Manual only where the route used the answer (flow_path gating) --------
+
+test_that("a visual funnel judgment off the Q3 route is not Manual", {
+  inputs <- .inputs(pubias_funnel_asymmetry = "yes",
+                    pubias_fa_rationale = "visibly")
+  q4 <- .path_facts(c("pma-pubias-node-q0", "pma-pubias-node-q2",
+                      "pma-pubias-node-q4", "pma-pubias-leaf-nodown-q4"))
+  expect_length(step3_domain_manual_reasons("pubias", inputs, facts = q4), 0L)
+  q0 <- .path_facts(c("pma-pubias-node-q0", "pma-pubias-leaf-nodown-q0"))
+  expect_length(step3_domain_manual_reasons("pubias", inputs, facts = q0), 0L)
+  q3 <- .path_facts(c("pma-pubias-node-q0", "pma-pubias-node-q3",
+                      "pma-pubias-leaf-down1-q3"))
+  expect_length(step3_domain_manual_reasons("pubias", inputs, facts = q3), 1L)
+})
+
+test_that("large-effect and OIS answers count only where the route reached", {
+  inputs <- .inputs(large_effect = "plausible",
+                    large_effect_rationale = "mechanism",
+                    ois_events_override = 300)
+  crosses <- .path_facts("pma-impre-leaf-down1")
+  expect_length(step3_domain_manual_reasons("imprecision", inputs,
+                                            facts = crosses), 0L)
+  large_only <- .path_facts(c("pma-impre-node-large",
+                              "pma-impre-leaf-nodown-moderate"))
+  expect_identical(step3_domain_manual_reasons("imprecision", inputs,
+                                               facts = large_only),
+                   "large-effect node answered 'plausible'")
+  ois <- .path_facts(c("pma-impre-node-large", "pma-impre-node-ois",
+                       "pma-impre-leaf-down1-ois"))
+  expect_identical(step3_domain_manual_reasons("imprecision", inputs,
+                                               facts = ois),
+                   c("large-effect node answered 'plausible'",
+                     "OIS target overridden"))
+})
+
+test_that("a Fig 7-2 answer counts only when the package recorded it", {
+  inputs <- .inputs(rob_dominated_answer = "auto",
+                    rob_substantial_answer = "no",
+                    rob_flowchart_rationale = "chance")
+  unused <- .path_facts("pma-rob-leaf-ratedown")
+  expect_length(step3_domain_manual_reasons("rob", inputs, facts = unused), 0L)
+  used <- .path_facts("pma-rob-leaf-all", manual_substantial_difference = "No")
+  expect_identical(step3_domain_manual_reasons("rob", inputs, facts = used),
+                   "substantial-differences node answered No")
+})
+
+test_that("the subgroup answer is Manual on the step-3 route only", {
+  inputs <- .inputs(subgroup_explained = "yes")
+  expect_identical(step3_domain_manual_reasons(
+    "inconsistency", inputs,
+    facts = .path_facts(c("pma-incon-node-step3", "pma-incon-leaf-nodown3"))),
+    "subgroup question answered Yes")
+  expect_length(step3_domain_manual_reasons(
+    "inconsistency", inputs,
+    facts = .path_facts("pma-incon-leaf-nodown1")), 0L)
+  expect_length(step3_domain_manual_reasons(
+    "inconsistency", .inputs(subgroup_explained = "not_answered")), 0L)
 })
 
 # ----- Layout: verdict first, reasoning collapsed, inputs visible ----------

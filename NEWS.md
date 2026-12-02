@@ -54,19 +54,26 @@
 No rating changes; display only (`shiny/SPEC.md` §3.4.13a).
 
 * **Verdict first on every domain tab.** Each of the five tabs opens on a
-  card with the judgment chip, one plain-language reason sentence (read off
-  the decision fact the package recorded, or the reviewer's own rationale
-  when an override is in force), an **Auto / Manual** badge naming the
-  reviewer inputs in force, and the reviewed state. The reference line,
-  threshold block, facts list and flowchart moved, unchanged, into a
-  collapsed "Why? Show the reasoning" panel whose open state survives
-  re-ratings and step changes. Inputs the reviewer acts on stay visible.
+  card with the judgment chip, one plain-language reason sentence (a fixed
+  sentence for the branch the flowchart took, with its numbers, e.g. "High
+  risk of bias studies carry 16% of the weight and agree with the rest: not
+  rated down."; or the reviewer's own rationale when an override is in
+  force), an **Auto / Manual** badge naming the reviewer inputs in force on
+  the route actually taken, and the reviewed state. Publication bias reads
+  "Not answered yet" with a grey chip until its questions are worked
+  through, rather than showing the level the package assumes; any domain
+  without a rating shows the same grey chip. The reference line, threshold
+  block, facts list and flowchart moved, unchanged, into a collapsed "Why?
+  Show the reasoning" panel whose open state survives re-ratings and step
+  changes; the evaluation's own verdict line, which repeated the card, is
+  gone. Inputs the reviewer acts on stay visible.
 * **Live certainty summary panel.** A sticky panel on every Step 3 tab shows
   the running certainty (circles and level), the starting level, the analysis
   set, `n/6 reviewed` with a provisional flag, and one clickable row per
   domain (chip, Auto / Manual, reviewed tick) that opens that tab. A
   right-hand column from 1200px wide, a compact bar above the card below
-  that.
+  that, and below 768px a single line (certainty and reviewed count) with a
+  Details toggle.
 
 # pmatools 0.11.1
 
