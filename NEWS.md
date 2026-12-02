@@ -15,10 +15,19 @@ sessions load as before.
   override and the confirmation.
 * **The answers are on the chart.** Every decision node has a Q1, Q2…
   badge and a small chip with its answer and who gave it (*No · auto*,
-  *Yes · you*, *Yes · data*), or *Your answer needed*, which pulses
-  gently (still with reduced motion). Nodes the route skips are muted and
-  carry no chip. The answers are worked out on the server, so no node
-  says just "reached".
+  *Yes · you*, *Yes · data*, *No · from your PICO answers*), or *Your
+  answer needed*, which pulses gently (still with reduced motion). Nodes
+  the route skips are muted and carry no chip. The answers and who gave
+  them are worked out on the server from the rating, so no node says just
+  "reached", and a manual answer the rating set aside reads *auto (your
+  answer needs a rationale)* rather than *you*. Risk of bias's
+  "appreciable evidence" box is a statement, not a question: it shows the
+  low risk of bias share instead of Yes or No.
+* **Nothing is asked out of sight.** Inconsistency's subgroup question
+  reads *Your answer needed* when the route reaches it unanswered. The
+  Indirectness radios start on preset answers, so until you change them
+  or confirm the domain their nodes read *· default* and a line above the
+  chart asks you to check them.
 * **Click a box to see its question.** Each node is a button (click,
   Enter or Space) that opens a detail panel: the question, its route
   state, your input or the computed answer and the numbers behind it

@@ -117,7 +117,7 @@ test_that("app.R's static UI carries the shell and no intro modal", {
 })
 
 test_that("the shell's client files exist and the app is light only", {
-  for (f in c("theme.css", "shell.css", "shell.js", "tour.js")) {
+  for (f in c("theme.css", "shell.css", "busy.css", "shell.js", "tour.js")) {
     expect_true(file.exists(file.path(PMA_APP_ROOT, "www", f)), info = f)
   }
   css <- read_www("theme.css")
@@ -145,7 +145,7 @@ test_that("the busy pill, the splash and Run analysis all have a spinner", {
   expect_match(busy, 'aria-live="polite"></span>', fixed = TRUE)
   expect_match(html_of(pma_splash()), 'class="pma-spinner"', fixed = TRUE)
 
-  css <- read_www("shell.css")
+  css <- read_www("busy.css")
   expect_match(css, "@keyframes pma-spin", fixed = TRUE)
   expect_match(css, ".pma-busy-on .pma-busy-pill", fixed = TRUE)
   expect_match(css, ".pma-btn-busy::before", fixed = TRUE)

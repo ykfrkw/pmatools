@@ -1,8 +1,8 @@
 # step3_node_answers.R - what each flowchart decision node answered, worked
 # out on the server, for the node's card and the node's own label
 #
-# Every Step 3 question card (R/step3_node_cards.R) says where the route
-# stands at its node: "On the route: Yes", "Your answer needed", or "Not
+# Every Step 3 detail panel (R/step3_node_cards.R) and node chip says where
+# the route stands at its node: "On the route: Yes", "Your answer needed", or "Not
 # reached on this route" with, for a node the data decide, what it would
 # have answered ("If reached: Yes (k = 17 >= 10)"). Until 3.14.0 the browser
 # read that answer off the chart's lit edge label, which failed on an edge
@@ -14,16 +14,16 @@
 # once per figure), the route's element ids (the `flow_path` fact, or the
 # publication-bias wizard's step3_pubias_flow_ids()), and the domain's
 # domain_facts() rows. What it produces: pma_flowchart_node_answers(), a
-# list node id -> list(answer, if_reached), and its JSON, which
+# list node id -> list(answer or statement, by, if_reached), and its JSON, which
 # pma_flowchart() (R/judgment_display.R) writes as `data-pma-answers` for
 # www/flowchart-panels.js and www/flowchart.js to print. Nothing here rates
 # anything: an answer is the edge the package's route took, or a restatement
 # of a fact the package recorded.
 #
 # THE ADMISSION RULE: a function belongs here when it turns the route or the
-# facts into the words a card prints for one node. Which card stands for
-# which node stays in R/step3_node_cards.R; the rule that decides a node
-# stays in the package.
+# facts into the words a panel or chip prints for one node. Who answered it is
+# R/step3_node_attribution.R; which panel stands for which node,
+# R/step3_node_cards.R; the rule that decides a node stays in the package.
 
 # Edge labels that are not answers to the node's question, reworded. The
 # OIS node's edges are labelled with the outcome of the comparison.
@@ -64,59 +64,72 @@ pma_flowchart_edge_labels <- function(fig, dir = NULL) {
   if (length(v) != 1L || is.na(v)) NA_character_ else as.character(v)
 }
 
-# Nodes whose answer is a restatement of a recorded fact rather than an edge
-# label: each takes the domain's facts and returns list(answer, detail), or
-# NULL when the facts do not say. Used on the route and, off it, for "If
-# reached".
-PMA_FLOWCHART_NODE_RULES <- list(
-  # Fig 7-2: low risk of bias evidence exists when any study outside the
-  # high risk of bias set carries weight. From "6 of 17 (35% by count, 38%
-  # by weight)" (R/domain_rob.R).
+# Nodes that are statements, not questions: no Yes / No, and nothing to
+# say off the route. Each takes the domain's facts and returns
+# list(statement, detail) - the chip's few words and the panel's sentence -
+# or NULL when the facts do not say.
+PMA_FLOWCHART_NODE_STATEMENTS <- list(
+  # Fig 7-2's "appreciable evidence from low risk of bias studies" is a
+  # statement the package never decides (R/domain_rob.R): below the
+  # dominance gate it always holds. Shown as the low risk of bias share,
+  # judged against that gate, from "38% (dominance threshold 50%;
+  # dominated: no)" or its count-share fallback.
   "pma-rob-node-appreciable" = function(facts) {
-    v <- .pma_fact(facts, "high_rob_studies")
-    m <- regmatches(v, regexec("^(\\d+) of (\\d+)", v))[[1]]
-    if (is.na(v) || length(m) != 3L) return(NULL)
-    high <- as.integer(m[[2]])
-    total <- as.integer(m[[3]])
-    other <- total - high
-    w <- regmatches(v, regexec("(\\d+(?:\\.\\d+)?)% by weight", v))[[1]]
-    weight <- if (length(w) == 2L) {
-      sprintf(", %s%% of the weight", format(100 - as.numeric(w[[2]])))
-    } else {
-      ""
+    v <- .pma_fact(facts, "high_rob_weight_share")
+    share <- regmatches(v, regexec("(\\d+)%", v))[[1]]
+    gate <- regmatches(v, regexec("dominance threshold (\\d+)%", v))[[1]]
+    if (is.na(v) || length(share) != 2L || length(gate) != 2L ||
+        grepl("neither", v, fixed = TRUE)) {
+      return(NULL)
     }
-    list(answer = if (other > 0L) "Yes" else "No",
-         detail = sprintf("%d of %d studies not at high risk of bias%s",
-                          other, total, weight))
+    low <- 100L - as.integer(share[[2]])
+    of_what <- if (grepl("count share", v, fixed = TRUE)) "studies" else
+      "weight"
+    list(statement = sprintf("%d%% low-RoB %s", low, of_what),
+         detail = sprintf(paste0("studies not at high risk of bias hold %d%% ",
+                                 "of the %s; the evidence is dominated only ",
+                                 "when high risk of bias studies hold at least %s%%"),
+                          low, of_what, gate[[2]]))
   }
 )
 
 # What each numbered node of `fig` answered on this route. `on_ids` are the
 # lit element ids; `facts` the domain's facts (or NULL); `extra` a list
 # node -> list(answer, detail) the caller already knows (the publication-bias
-# wizard's k check), used where neither the route nor a rule answers.
-# A reached node gets `answer`; a node off the route gets `if_reached` when
-# its rule or `extra` can say what it would have answered.
+# wizard's k check), used only off the route or where no lit edge answers;
+# `by` a list node -> list(by, by_note) (step3_node_attribution()).
+# A reached node gets `answer` (or `statement`) and its `by`; a node off
+# the route gets `if_reached` when `extra` can say what it would answer.
 pma_flowchart_node_answers <- function(fig, on_ids = character(0),
                                        facts = NULL, extra = NULL,
-                                       dir = NULL) {
+                                       dir = NULL, by = NULL) {
   steps <- pma_flowchart_steps(fig)
   if (!length(steps) || !length(on_ids)) return(list())
   labels <- pma_flowchart_edge_labels(fig, dir = dir)
   out <- list()
   for (s in steps) {
     node <- s$node
-    rule <- PMA_FLOWCHART_NODE_RULES[[node]]
-    known <- if (!is.null(rule)) rule(facts) else extra[[node]]
+    statement <- PMA_FLOWCHART_NODE_STATEMENTS[[node]]
+    if (!is.null(statement)) {
+      said <- if (node %in% on_ids) statement(facts)
+      if (!is.null(said)) out[[node]] <- said
+      next
+    }
+    known <- extra[[node]]
     if (node %in% on_ids) {
       prefix <- paste0(sub("-node-", "-edge-", node, fixed = TRUE), "-")
       lit <- on_ids[startsWith(on_ids, prefix)]
       words <- ifelse(lit %in% names(PMA_FLOWCHART_EDGE_ANSWERS),
                       PMA_FLOWCHART_EDGE_ANSWERS[lit], labels[lit])
       words <- unique(words[!is.na(words) & nzchar(words)])
-      answer <- known$answer %||%
-        if (length(words)) paste(words, collapse = " / ")
-      if (!is.null(answer)) out[[node]] <- list(answer = answer)
+      # The lit edge is the route the package took: it wins over anything
+      # the caller knows.
+      answer <- if (length(words)) paste(words, collapse = " / ") else
+        known$answer
+      if (!is.null(answer)) {
+        out[[node]] <- c(list(answer = answer), Filter(Negate(is.null), list(
+          by = by[[node]]$by, by_note = by[[node]]$by_note)))
+      }
     } else if (!is.null(known$answer)) {
       out[[node]] <- list(if_reached = if (is.null(known$detail)) {
         known$answer
@@ -172,4 +185,16 @@ step3_pubias_q2_known <- function(k, rare_flow = FALSE) {
             STEP3_PUBIAS_MIN_K)
   }
   list(answer = if (feasible) "Yes" else "No", detail = detail)
+}
+
+# Inconsistency's step 3 (a credible subgroup?) is the one node there the
+# reviewer answers. With no answer yet the package still lights a route
+# through it, so without this the chip would read "No · auto" and nothing
+# would ask. The node, or NULL once answered or off the route.
+step3_incon_pending_node <- function(fig, on_ids, subgroup_explained) {
+  node <- "pma-incon-node-step3"
+  if (!identical(fig, "incon") || !node %in% on_ids) return(NULL)
+  answered <- length(subgroup_explained) == 1L &&
+    !is.na(subgroup_explained) && nzchar(subgroup_explained)
+  if (answered) NULL else node
 }

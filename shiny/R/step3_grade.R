@@ -4222,20 +4222,39 @@ step3_server <- function(input, output, session, state) {
     rule_set <- g[["rule_set", exact = TRUE]] %||% state$rule_set %||%
       STEP3_RULE_SET_DEFAULT
     facts <- domain_fact_table(domain)
+    on_ids <- pma_flow_path_ids(facts)
+    # Who answered each node is read off the rating, not the inputs alone
+    # (R/step3_node_attribution.R).
+    by <- step3_node_attribution(spec$fig, inputs = .node_inputs(),
+                                 facts = facts,
+                                 confirmed = isTRUE(input$indir_confirm_na))
     tryCatch(pma_flowchart(spec$fig,
-                           on_ids = pma_flow_path_ids(facts),
+                           on_ids = on_ids,
                            caption = pma_flowchart_legacy_note(domain,
                                                                rule_set),
-                           facts = facts),
+                           facts = facts, by = by,
+                           pending = step3_incon_pending_node(
+                             spec$fig, on_ids, input$subgroup_explained),
+                           prompt = if (identical(spec$fig, "indirect")) {
+                             step3_indir_check_prompt(by)
+                           }),
              error = function(e) NULL)
+  }
+  # The inputs step3_node_attribution() reads, as a plain list.
+  .node_inputs <- function() {
+    ids <- c(vapply(STEP3_MANUAL_NODES, function(s) s$input, ""),
+             vapply(STEP3_MANUAL_NODES, function(s) s$rationale, ""),
+             "rob_override", STEP3_INDIR_NODE_INPUTS)
+    stats::setNames(lapply(unique(ids), function(id) input[[id]]), unique(ids))
   }
 
   # suspendWhenHidden = FALSE on all of these. A suspended output keeps
   # whatever the browser last painted, so standing on the Final certainty tab
   # while the analysis is withdrawn used to leave the domain tabs showing a
   # full evaluation of an analysis that no longer exists -- next to a Final
-  # certainty panel saying there was none. The flowcharts sit open beside
-  # the answers in section 3, and www/flowchart.js paints the highlight on shiny:value.
+  # certainty panel saying there was none. The flowcharts sit open above
+  # the answers in section 3, and www/flowchart.js paints the highlight on
+  # shiny:value.
   output$rob_evaluation    <- shiny::renderUI(
     .domain_evaluation("Risk of bias"))
   # "i2_assessable" and "rare_flow" are the only two facts the domain records

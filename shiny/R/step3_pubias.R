@@ -202,8 +202,6 @@ step3_pubias_server <- function(input, output, session, state,
     q4     = "Unpublished studies documented?",
     result = "Result"
   )
-  # The figure node each wizard key stands for (inst/figures/pubias.svg).
-  PUBIAS_NODE_FIG_IDS <- STEP3_PUBIAS_NODE_FIG_IDS
   # The figure node the wizard is waiting on: its current node while that
   # node has no answer (a re-opened node is answered, and its card shows the
   # answer). NULL on the result, before an analysis, or between questions.
@@ -259,13 +257,18 @@ step3_pubias_server <- function(input, output, session, state,
     # (output$tech_notes_pubias, R/step3_domain_page_server.R). The numbers
     # the two computed nodes turned on (Q0's pooled estimate against the
     # threshold, Q2's k) used to be lines under this chart; they are in
-    # those nodes' own cards now, beside it (output$pubias_wizard).
+    # those nodes' own panels now, opened from it (output$pubias_wizard).
     pma_flowchart(
       PMA_FLOWCHART_FIGS[["Publication bias"]]$fig,
       on_ids = pubias_flow_ids(),
       # The node the wizard waits on is on the route before anything of it
-      # is lit; its card reads "Your answer needed", not "Not reached".
+      # is lit; its node reads "Your answer needed", not "Not reached".
       pending = pubias_pending_node(),
+      # "· auto" for an Egger answer, "· you" for the others, "· data" for
+      # the two computed nodes (R/step3_node_attribution.R).
+      by = step3_node_attribution("pubias", inputs = stats::setNames(
+        lapply(STEP3_PUBIAS_NODE_INPUTS, function(id) input[[id]]),
+        STEP3_PUBIAS_NODE_INPUTS)),
       extra = list("pma-pubias-node-q2" =
                      step3_pubias_q2_known(pubias_k(), .rare_active())),
       # Under the 0.5.x rules this chart did not decide the judgment, and
@@ -276,7 +279,7 @@ step3_pubias_server <- function(input, output, session, state,
   shiny::outputOptions(output, "pubias_flowchart", suspendWhenHidden = FALSE)
 
   # The breadcrumb (output$pubias_breadcrumb) was folded into the wizard's
-  # cards in 3.14.0: an answered node's card carries the same "Change" link
+  # panels in 3.14.0: an answered node's panel carries the same "Change" link
   # (pubias_open_<node>), under the same rule - only for a node that is both
   # answered and on the current path.
 
@@ -294,14 +297,14 @@ step3_pubias_server <- function(input, output, session, state,
                     q3 = input$pubias_funnel_asymmetry,
                     q4 = input$pubias_unpublished)
 
-    # One card per Fig 9-1 node, in the chart's order (R/step3_node_cards.R).
+    # One panel per Fig 9-1 node, in the chart's order (R/step3_node_cards.R).
     # The node the wizard stands on gets its question (the input lives only
     # there, as it always has); an answered node gets its answer and, when it
     # is on the current path, the Change link the breadcrumb used to carry;
     # the two computed nodes get their deciding line. The route state of
-    # each card is painted by www/flowchart-panels.js from the lit chart.
+    # each panel is painted by www/flowchart-panels.js from the lit chart.
     .card <- function(nd) {
-      fig_node <- PUBIAS_NODE_FIG_IDS[[nd]]
+      fig_node <- STEP3_PUBIAS_NODE_FIG_IDS[[nd]]
       if (identical(nd, node)) {
         return(step3_node_card(fig_node, .current_question(nd)))
       }

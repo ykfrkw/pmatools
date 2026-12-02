@@ -100,14 +100,21 @@
       reached: !!(g && g.classList.contains(ON)) || pending,
       pending: pending,
       answer: a.answer || '',
+      // A statement node (RoB's "appreciable evidence") has no Yes / No:
+      // a few words for the chip and a sentence for its panel.
+      statement: a.statement || '',
+      detail: a.detail || '',
+      // Who answered, from the rating (R/step3_node_attribution.R).
+      by: a.by || '',
+      byNote: a.by_note || '',
       ifReached: a.if_reached || ''
     };
   }
 
-  // Who gave a reached node its answer: "auto" (an input left on Auto, or
-  // a question asked with nothing chosen yet), "you" (an input set by the
-  // reviewer, or a wizard answer no longer on screen), "data" (a node the
-  // package computes). Empty when nothing answers the node itself.
+  // Who gave a reached node its answer, when the server did not say (a
+  // chart rendered without `by`): "auto" (an input left on Auto, or a
+  // question asked with nothing chosen yet), "you" (an input set by the
+  // reviewer), "data" (a node the package computes).
   function answeredBy(wrap, nodeId, step) {
     var spec = parsed(wrap, 'data-pma-nodes')[nodeId];
     if (spec) {
@@ -125,7 +132,9 @@
     var r = routeAt(wrap, nodeId);
     if (r.pending) return { kind: 'pending', text: 'Your answer needed' };
     if (!r.reached) return { kind: 'off', text: '', ifReached: r.ifReached };
-    var by = answeredBy(wrap, nodeId, step);
+    if (r.statement) return { kind: 'on', text: r.statement };
+    var by = r.by || answeredBy(wrap, nodeId, step);
+    if (by && r.byNote) by += ' (' + r.byNote + ')';
     var text = r.answer ? r.answer + (by ? ' · ' + by : '') : '';
     return { kind: 'on', text: text };
   }
@@ -181,7 +190,7 @@
   // as zero, and the chip has to be right when the tab is opened.
   var CHIP_CHAR_PX = 6.6;
   var CHIP_PAD_PX = 18;
-  var CHIP_MAX_CHARS = 30;
+  var CHIP_MAX_CHARS = 44;
   function paintChip(g, state) {
     var chip = g.querySelector('.pma-fc-chip');
     if (!chip || !chip.__box) return;

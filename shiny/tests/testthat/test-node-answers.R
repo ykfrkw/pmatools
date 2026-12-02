@@ -30,23 +30,31 @@ test_that("a node's answer is worded on the server, never 'reached'", {
   skip_if(is.na(.answers_fig_dir), "no figures directory in this checkout")
   dir <- .answers_fig_dir
   rob_facts <- .facts(
-    high_rob_studies = "6 of 17 (35% by count, 38% by weight)")
+    high_rob_weight_share = "38% (dominance threshold 50%; dominated: no)")
   on <- c("pma-rob-node-dominance", "pma-rob-edge-dominance-no",
           "pma-rob-node-appreciable", "pma-rob-edge-appreciable-magnitude",
           "pma-rob-node-magnitude", "pma-rob-edge-magnitude-similar")
   a <- pma_flowchart_node_answers("rob", on, facts = rob_facts, dir = dir)
   expect_identical(a[["pma-rob-node-dominance"]]$answer, "No")
-  # The unlabelled edge: answered from the facts, not from the chart.
-  expect_identical(a[["pma-rob-node-appreciable"]]$answer, "Yes")
+  # The appreciable box is a statement in Fig 7-2, not a question: no
+  # Yes / No, only the low risk of bias share judged against the gate.
+  expect_null(a[["pma-rob-node-appreciable"]]$answer)
+  expect_identical(a[["pma-rob-node-appreciable"]]$statement,
+                   "62% low-RoB weight")
+  expect_match(a[["pma-rob-node-appreciable"]]$detail,
+               "hold 62% of the weight.*hold at least 50%")
   expect_identical(a[["pma-rob-node-magnitude"]]$answer, "No")
-  # Dominated: the route stops at the first node; the second says what it
-  # would answer, from the same fact.
+  # Dominated: the route stops at the first node, and the statement says
+  # nothing off it.
   off <- pma_flowchart_node_answers(
     "rob", c("pma-rob-node-dominance", "pma-rob-edge-dominance-yes"),
     facts = rob_facts, dir = dir)
-  expect_null(off[["pma-rob-node-appreciable"]]$answer)
-  expect_match(off[["pma-rob-node-appreciable"]]$if_reached,
-               "^Yes \\(11 of 17 studies not at high risk of bias, 62%")
+  expect_null(off[["pma-rob-node-appreciable"]])
+  # The lit edge wins over what the caller knows.
+  q2 <- pma_flowchart_node_answers(
+    "pubias", c("pma-pubias-node-q2", "pma-pubias-edge-q2-no"), dir = dir,
+    extra = list("pma-pubias-node-q2" = list(answer = "Yes")))
+  expect_identical(q2[["pma-pubias-node-q2"]]$answer, "No")
   # The OIS edges are labelled with the comparison's outcome; reworded.
   impre <- pma_flowchart_node_answers(
     "impre", c("pma-impre-node-ois", "pma-impre-edge-ois-nodown"), dir = dir)
@@ -104,7 +112,7 @@ test_that("the node a question waits on is on the route, not unreached", {
   ux <- .www("pma-ux.css")
   expect_match(ux, ".pma-fc-chip-pending rect", fixed = TRUE)
   expect_match(ux, "@keyframes pma-fc-chip-pulse", fixed = TRUE)
-  css <- .www("domain-page.css")
+  css <- .www("node-panels.css")
   expect_match(css, ".pma-node-card.is-pending", fixed = TRUE)
   expect_match(css, paste0(".pma-node-card.pma-node-derived.is-unreached ",
                            ".pma-node-answer"), fixed = TRUE)
@@ -132,7 +140,7 @@ test_that("closing a panel hides it and keeps its inputs bound", {
   panels <- .www("flowchart-panels.js")
   # A closed panel is only hidden: the script never removes, clones or
   # re-creates a panel, so no input is unbound or duplicated.
-  expect_match(.www("domain-page.css"),
+  expect_match(.www("node-panels.css"),
                ".pma-node-panels .pma-node-card:not(.is-open) { display: none; }",
                fixed = TRUE)
   expect_false(grepl("card.remove()", panels, fixed = TRUE))
@@ -152,7 +160,7 @@ test_that("closing a panel hides it and keeps its inputs bound", {
   expect_match(panels, "ev.key === 'Escape'", fixed = TRUE)
   expect_match(panels, "closePanel(true)", fixed = TRUE)
   # The full-size dialog still works.
-  expect_match(panels, "showModal()", fixed = TRUE)
+  expect_match(.www("flowchart-dialog.js"), "showModal()", fixed = TRUE)
   html_card <- as.character(step3_derived_card("pma-pubias-node-q2"))
   expect_match(html_card, 'class="pma-node-ifreached" hidden', fixed = TRUE)
 })

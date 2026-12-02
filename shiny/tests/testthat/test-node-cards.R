@@ -78,7 +78,7 @@ test_that("the publication-bias wizard renders a card for all six nodes", {
   # ones by name in the wizard.
   expect_setequal(c(unname(STEP3_PUBIAS_NODE_FIG_IDS),
                     "pma-pubias-node-q0", "pma-pubias-node-q2"), nodes)
-  expect_match(src, "PUBIAS_NODE_FIG_IDS <- STEP3_PUBIAS_NODE_FIG_IDS",
+  expect_match(src, "fig_node <- STEP3_PUBIAS_NODE_FIG_IDS[[nd]]",
                fixed = TRUE)
   # The two computed nodes are read-only cards; the four asked ones go
   # through the wizard's key -> node table.

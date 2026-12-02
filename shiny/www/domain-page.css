@@ -1,5 +1,6 @@
-/* domain-page.css — the Step 3 domain page template, section 3's chart and
- * its node panels, section 2's tiles and pictures, and the inline glossary.
+/* domain-page.css — the Step 3 domain page template, its section cards,
+ * section 2's tiles and pictures, and the inline glossary. Section 3's
+ * chart column and node panels are www/node-panels.css.
  *
  * Reads the tokens declared in shadcn.css (--card, --border, --muted,
  * --muted-foreground, --foreground, --primary, --focus-ring, --radius,
@@ -8,12 +9,11 @@
  *
  * Linked once in <head> by pma_domain_page_dependency()
  * (R/step3_domain_page.R). Markup: R/step3_domain_page.R (page),
- * R/step3_node_cards.R (node cards; their state classes come from
- * www/flowchart-panels.js), R/step3_evidence_ui.R (tiles and pictures),
- * R/glossary.R (definitions).
+ * R/step3_evidence_ui.R (tiles and pictures), R/glossary.R (definitions).
  *
  * Admission rule: a rule belongs here when it styles one of those files'
- * classes (pma-dp-*, pma-node-*, pma-qbadge, pma-ev-*, pma-gloss-*).
+ * classes (pma-dp-*, pma-ev-*, pma-gloss-*) outside section 3's chart
+ * column; a node panel or the chart column goes in www/node-panels.css.
  * Anything else on a domain tab keeps its rule where it already is.
  */
 
@@ -68,191 +68,6 @@
   display: flex; align-items: center; gap: 0.45rem;
   font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;
 }
-/* ----- Section 3: the chart is the answering surface --------------------
- * step3_answers_pair() (R/step3_domain_page.R). The panels, the list and
- * Settings and notes come first in the DOM; the chart is drawn above them
- * (order: -1), full width and open.
- *
- * READABLE SIZE: every figure is 960 units wide and its smallest text (the
- * edge labels) is 12 units, so the svg never renders narrower than 880px
- * (all text at 11px or more; STEP3_CHART_MIN_WIDTH_PX, pinned by
- * test-domain-page.R) and never wider than its natural 960px. Narrower
- * than that, the chart scrolls sideways inside .pma-fc-scroll (the page
- * itself does not), the hint shows, and "Open full size" puts it in a
- * dialog (www/flowchart-panels.js). The width is the SECTION's, through a
- * container query, so the certainty summary column is accounted for. */
-.pma-dp-section.pma-dp-answers { container-type: inline-size; }
-.pma-dp-pair {
-  position: relative;
-  display: flex; flex-direction: column; gap: 0.75rem;
-}
-.pma-dp-col-answers, .pma-dp-col-chart { min-width: 0; }
-.pma-dp-col-chart { order: -1; }
-.pma-dp-col-chart .pma-flowchart { margin: 0; }
-.pma-fc-scroll {
-  overflow-x: auto; overscroll-behavior-x: contain; max-width: 100%;
-  border-radius: var(--radius);
-}
-.pma-fc-scroll:focus-visible {
-  outline: 2px solid hsl(var(--focus-ring)); outline-offset: 2px;
-}
-.pma-fc-scroll .pma-flowchart svg,
-.pma-fc-dialog .pma-flowchart svg {
-  display: block; width: 100%; min-width: 880px; max-width: 960px;
-  margin: 0 auto;
-}
-.pma-fc-tools {
-  display: flex; align-items: center; justify-content: flex-end;
-  gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.25rem;
-}
-.pma-fc-scroll-hint {
-  display: none; margin: 0 auto 0 0; font-size: 0.8rem;
-  color: hsl(var(--muted-foreground));
-}
-.pma-fc-scroll-hint::after { content: " \2194"; }
-@container (max-width: 899.98px) {
-  .pma-fc-scroll-hint { display: block; }
-}
-.pma-fc-prompt {
-  margin: 0 0 0.35rem; font-size: 0.88rem; font-weight: 600;
-  color: var(--warn-fg);
-}
-.pma-fc-prompt:empty { display: none; }
-
-/* ----- Node panels -------------------------------------------------------
- * One per node (R/step3_node_cards.R), always in the DOM so its inputs stay
- * bound; hidden unless www/flowchart-panels.js has opened it (is-open).
- * Narrow section: shown in place, directly under the chart. Wide section
- * (the pair carries is-popover): a popover the script places beside the
- * node, inside the pair. */
-.pma-node-panels .pma-node-card:not(.is-open) { display: none; }
-.pma-node-card.is-open {
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  border-left: 4px solid hsl(var(--primary));
-  box-shadow: 0 8px 24px hsl(var(--foreground) / 0.16);
-  margin: 0;
-}
-.pma-dp-pair.is-popover .pma-node-card.is-open {
-  position: absolute; z-index: 30;
-}
-.pma-node-card:focus { outline: none; }
-.pma-node-card:focus-visible {
-  box-shadow: 0 0 0 2px hsl(var(--card)), 0 0 0 4px hsl(var(--focus-ring)),
-              0 8px 24px hsl(var(--foreground) / 0.16);
-}
-.pma-panel-close {
-  margin-left: auto; flex: none; min-width: 28px; min-height: 28px;
-  border: 0; border-radius: var(--radius); background: none;
-  font-size: 1.25rem; line-height: 1; cursor: pointer;
-  color: hsl(var(--muted-foreground));
-}
-.pma-panel-close:hover { background: hsl(var(--muted)); }
-.pma-panel-close:focus-visible {
-  outline: 2px solid hsl(var(--focus-ring)); outline-offset: 1px;
-}
-
-/* "All questions as a list": the keyboard and screen-reader way in. */
-details.pma-node-list {
-  margin: 0 0 0.6rem; font-size: 0.88rem;
-}
-details.pma-node-list > summary { cursor: pointer; }
-details.pma-node-list ol { list-style: none; margin: 0.4rem 0 0; padding: 0; }
-details.pma-node-list li {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.5rem;
-  padding: 0.3rem 0; border-bottom: 1px solid hsl(var(--border));
-}
-.pma-node-list-title { flex: 1 1 14rem; min-width: 0; }
-.pma-node-list-answer { color: hsl(var(--muted-foreground)); }
-
-/* Settings and notes: what on the tab is not a node question. */
-.pma-dp-settings-title {
-  margin: 0.25rem 0 0.5rem; font-size: 0.95rem; font-weight: 600;
-}
-
-/* "Open full size": a native <dialog>, the whole viewport; inside the
-   WordPress iframe flowchart-panels.js anchors it at the chart instead. */
-.pma-fc-dialog {
-  width: 100vw; height: 100vh; max-width: none; max-height: none;
-  margin: 0; padding: 0; border: 0; inset: 0;
-  background: hsl(var(--card)); color: hsl(var(--foreground));
-}
-.pma-fc-dialog.is-embedded { position: absolute; height: auto; bottom: auto; }
-.pma-fc-dialog::backdrop { background: hsl(var(--foreground) / 0.45); }
-.pma-fc-dialog-head {
-  position: sticky; top: 0; z-index: 1;
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 0.5rem; padding: 0.5rem 1rem; background: hsl(var(--card));
-  border-bottom: 1px solid hsl(var(--border));
-}
-.pma-fc-dialog-head h2 { margin: 0; font-size: 1rem; }
-.pma-fc-dialog-body { padding: 1rem; overflow-x: auto; }
-
-/* Panel contents. The badge is the same Q number www/flowchart.js draws
-   on the node. */
-.pma-qbadge {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 1.9rem; height: 1.5rem; padding: 0 0.35rem; flex: none;
-  border-radius: 9999px; font-size: 0.75rem; font-weight: 700;
-  background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
-}
-.pma-node-card { scroll-margin: 4rem 0; }
-.pma-node-status {
-  margin: 0 0 0.35rem; font-size: 0.8rem;
-  color: hsl(var(--muted-foreground));
-}
-.pma-node-status:empty { display: none; }
-.pma-node-card.is-on-route .pma-node-status {
-  color: hsl(var(--foreground)); font-weight: 600;
-}
-/* Not reached: muted, labelled, and still editable where it holds an
-   input - so the inputs stay at full strength and only the frame fades. */
-.pma-node-card.is-unreached { border-left-color: hsl(var(--border)); }
-.pma-node-card.is-unreached .pma-dp-qhead,
-.pma-node-card.is-unreached .pma-node-detail,
-.pma-node-card.is-unreached .pma-node-source,
-.pma-node-card.is-unreached .pma-node-answer { opacity: 0.65; }
-.pma-node-card.is-unreached .pma-qbadge {
-  background: hsl(var(--muted-foreground));
-}
-/* Off the route, a computed card says only that, and what it would answer
-   if reached: its "Answer", source and numbers would contradict the status. */
-.pma-node-card.pma-node-derived.is-unreached .pma-node-source,
-.pma-node-card.pma-node-derived.is-unreached .pma-node-answer,
-.pma-node-card.pma-node-derived.is-unreached .pma-node-detail { display: none; }
-.pma-node-ifreached {
-  margin: 0 0 0.3rem; font-size: 0.82rem; color: hsl(var(--muted-foreground));
-}
-/* The node a question is waiting on: on the route, and asking. */
-.pma-node-card.is-pending { border-left-color: var(--accent-warn); }
-.pma-node-card.is-pending .pma-node-status {
-  color: hsl(var(--foreground)); font-weight: 700;
-}
-.pma-node-card.is-pending .pma-node-status::before {
-  content: ""; display: inline-block; width: 0.55rem; height: 0.55rem;
-  margin-right: 0.35rem; border-radius: 9999px;
-  background: var(--accent-warn); vertical-align: 0.05rem;
-}
-.pma-node-source, .pma-node-answer, .pma-node-given {
-  margin: 0 0 0.3rem; font-size: 0.85rem;
-}
-.pma-node-source { color: hsl(var(--muted-foreground)); font-style: italic; }
-.pma-node-detail { font-size: 0.82rem; }
-.pma-node-detail .pma-facts { margin: 0.2rem 0 0.35rem; }
-.pma-setting-card { border-left-color: hsl(var(--muted-foreground)); }
-.pma-node-card .pma-wizard-question { margin: 0; border: 0; padding: 0;
-                                      background: none; box-shadow: none; }
-.pma-dp-qcard .shiny-input-container { margin-bottom: 0.4rem; width: 100%; }
-/* Disclosures inside a question card (examples, per-study editor) are a
-   quiet link-like row, not a boxed accordion: they are optional reading. */
-.pma-dp-qcard .pma-edit-details {
-  margin: 0.1rem 0 0.45rem; border: 0; background: none;
-}
-.pma-dp-qcard .pma-edit-details[open] {
-  border: 1px solid hsl(var(--border)); background: hsl(var(--card));
-}
-.pma-dp-qcard .pma-edit-summary { padding: 0.2rem 0.1rem; font-size: 0.85rem; }
-.pma-dp-qcard .pma-card-subtitle { margin-bottom: 0.35rem; }
 .pma-dp-intro { margin: 0 0 0.5rem; font-size: 0.9rem; }
 
 /* Collapsibles: plots, optional settings, the flowchart, technical notes. */

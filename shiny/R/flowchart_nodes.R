@@ -120,10 +120,14 @@ pma_flowchart_node_map <- function(figkey) {
   rows[vapply(rows, function(r) identical(r$fig, figkey), logical(1))]
 }
 
-# The `data-pma-nodes` payload. "" for a figure with no answerable node, so
-# the attribute can be written unconditionally and the JS can test for it.
+# The `data-pma-nodes` payload: each node's input and its Auto value, the
+# two fields www/flowchart.js reads (the rest of the row is for the tests
+# and the R side). "" for a figure with no answerable node, so the
+# attribute can be written unconditionally and the JS can test for it.
 pma_flowchart_nodes_json <- function(figkey) {
-  rows <- pma_flowchart_node_map(figkey)
+  rows <- lapply(pma_flowchart_node_map(figkey), function(r) {
+    Filter(Negate(is.null), list(input = r$input, auto = r$auto))
+  })
   if (!length(rows)) return("")
   as.character(jsonlite::toJSON(rows, auto_unbox = TRUE, null = "null"))
 }
@@ -163,20 +167,20 @@ pma_flowchart_a11y_svg <- function(svg) {
 }
 
 # The stylesheet for the numbered nodes and session controls, plus
-# optionally one script (www/flowchart-panels.js for the charts,
-# www/session.js for the session controls), as HTML dependencies so Shiny puts
-# each in <head> once however many charts a renderUI emits. The stylesheet is
-# a dependency of its own so two callers never link it twice. `href = "."`
-# keeps the URLs relative, which is what lets them resolve under
-# shinyapps.io's /pmatools/ prefix.
+# optionally its scripts (www/flowchart-panels.js and www/flowchart-dialog.js
+# for the charts, www/session.js for the session controls), as HTML
+# dependencies so Shiny puts each in <head> once however many charts a
+# renderUI emits. The stylesheet is a dependency of its own so two callers
+# never link it twice. `href = "."` keeps the URLs relative, which is what
+# lets them resolve under shinyapps.io's /pmatools/ prefix.
 pma_ux_dependency <- function(script = NULL) {
   css <- htmltools::htmlDependency(
     name = "pma-ux", version = "1.0.0", src = c(href = "."),
     stylesheet = "pma-ux.css")
   if (is.null(script)) return(htmltools::tagList(css))
   js <- htmltools::htmlDependency(
-    name = paste0("pma-ux-", sub("[.]js$", "", script)), version = "1.0.0",
-    src = c(href = "."), script = script)
+    name = paste0("pma-ux-", sub("[.]js$", "", script[[1L]])),
+    version = "1.0.0", src = c(href = "."), script = script)
   htmltools::tagList(css, js)
 }
 
@@ -185,7 +189,6 @@ pma_ux_dependency <- function(script = NULL) {
 pma_flowchart_edit_hint <- function(figkey) {
   if (!length(pma_flowchart_steps(figkey))) return(NULL)
   htmltools::p(class = "pma-sr-only",
-    paste("Each decision node is numbered Q1, Q2 and so on, matching a",
-          "question card beside the chart. Activate a node to move to its",
-          "card."))
+    paste("Each decision node is numbered Q1, Q2 and so on and shows its",
+          "answer. Activate a node to open its question in a panel."))
 }

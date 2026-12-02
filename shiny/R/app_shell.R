@@ -16,7 +16,7 @@
 # The behaviour is client-side and lives in www/: shell.js (light theme,
 # splash, busy indicator, Run analysis spinner, banner dismissal, tab strip),
 # tour.js (the tour) and the styles in theme.css (light-only colour scheme,
-# accessibility) and shell.css (the pieces built here, and the spinners).
+# accessibility), shell.css (the pieces built here) and busy.css (the spinners).
 # The ids and classes these helpers emit are the contract with those files;
 # tests/testthat/test-app-shell.R pins them.
 #
@@ -89,6 +89,7 @@ pma_shell_assets <- function() {
   htmltools::tagList(
     htmltools::tags$link(rel = "stylesheet", href = "theme.css"),
     htmltools::tags$link(rel = "stylesheet", href = "shell.css"),
+    htmltools::tags$link(rel = "stylesheet", href = "busy.css"),
     htmltools::tags$script(src = "shell.js"),
     htmltools::tags$script(src = "tour.js")
   )

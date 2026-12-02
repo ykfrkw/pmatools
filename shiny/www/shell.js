@@ -16,8 +16,8 @@
  *      frame scrolled out of view) the pill is placed instead just above the
  *      control the reviewer last clicked or focused, which is on screen;
  *   4. Run analysis: a click on #run_ma puts `pma-btn-busy` and
- *      aria-busy="true" on the button (shell.css draws an inline spinner)
- *      until Shiny next goes idle after being busy;
+ *      aria-busy="true" on the button (busy.css draws an inline spinner)
+ *      until Shiny next goes idle after being busy, or RUN_MAX_MS passes;
  *   5. banner: the "Before you start" dismiss button sets
  *      `pma-intro-dismissed` and localStorage 'pma-intro-dismissed';
  *   6. tab strip and header menus: keeps the active tab of a card's
@@ -38,6 +38,7 @@
   var INTRO_KEY = 'pma-intro-dismissed';
   var BUSY_DELAY_MS = 300;
   var RUN_BUTTON = '#run_ma';
+  var RUN_MAX_MS = 60000;
   // Written into the pill's live region only while busy, so a screen reader
   // hears it once per wait and never on page load.
   var BUSY_TEXT = 'Calculating\u2026';
@@ -80,7 +81,15 @@
     if (!t) return;
     lastTarget = t;
     var run = t.closest(RUN_BUTTON);
-    if (run) { runBusy = { btn: run, seenBusy: false }; markRun(true); }
+    if (run) {
+      markRun(false);
+      // A click that never makes Shiny busy (a validation stop before any
+      // work) must not leave the button spinning: clear it after a cap.
+      runBusy = { btn: run, seenBusy: false,
+                  timer: window.setTimeout(function () { markRun(false); },
+                                           RUN_MAX_MS) };
+      markRun(true);
+    }
     var dismiss = t.closest('[data-pma-intro-dismiss]');
     if (dismiss) { dismissIntro(dismiss); return; }
     if (t.closest('[data-pma-reload]')) { window.location.reload(); return; }
@@ -148,7 +157,7 @@
       if (on) btn.setAttribute('aria-busy', 'true');
       else btn.removeAttribute('aria-busy');
     }
-    if (!on) runBusy = null;
+    if (!on) { window.clearTimeout(runBusy.timer); runBusy = null; }
   }
 
   // Embedded: absolute, in document coordinates, just above the control

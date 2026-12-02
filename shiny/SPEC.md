@@ -91,8 +91,9 @@ shiny/
 │   ├── step3_evidence_ui.R        # stat tiles and compact SVG pictures for those models
 │   ├── step3_domain_page.R        # the five-section domain page template shells (§3.4.13b)
 │   ├── step3_domain_page_server.R # evidence_<key> and tech_notes_<key> outputs
-│   ├── step3_node_cards.R         # one numbered card per flowchart decision node (§3.4.13b)
+│   ├── step3_node_cards.R         # one numbered detail panel per flowchart decision node (§3.4.13b)
 │   ├── step3_node_answers.R       # each node's answer / pending state, worded on the server (§3.4.12)
+│   ├── step3_node_attribution.R   # who answered each node (the chip's "· you" / "· auto"), from the rating (§3.4.12)
 │   ├── step4_export.R             # export/download module
 │   ├── ui_helpers.R               # shadcn-style chrome only (card, banner, stepper)
 │   ├── app_shell.R                # page shell: splash, busy bar + pill, spinner, header, intro banner, tour stops (§3.1)
@@ -108,16 +109,19 @@ shiny/
 ├── www/
 │   ├── shadcn.css                 # design tokens (light) + component CSS
 │   ├── theme.css                  # color-scheme: light; focus, target size, reduced motion (§4.1a)
-│   ├── shell.css                  # splash, busy bar + pill, spinners, header, intro banner, tour, tab-strip fades (§3.1)
+│   ├── shell.css                  # splash, header, intro banner, tour, tab-strip fades (§3.1)
+│   ├── busy.css                   # busy bar + pill, spinners, recalculating overlay (§3.1)
 │   ├── shell.js                   # light only, splash hide, busy indicator, Run analysis spinner, banner, tab strip
 │   ├── tour.js                    # the guided tour (§3.1.2)
 │   ├── required-fields.js         # the two-tier required-field marking (§3.3.6)
 │   ├── flowchart.js               # lights up the branch each domain took; Q badges and rings
 │   ├── flowchart-panels.js        # node -> question detail panels, route state, pending prompt (§3.4.12)
+│   ├── flowchart-dialog.js        # "Open full size": the chart's copy in a <dialog> (§3.4.13b)
 │   ├── session.js                 # browser half of Load session (§3.5.7)
 │   ├── pma-ux.css                 # node rings and Q badges, session controls
 │   ├── step3-ui.js                # summary-panel rows, aria-current, phone toggle; open-state of Step 3 disclosures (§3.4.13a)
 │   ├── domain-page.css            # domain page template, evidence tiles/pictures, glossary (§3.4.13b)
+│   ├── node-panels.css            # section 3: chart column, node panels, question list, dialog (§3.4.13b)
 │   ├── glossary.js                # glossary popovers: toggle, Escape, focus return (§3.4.13b)
 │   └── embed-height.js            # posts document height to the WordPress embed
 ├── tests/
@@ -993,9 +997,10 @@ stratum where the app shows no warning.
 
 #### 3.4.3b Risk of bias — answering Fig 7-2's nodes, and what a refit presents [3.10.0]
 
-**The reviewer can answer both decision nodes.** In section 3 (Your answers)
-of the RoB page (§3.4.13b; before 3.13.0 a collapsed `.inputs_details`
-block under the evaluation), the nodes' detail panels hold two radios, `rob_dominated_answer` ("Is evidence dominated by
+**The reviewer can answer both decision nodes.** In section 3 (Your answers
+and the flowchart) of the RoB page (§3.4.13b; before 3.13.0 a collapsed
+`.inputs_details` block under the evaluation), the dominance and magnitude
+nodes' detail panels hold two radios, `rob_dominated_answer` ("Is evidence dominated by
 high risk of bias studies?") and `rob_substantial_answer` ("Are there
 substantial differences…?"), each with the choices `auto` / `yes` / `no`, and
 a `rob_flowchart_rationale` textarea shown once either leaves Auto. The
@@ -2022,15 +2027,17 @@ k <  10 : !answered(pubias_unpublished)      ? "q4" : "result"
 - **Advancing happens on answer.** One `observeEvent` per input clears
   `pubias_reopen`; the derivation moves on by itself. No `updateTabsetPanel`,
   no manual Next.
-- **A breadcrumb re-opens any answered node, and does nothing else (0.5.1).**
-  `pubias_reopen` is honoured ahead of the derivation, but only for a node the
-  current answers put on the path — so re-opening Q1 and answering "yes" cannot
-  strand the reviewer on a Q3 that no longer exists. Reset by
-  `state$step3_reset()`. `output$pubias_breadcrumb` is now **links only**: it
-  used to restate every answer in prose beside its `PUBIAS_NODE_TITLES` heading,
-  which the lit chart above says better and in the algorithm's own shape. The
-  titles survive as the link text, because two undifferentiated "change" links
-  would be a trap of their own.
+- **A Change link re-opens any answered node, and does nothing else (0.5.1;
+  in the node's panel since 3.14.0).** `pubias_reopen` is honoured ahead of
+  the derivation, but only for a node the current answers put on the path —
+  so re-opening Q1 and answering "yes" cannot strand the reviewer on a Q3
+  that no longer exists. Reset by `state$step3_reset()`. The links
+  (`pubias_open_<node>`) used to sit in a breadcrumb under the chart
+  (`output$pubias_breadcrumb`, removed in 3.14.0); each now sits in its
+  answered node's detail panel, next to the answer (§3.4.13b), and only on
+  a node that is answered and on the current path. `PUBIAS_NODE_TITLES`
+  still names them, because two undifferentiated "change" links would be a
+  trap of their own.
 - **The chart is a progress indicator, drawn before the first answer (0.5.1).**
   `output$pubias_flowchart` renders Figure 9-1 **above** the wizard, from the
   first node onwards, and lights up node by node as answers arrive. The
@@ -2464,7 +2471,7 @@ test loses validity on sparse binary data, and Core GRADE 4 Fig 5 already has a
 branch for "Egger is not available to you" — the one k < 10 takes, which asks
 about registries and unpublished studies instead. `step3_pubias_statistical(k,
 rare_flow)` returns `FALSE` under `rare_flow` at any k, which routes the wizard,
-the breadcrumb, the lit chart and `step3_pubias_k_line()` together;
+the Change links, the lit chart and `step3_pubias_k_line()` together;
 `assess_pubias(rare_flow =)` gates its own Q2 the same way, so the answer the
 reviewer gives at Q4 is the answer that rates the domain. The funnel status dot
 is ⚪ (§3.4.12), unchanged. This adds no node to Fig 5; it routes to one the
@@ -2973,7 +2980,8 @@ current answer), the output carrying the computed answer where there is one, and
 the rationale box a non-Auto answer needs. Nodes the package computes with no
 reviewer input (publication bias Q0, Inconsistency steps 1–2) and the Indirectness
 branches (four-way answers) are not in the table and stay plain.
-`pma_flowchart()` writes the rows of its figure as `data-pma-nodes`, and
+`pma_flowchart()` writes the rows of its figure as `data-pma-nodes` (only
+`input` and `auto`, the two fields the browser reads), and
 the figure's numbered steps (`pma_flowchart_steps_json()`,
 `R/step3_node_cards.R`) as `data-pma-steps`. The table stays the map from a
 node to its input; `test-flowchart-nodes-map.R` pins every node, edge,
@@ -2987,16 +2995,40 @@ panel in section 3 (§3.4.13b). `www/flowchart.js` gives each node a `Q`
 badge, a hidden dashed ring, `role="button"`, `tabindex="0"` and an
 `aria-label` ("Q2: <question>, <state>. Show details"), and a **state
 chip** on the box's bottom-right edge: the answer and who gave it ("No ·
-auto", "Yes · you", "Yes · data"), or "Your answer needed" (accent fill, a
-gentle stroke pulse, still under `prefers-reduced-motion`). An off-route
-node has no chip and is muted (`.pma-fc-off`). Chip width is estimated
-from the text length (no text measuring), capped at 30 characters.
+auto", "Yes · you", "Yes · data", "No · from your PICO answers", "No ·
+default"), or "Your answer needed" (accent fill, a gentle stroke pulse,
+still under `prefers-reduced-motion`). An off-route node has no chip and
+is muted (`.pma-fc-off`). Chip width is estimated from the text length (no
+text measuring), capped at 44 characters with an ellipsis; the full text
+is in the label and the panel.
+
+**Who answered** is decided on the server from the rating, not from the
+input alone (`step3_node_attribution()`, `R/step3_node_attribution.R`),
+and sent as `by` / `by_note` in `data-pma-answers`. A manual RoB node
+answer or `large_effect` is "you" only when the domain's facts record it
+as applied (`manual_dominance`, `manual_substantial_difference`,
+`large_effect`); otherwise "auto (your answer needs a rationale)", "auto
+(your answer is set aside by the override)" or "auto (your answer was not
+applied)". A publication-bias answer of "Accept the automated Egger test"
+is "auto"; the other wizard answers and Inconsistency's subgroup answer
+are "you"; computed nodes "data"; the derived Indirectness nodes "from
+your PICO answers". The four PICO radios start on preset answers, so
+while one still holds its preset and the domain is unconfirmed it reads
+"default", and the line above the chart (`data-pma-prompt`,
+`step3_indir_check_prompt()`) says "Check Q2 Population, Q3 Intervention,
+Q4 Comparator, Q6 Outcome: click each box to confirm or change." Opening
+a panel does not count as confirming; changing the answer or ticking the
+domain's review box does. Inconsistency's step 3, reached with no
+subgroup answer, is pending (`step3_incon_pending_node()`): "Your answer
+needed" and "Click Q3 on the chart to answer it.", where the package's
+route alone would read "No".
+
 `www/flowchart-panels.js` (loaded once in `<head>` through
-`pma_ux_dependency("flowchart-panels.js")`, reading `window.pmaFlowchart`)
-opens the node's panel on click, Enter or Space and rings the node
-(`.pma-fc-selected`, solid) while it is open; the panel behaviour is
-§3.4.13b section 3. The same chips and labels are painted on the
-full-size dialog's copy.
+`pma_ux_dependency()`, reading `window.pmaFlowchart`) opens the node's
+panel on click, Enter or Space and rings the node (`.pma-fc-selected`,
+solid) while it is open; the panel behaviour is §3.4.13b section 3.
+`www/flowchart-dialog.js` shows the full-size copy, chips and labels
+included, with every `id` stripped.
 
 **Route state.** After each repaint every node, panel and list row gets
 its state. A node is
@@ -3011,18 +3043,21 @@ The answers are worded **on the server**
 (`pma_flowchart_node_answers()`, `R/step3_node_answers.R`) and carried on
 the chart as `data-pma-answers`: the label of the lit out-edge read from
 the figure in R, reworded where it is not an answer (the OIS edges:
-"Yes, the OIS is met" …), or, for a node whose edge has no label, a rule
-on the recorded facts (RoB's "appreciable evidence": Yes when any study
-outside the high risk of bias set carries weight, from
-`high_rob_studies`). No card prints "reached" as an answer. Off the route a
-computed card shows only its status and, muted, "If reached: Yes (k = 17
-≥ 10)" when a rule or the caller (the wizard's k check,
+"Yes, the OIS is met" …); the lit edge always wins over anything the
+caller knows. RoB's "appreciable evidence from low risk of bias studies"
+is a statement in Fig 7-2, not a question (the package never decides it,
+`R/domain_rob.R`), so it has no Yes / No and no "If reached": on the
+route its chip reads the low risk of bias share ("62% low-RoB weight")
+and its panel the same share judged against the dominance gate, from
+`high_rob_weight_share`. No card prints "reached" as an answer. Off the
+route a computed card shows only its status and, muted, "If reached: Yes
+(k = 17 ≥ 10)" when the caller (the wizard's k check,
 `step3_pubias_q2_known()`) can say; its source, "Answer" line and numbers
 are hidden, since they would contradict the status. The route updates in
 place: no scroll jump, and a focused node is refocused on its replacement
 after a re-render. Choices are made on the card's own input, so every input
 id and session save / restore is unchanged. Styling is `www/pma-ux.css`
-(rings, badges, chips) and `www/domain-page.css` (panels), tokens only.
+(rings, badges, chips) and `www/node-panels.css` (panels), tokens only.
 Tests: `test-node-cards.R`, `test-node-answers.R`.
 
 **The `<title>` tooltip is removed in the app.** Browsers show an SVG's `<title>`
@@ -3120,9 +3155,11 @@ Guide's Fig 8-2 asks them (package `SPEC.md` §4.5.3), and draws the figure.
   level-preserving). The Outcome route is a best guess (the legacy scale never said whether the outcome was a
   surrogate); the level is what is guaranteed, and the reviewer sees the
   choice it landed on.
-- **The figure** is `output$indir_flowchart`, rendered in Decision's
-  `flow_indirectness` disclosure after the four questions (§3.4.13b) by the
-  same `.domain_flowchart()` the other domains use, with the `flow_path` fact of `domain_facts(g, "Indirectness")` — the
+- **The figure** is `output$indir_flowchart`, drawn open in section 3
+  (§3.4.13b, since 3.14.0; before, in Decision's closed
+  `flow_indirectness` disclosure), where its P, I, C and Outcome nodes open
+  the four questions' panels. It is rendered by the same
+  `.domain_flowchart()` the other domains use, with the `flow_path` fact of `domain_facts(g, "Indirectness")` — the
   union of every row's route, so up to four routes are lit at once. Unrated, it is the plain
   figure. `PMA_FLOWCHART_FIGS[["Indirectness"]]` names `assess_indirectness()`
   and carries a `departure` sentence: the worst-case combination of the four
@@ -3561,7 +3598,13 @@ with the same numbered headings (`EDU_COPY$domain_page$sections`):
    The panels sit in `.pma-node-panels` and are **only hidden** while
    closed (`display: none`), never removed or copied, so every input id
    exists once and stays bound: session save / restore, the node → input
-   map, Manual flags and the pubias **Change** links work unchanged.
+   map, Manual flags and the pubias **Change** links work unchanged. Shiny
+   suspends an output inside a hidden element, so the outputs that live
+   in panels (`STEP3_PANEL_OUTPUT_IDS`: the two RoB computed answers,
+   `incon_answers_intro`, `large_effect_rationale_msg`,
+   `indir_outcome_fallback_note`) run with `suspendWhenHidden = FALSE`,
+   and opening or restoring a panel sends jQuery `shown` (closing,
+   `hidden`) so anything else inside is re-checked.
    `www/flowchart-panels.js` opens one panel at a time: on a section of
    900px or more (`.pma-dp-pair.is-popover`) as a popover beside the
    node, flipped left or below and clamped inside the section so it never

@@ -32,6 +32,14 @@
 
 STEP3_PAGE_SECTION_KEYS <- c("question", "evidence", "answers", "decision")
 
+# Outputs that sit inside a node's detail panel, which is display:none while
+# closed. Shiny suspends a hidden output and only re-checks on a `shown`
+# event, so these are kept running: a panel must open on its current answer,
+# never on an empty or stale one. step3_domain_page_server() applies it.
+STEP3_PANEL_OUTPUT_IDS <- c("rob_dominated_computed", "rob_substantial_computed",
+                            "incon_answers_intro", "large_effect_rationale_msg",
+                            "indir_outcome_fallback_note")
+
 step3_section_id <- function(key, section) paste0("dp_", key, "_", section)
 
 # The stylesheet and the glossary / disclosure script, linked once in <head>.
@@ -39,7 +47,8 @@ step3_section_id <- function(key, section) paste0("dp_", key, "_", section)
 pma_domain_page_dependency <- function() {
   htmltools::htmlDependency(
     name = "pma-domain-page", version = "1.0.0", src = c(href = "."),
-    stylesheet = "domain-page.css", script = "glossary.js")
+    stylesheet = c("domain-page.css", "node-panels.css"),
+    script = "glossary.js")
 }
 
 # "1 Question - 2 Evidence - 3 Your answers - 4 Decision", as in-page links.

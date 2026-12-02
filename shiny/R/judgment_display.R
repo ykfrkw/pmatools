@@ -411,10 +411,13 @@ pma_flowchart_path <- function(figkey, dir = NULL) {
 # pma_flowchart_node_answers() (R/step3_node_answers.R) word each node's
 # answer on the server. `pending` names the node a question is waiting on
 # (the publication-bias wizard's current, unanswered node): it is on the
-# route though nothing of it is lit yet, and its card says so.
+# route though nothing of it is lit yet, and its card says so. `by`
+# (step3_node_attribution()) says who gave each answer, for the chips;
+# `prompt` is a line the chart's column shows above it while no question is
+# pending (Indirectness's "Check Q2 Population, ...").
 pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
                           dir = NULL, facts = NULL, extra = NULL,
-                          pending = NULL) {
+                          pending = NULL, by = NULL, prompt = NULL) {
   path <- pma_flowchart_path(figkey, dir = dir)
   if (is.na(path)) {
     return(htmltools::p(
@@ -433,10 +436,10 @@ pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
   ids <- on_ids
   ids <- ids[!is.na(ids) & nzchar(ids)]
   htmltools::tagList(
-    # Styles for the numbered nodes, and the script that links each node to
-    # its question card, linked once in <head> however many charts render
-    # (R/flowchart_nodes.R).
-    pma_ux_dependency("flowchart-panels.js"),
+    # Styles for the numbered nodes, and the scripts that open each node's
+    # detail panel and the full-size dialog, linked once in <head> however
+    # many charts render (R/flowchart_nodes.R).
+    pma_ux_dependency(c("flowchart-panels.js", "flowchart-dialog.js")),
     htmltools::div(
       class = "pma-flowchart",
       `data-pma-fig` = figkey,
@@ -452,9 +455,12 @@ pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
       # Each node's answer on this route, or what it would answer off it.
       `data-pma-answers` = pma_flowchart_answers_json(
         pma_flowchart_node_answers(figkey, ids, facts = facts,
-                                   extra = extra, dir = dir)),
+                                   extra = extra, dir = dir, by = by)),
       `data-pma-pending` = if (length(pending) == 1L && !is.na(pending)) {
         pending
+      },
+      `data-pma-prompt` = if (length(prompt) == 1L && !is.na(prompt)) {
+        prompt
       },
       # The <title> tooltip is removed here, not in the package figure:
       # see pma_flowchart_a11y_svg().

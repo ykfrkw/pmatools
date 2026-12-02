@@ -426,22 +426,6 @@ a.pma-domain-jump { font-weight: 600; text-decoration: underline; }
   color: hsl(var(--muted-foreground));
 }
 
-/* Publication-bias wizard breadcrumb: the answered nodes, each re-openable,
-   plus the computed Q2 step. Without it a one-question-at-a-time wizard is a
-   trap. */
-.pma-crumbs {
-  margin: 0.25rem 0 0.75rem;
-  padding-left: 0.6rem;
-  border-left: 3px solid hsl(var(--border));
-}
-.pma-crumb {
-  font-size: 0.85rem;
-  color: hsl(var(--muted-foreground));
-  line-height: 1.6;
-}
-.pma-crumb strong { color: hsl(var(--foreground)); }
-.pma-crumb-auto { font-style: italic; }
-
 /* The one live wizard question. Every node's body is wrapped in this, because
    a bare heading and a radio group read exactly like the reference plots and
    the override <details> further down the tab -- and only this block can be

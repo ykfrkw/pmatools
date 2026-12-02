@@ -126,5 +126,10 @@ step3_domain_page_server <- function(input, output, grade_obj,
       shiny::outputOptions(output, out_id, suspendWhenHidden = FALSE)
     })
   }
+  # Outputs inside closed detail panels (R/step3_domain_page.R says why).
+  # All are defined in step3_server() before this function is called.
+  for (out_id in STEP3_PANEL_OUTPUT_IDS) {
+    shiny::outputOptions(output, out_id, suspendWhenHidden = FALSE)
+  }
   invisible(NULL)
 }

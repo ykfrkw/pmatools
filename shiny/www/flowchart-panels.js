@@ -11,15 +11,17 @@
  * clamped inside the section (so inside the WordPress iframe), else under
  * the chart. Esc, the close button or a click outside closes it. It NEVER
  * copies or re-creates an input: a closed panel is only hidden, and the one
- * shared input (RoB's rationale, step3_movable()) is MOVED. sync(wrap),
- * called by flowchart.js after every repaint, writes route state, the
- * list's answers and the "Click Q2 on the chart to answer it." prompt, and
- * re-opens a panel the wizard re-rendered. "Open full size" shows a copy
- * of the chart in a native <dialog>. Loaded once, in <head>, through
- * pma_ux_dependency("flowchart-panels.js") (R/flowchart_nodes.R).
+ * shared input (RoB's rationale, step3_movable()) is MOVED. Opening and
+ * closing send jQuery `shown` / `hidden`, so Shiny re-checks the outputs
+ * inside. sync(wrap), called by flowchart.js after every repaint, writes
+ * route state, the list's answers and the line above the chart, and
+ * re-opens a panel the wizard re-rendered. Loaded once, in <head>, through
+ * pma_ux_dependency() (R/flowchart_nodes.R), next to www/flowchart-dialog.js
+ * (the full-size dialog).
  *
- * THE ADMISSION RULE: painting the chart belongs in www/flowchart.js; what
- * opens, places or fills a node's panel belongs here.
+ * THE ADMISSION RULE: painting the chart belongs in www/flowchart.js, the
+ * full-size copy in www/flowchart-dialog.js; what opens, places or fills a
+ * node's panel belongs here.
  */
 (function () {
   'use strict';
@@ -32,7 +34,6 @@
   var POPOVER_MAX_PX = 420;
   var GAP_PX = 12;
   var CHART = '.pma-flowchart:not(.pma-fc-copy)';
-  var embedded = window.parent !== window;
   var openId = null;
   var opener = null;
 
@@ -50,8 +51,21 @@
   function setText(el, text) {
     if (el && el.textContent !== text) el.textContent = text;
   }
+  // Shiny suspends an output while it is hidden and re-checks only on these
+  // events (as www/step3-ui.js does for <details>).
+  function tellShiny(card, event) {
+    if (window.jQuery) window.jQuery(card).trigger(event);
+  }
 
   /* ---- Route state, list and prompt (after every repaint) -------------- */
+  function statusText(routed, s, r) {
+    if (!routed) return 'No route yet: the flowchart lights up once the domain is rated.';
+    if (s.kind === 'pending') return 'Your answer needed';
+    if (s.kind === 'off') return 'Not reached on this route';
+    if (r.statement) return 'On the route: ' + (r.detail || r.statement);
+    return s.text ? 'On the route: ' + s.text : 'On the route';
+  }
+
   function sync(wrap) {
     var fc = F();
     if (!fc || wrap.classList.contains('pma-fc-copy')) return;
@@ -74,13 +88,9 @@
       card.classList.toggle('is-unreached', off);
       card.classList.toggle('is-pending', s.kind === 'pending');
       card.classList.toggle('is-on-route', s.kind === 'on');
-      setText(card.querySelector('.pma-node-status'),
-        !routed ? 'No route yet: the flowchart lights up once the domain is rated.'
-          : s.kind === 'pending' ? 'Your answer needed'
-          : off ? 'Not reached on this route'
-          : (r.answer ? 'On the route: ' + r.answer : 'On the route'));
+      setText(card.querySelector('.pma-node-status'), statusText(routed, s, r));
       setText(card.querySelector('.pma-node-answer-value'),
-        !routed ? 'not rated yet' : (r.answer || 'not recorded'));
+        !routed ? 'not rated yet' : (r.answer || r.statement || 'not recorded'));
       var ifr = card.querySelector('.pma-node-ifreached');
       if (ifr) {
         // The server writes ">=" in ASCII (R locales); print the symbol.
@@ -90,12 +100,15 @@
         ifr.hidden = !text;
       }
     }
+    // A waiting question first; otherwise the server's own line (the
+    // Indirectness "Check Q2 Population, ..." while answers are defaults).
+    prompt = prompt || wrap.getAttribute('data-pma-prompt') || '';
     var col = wrap.closest('.pma-dp-col-chart');
     setText(col && col.querySelector('.pma-fc-prompt'), prompt);
     restore();
   }
-  window.pmaFlowchartPanels = { sync: sync, open: openPanel, close: closePanel };
 
+  /* ---- Placing the open panel ------------------------------------------ */
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(v, hi)); }
   function unplace(card) { card.style.left = card.style.top = card.style.width = ''; }
   function place() {
@@ -122,11 +135,14 @@
     } else {                                 // under the node
       left = clamp(nl, GAP_PX, pw - cw - GAP_PX); top = nb + GAP_PX;
     }
-    top = clamp(top, 0, Math.max(0, pair.scrollHeight - ch));
+    // Inside the section's own box: clientHeight, not scrollHeight, which
+    // grows with the absolutely placed panel itself.
+    top = clamp(top, 0, Math.max(0, pair.clientHeight - ch));
     card.style.left = Math.round(left) + 'px';
     card.style.top = Math.round(top) + 'px';
   }
 
+  /* ---- Moving the shared input ------------------------------------------ */
   function moveInto(card) {
     var slots = card.querySelectorAll('[data-pma-slot]');
     for (var i = 0; i < slots.length; i++) {
@@ -160,6 +176,7 @@
     opener = from || nodeOf(id);
     card.classList.add(OPEN);
     moveInto(card);
+    tellShiny(card, 'shown');
     markSelected();
     place();
     var behavior = window.matchMedia &&
@@ -175,6 +192,7 @@
     openId = opener = null;
     moveHome();
     markSelected();
+    if (card) tellShiny(card, 'hidden');
     if (returnFocus && back && document.contains(back)) focusQuietly(back);
   }
 
@@ -185,54 +203,21 @@
     var card = cardOf(openId);
     if (!card) { closePanel(false); return; }
     var lost = !document.activeElement || document.activeElement === document.body;
-    if (!card.classList.contains(OPEN)) { card.classList.add(OPEN); moveInto(card); }
+    if (!card.classList.contains(OPEN)) {
+      card.classList.add(OPEN);
+      moveInto(card);
+      tellShiny(card, 'shown');
+    }
     if (opener && !document.contains(opener)) opener = nodeOf(openId);
     markSelected();
     place();
     if (lost) focusQuietly(card);
   }
 
-  /* ---- Open full size ---------------------------------------------------- */
-  var dialog = null;
-  var dialogOpener = null;
-  function ensureDialog() {
-    if (dialog) return dialog;
-    dialog = document.createElement('dialog');
-    dialog.className = 'pma-fc-dialog';
-    dialog.setAttribute('aria-labelledby', 'pma-fc-dialog-title');
-    dialog.innerHTML =
-      '<div class="pma-fc-dialog-head"><h2 id="pma-fc-dialog-title">' +
-      'Decision flowchart</h2><button type="button" ' +
-      'class="btn btn-sm btn-secondary" data-pma-fc-close="true">Close</button>' +
-      '</div><div class="pma-fc-dialog-body"></div>';
-    dialog.addEventListener('close', function () {
-      dialog.querySelector('.pma-fc-dialog-body').innerHTML = '';
-      if (dialogOpener && document.contains(dialogOpener)) focusQuietly(dialogOpener);
-      dialogOpener = null;
-    });
-    document.body.appendChild(dialog);
-    return dialog;
-  }
-
-  function openFull(btn) {
-    var col = btn.closest('.pma-dp-col-chart');
-    var chart = col && col.querySelector(CHART);
-    if (!chart || typeof HTMLDialogElement === 'undefined') return;
-    closePanel(false);
-    var d = ensureDialog();
-    // A copy, chips and route included: no data-pma-path, so flowchart.js
-    // never repaints it, and the class keeps every lookup on the page chart.
-    var copy = chart.cloneNode(true);
-    copy.classList.add('pma-fc-copy');
-    copy.removeAttribute('data-pma-path');
-    d.querySelector('.pma-fc-dialog-body').replaceChildren(copy);
-    dialogOpener = btn;
-    d.classList.toggle('is-embedded', embedded);
-    var colTop = col.getBoundingClientRect().top + window.pageYOffset;
-    d.style.top = embedded ? Math.max(0, colTop) + 'px' : '';
-    d.showModal();
-    focusQuietly(d.querySelector('[data-pma-fc-close]'));
-  }
+  window.pmaFlowchartPanels = {
+    sync: sync, open: openPanel, close: closePanel,
+    isOpen: function () { return openId; }
+  };
 
   /* ---- Listeners ---------------------------------------------------------- */
   function nodeTarget(t) {
@@ -240,11 +225,11 @@
   }
   function activateNode(g) {
     var id = g.getAttribute('data-pma-node');
-    if (dialog && dialog.open && dialog.contains(g)) {
-      // Closing hands focus back to the dialog's opener; open after that.
-      dialogOpener = null;
-      dialog.close();
-      window.setTimeout(function () { openPanel(id, nodeOf(id)); }, 0);
+    var full = window.pmaFlowchartDialog;
+    if (full && full.contains(g)) {
+      // A node in the full-size copy: close the dialog, then open the
+      // panel on the page, beside the real node.
+      full.close(function () { openPanel(id, nodeOf(id)); });
       return;
     }
     if (openId === id) { closePanel(true); return; }
@@ -254,8 +239,6 @@
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     if (!t || !t.closest) return;
-    if (t.closest('[data-pma-fc-open]')) { openFull(t.closest('[data-pma-fc-open]')); return; }
-    if (t.closest('[data-pma-fc-close]')) { if (dialog) dialog.close(); return; }
     if (t.closest('[data-pma-panel-close]')) { closePanel(true); return; }
     var listBtn = t.closest('[data-pma-open-node]');
     if (listBtn) {
@@ -275,7 +258,8 @@
     }
   });
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && openId && !(dialog && dialog.open)) {
+    var full = window.pmaFlowchartDialog;
+    if (ev.key === 'Escape' && openId && !(full && full.isOpen())) {
       closePanel(true);
       return;
     }

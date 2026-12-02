@@ -242,13 +242,13 @@ test_that("the flowchart is open beside the answers, in no <details>", {
                      as.character(ui), fixed = TRUE))
   expect_null(EDU_COPY$domain_page$decision_summary)
   # The chart is drawn above the answers, not hidden.
-  css <- paste(readLines(file.path(PMA_APP_ROOT, "www", "domain-page.css")),
+  css <- paste(readLines(file.path(PMA_APP_ROOT, "www", "node-panels.css")),
                collapse = "\n")
   expect_match(css, ".pma-dp-col-chart { order: -1; }", fixed = TRUE)
 })
 
 test_that("the chart never renders below a readable width", {
-  css <- paste(readLines(file.path(PMA_APP_ROOT, "www", "domain-page.css")),
+  css <- paste(readLines(file.path(PMA_APP_ROOT, "www", "node-panels.css")),
                collapse = "\n")
   # The rule: chart text at 11px or more. Every figure is drawn 960 units
   # wide; its smallest text size sets the minimum svg width.

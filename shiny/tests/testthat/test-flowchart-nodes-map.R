@@ -93,8 +93,13 @@ test_that("nodes with no reviewer input stay out of the table", {
                                simplifyVector = FALSE)
   expect_setequal(names(parsed),
                   c("pma-rob-node-dominance", "pma-rob-node-magnitude"))
-  expect_identical(parsed[["pma-rob-node-dominance"]]$input,
-                   "rob_dominated_answer")
+  # The browser gets only what www/flowchart.js reads: input and Auto value.
+  expect_identical(parsed[["pma-rob-node-dominance"]],
+                   list(input = "rob_dominated_answer", auto = "auto"))
+  incon <- jsonlite::fromJSON(pma_flowchart_nodes_json("incon"),
+                              simplifyVector = FALSE)
+  expect_identical(incon[["pma-incon-node-step3"]],
+                   list(input = "subgroup_explained"))
 })
 
 test_that("the served chart has no <title> tooltip but keeps its name", {
