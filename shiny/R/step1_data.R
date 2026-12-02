@@ -3,6 +3,11 @@
 # Returns the canonical long tibble (via ingest_data) in
 # `state$data`. RoB and Indirectness can be added/edited per study even
 # when the source dataset lacks those columns.
+#
+# The aids shown before Load data - the drop zone, the column mapping table
+# and the live cell-by-cell check - live in R/step1_input_ui.R (with their
+# pure rules in R/step1_input.R and R/step1_table_check.R). This file owns
+# reading the source (raw()), applying the mapping and the load itself.
 
 # Minimal downloadable templates for the Upload / Paste branches. Written
 # from literals on purpose: they document the data contract, so they must
@@ -36,6 +41,7 @@ step1_ui <- function() {
   s <- EDU_COPY$steps$step1
 
   htmltools::tagList(
+    pma_data_input_dependency(),
     pma_step_header(s$title),
 
     pma_card(
@@ -64,24 +70,30 @@ step1_ui <- function() {
         ),
         shiny::uiOutput("sample_dataset_copy")
       ),
+      # Drop zone, mapping table and live check: R/step1_input_ui.R.
       shiny::conditionalPanel(
         "input.input_method == 'file'",
-        shiny::fileInput("data_file", "Choose a .csv, .tsv, or .xlsx (max 10 MB)",
-                         accept = c(".csv", ".tsv", ".xlsx")),
-        htmltools::p(class = "pma-card-subtitle",
-                     "Files larger than 10 MB are rejected by the server.")
+        pma_file_dropzone()
       ),
       shiny::conditionalPanel(
         "input.input_method == 'paste'",
-        shiny::textAreaInput(
+        # The live check's summary describes the textarea, so a screen reader
+        # hears "3 problems to fix" when focus returns to the data.
+        htmltools::tagQuery(shiny::textAreaInput(
           "data_paste", "Paste tab- or comma-separated data",
-          rows = 8,
+          rows = 8, width = "100%",
           placeholder = paste0(
             "studlab\ttreat\tn\tevent\trob\tindirectness\n",
             "Example A 2021\tintervention\t60\t18\tlow\tlow\n",
             "Example A 2021\tcontrol\t58\t9\tlow\tlow\n..."
           )
-        )
+        ))$find("textarea")$addAttrs(
+          `aria-describedby` = "data_paste_hint data_check_summary",
+          spellcheck = "false"
+        )$allTags(),
+        htmltools::p(class = "pma-card-subtitle", id = "data_paste_hint",
+                     "Copy the cells from Excel, header row included. ",
+                     "The table is checked as you paste.")
       ),
       # Shown for both Upload and Paste: neither branch has anything on
       # screen to copy the required shape from.
@@ -127,6 +139,12 @@ step1_ui <- function() {
         "subgroup in Step 3 (Publication bias) and feed the RoB-ME forest ",
         "plot (",
         "Page MJ, et al. BMJ. 2023)."
+      ),
+      # Next to Load data on purpose: these say whether pressing it will work.
+      shiny::conditionalPanel(
+        "input.input_method != 'sample'",
+        shiny::uiOutput("column_mapping_ui"),
+        shiny::uiOutput("data_check_ui")
       ),
       shiny::actionButton("load_data", "Load data",
                           class = "btn btn-primary",
@@ -205,7 +223,15 @@ step1_server <- function(input, output, session, state) {
     } else {
       ""
     }
-    paste(method, sample_sig, file_sig, input$data_paste %||% "", sep = "\r")
+    # A changed column mapping is a changed dataset: the loaded frame was
+    # renamed by the old one.
+    mapping_sig <- if (!identical(method, "sample")) {
+      paste(input_aids$mapping() %||% "", collapse = "|")
+    } else {
+      ""
+    }
+    paste(method, sample_sig, file_sig, input$data_paste %||% "", mapping_sig,
+          sep = "\r")
   })
 
   output$sample_dataset_copy <- shiny::renderUI({
@@ -258,12 +284,6 @@ step1_server <- function(input, output, session, state) {
     )
   }
 
-  # Count occurrences of a single character in a string (0 when absent).
-  .count_char <- function(x, ch) {
-    m <- gregexpr(ch, x, fixed = TRUE)[[1]]
-    if (m[1] == -1L) 0L else length(m)
-  }
-
   # Load raw data based on input_method. Returns a data.frame, NULL (no
   # source selected yet), or list(error = <message>) on a read failure.
   raw <- shiny::reactive({
@@ -314,18 +334,17 @@ step1_server <- function(input, output, session, state) {
     } else if (method == "paste") {
       txt <- input$data_paste
       if (is.null(txt) || !nzchar(trimws(txt))) return(NULL)
-      # Sniff the delimiter over the WHOLE pasted block (the first line
-      # alone is fragile, e.g. a stray comma in the header of otherwise
-      # tab-separated data). Tabs win ties because Excel pastes tabs.
-      n_tab   <- .count_char(txt, "\t")
-      n_comma <- .count_char(txt, ",")
-      sep <- if (n_tab >= n_comma && n_tab > 0L) "\t" else ","
-      .read_or_error("pasted text",
-                     utils::read.table(text = txt, sep = sep, header = TRUE,
-                                       stringsAsFactors = FALSE,
-                                       na.strings = c("", "NA", ".")))
+      # Delimiter sniffing lives in pma_parse_pasted_table() (step1_input.R).
+      .read_or_error("pasted text", pma_parse_pasted_table(txt))
     } else NULL
   })
+
+  # Drop zone metadata, the column mapping table and the live check
+  # (R/step1_input_ui.R). The mapping is applied in ingested() below.
+  input_aids <- step1_input_server(
+    input, output, session, raw,
+    is_table_input = shiny::reactive(
+      isTRUE(input$input_method %in% c("file", "paste"))))
 
   # ----- What each bundled sample is an analysis OF -----------------------
   # The sample datasets ship with a known outcome, direction and follow-up.
@@ -383,6 +402,12 @@ step1_server <- function(input, output, session, state) {
     # Read-stage failure from raw(): forward the friendly error as is.
     if (!is.data.frame(df) && pma_is_error_result(df)) {
       return(df)
+    }
+    if (!identical(input$input_method, "sample")) {
+      mapping <- input_aids$mapping()
+      clash <- pma_mapping_problems(mapping)
+      if (length(clash)) return(list(error = unname(clash[1])))
+      df <- pma_apply_column_mapping(df, mapping)
     }
     tryCatch(
       withCallingHandlers(

@@ -55,6 +55,7 @@ local_files <- c(
   "R/plot_panels.R",
   "R/column_roles.R",
   "R/sof_display.R",
+  "R/step1_input.R", "R/step1_table_check.R", "R/step1_input_ui.R", "R/step2_layout.R",
   "R/step1_data.R",
   "R/step2_ma.R",
   "R/step3_threshold.R",

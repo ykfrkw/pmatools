@@ -1,0 +1,223 @@
+/* data-input.css - Step 1 input aids and the Step 2 configuration layout.
+
+   Loaded once as the "pma-data-input" htmltools dependency
+   (pma_data_input_dependency() in R/step1_input_ui.R), by both step bodies.
+
+   Colour rule: every piece of TEXT here is drawn in --foreground or
+   --muted-foreground, the two tokens shadcn.css already holds to WCAG AA in
+   whichever theme is active. Error and success are carried by borders, tints
+   and the words "Fix" / "Note" - never by red text, because --destructive is
+   3.8:1 on white and would fail AA at these sizes. */
+
+/* ----- Step 1: drop zone -------------------------------------------------- */
+.pma-dropzone {
+  border: 2px dashed hsl(var(--border));
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem 0.5rem;
+  background: hsl(var(--muted) / 0.5);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.pma-dropzone:hover,
+.pma-dropzone.is-dragover {
+  border-color: hsl(var(--ring));
+  background: hsl(var(--accent));
+}
+/* Shiny keeps the real <input type=file> off-screen and the Browse button is
+   a <label>, so the focus ring has to be drawn on the button by proxy. */
+.pma-dropzone .input-group:focus-within .btn-file,
+.pma-dropzone .input-group:focus-within .btn {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.pma-dropzone-title { font-weight: 600; margin: 0 0 0.5rem; color: hsl(var(--foreground)); }
+.pma-dropzone-hint,
+.pma-dropzone-meta { font-size: 0.875rem; color: hsl(var(--muted-foreground)); margin: 0 0 0.5rem; }
+.pma-dropzone-meta strong { color: hsl(var(--foreground)); word-break: break-all; }
+.pma-dropzone .shiny-input-container { margin-bottom: 0.5rem; }
+.pma-dropzone .form-label,
+.pma-dropzone .control-label { font-size: 0.875rem; }
+
+/* ----- Step 1: column mapping -------------------------------------------- */
+.pma-mapping {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+.pma-mapping > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.25rem 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.pma-mapping > summary:focus-visible,
+.pma-check-preview:focus-visible,
+.pma-config-toggle:focus-visible,
+.pma-rail-button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.pma-mapping-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.pma-mapping-table th,
+.pma-mapping-table td { padding: 0.35rem 0.5rem 0.35rem 0; vertical-align: middle; text-align: left; }
+.pma-mapping-table thead th { color: hsl(var(--muted-foreground)); font-weight: 500; }
+.pma-mapping-table tbody th { font-weight: 500; white-space: nowrap; }
+.pma-mapping-table tbody th label { margin: 0; }
+.pma-mapping-table .pma-map-select { margin: 0; width: 100%; min-width: 9rem; }
+.pma-map-status {
+  display: inline-block;
+  font-size: 0.8rem;
+  color: hsl(var(--foreground));
+  border-left: 3px solid hsl(var(--border));
+  padding-left: 0.4rem;
+}
+.pma-map-detected .pma-map-status { border-left-color: var(--grade-high-fg); }
+.pma-map-guessed  .pma-map-status { border-left-color: var(--grade-low-fg); }
+.pma-map-chosen   .pma-map-status { border-left-color: hsl(var(--ring)); }
+.pma-map-missing  .pma-map-status { border-left-color: hsl(var(--destructive)); }
+.pma-map-absent   .pma-map-status { color: hsl(var(--muted-foreground)); }
+.pma-mapping-table select[aria-invalid="true"] { border-color: hsl(var(--destructive)); }
+.pma-field-error {
+  font-size: 0.8rem;
+  color: hsl(var(--foreground));
+  border-left: 3px solid hsl(var(--destructive));
+  padding-left: 0.4rem;
+  margin-top: 0.25rem;
+}
+/* Phone: the three-column table becomes one block per field. */
+@media (max-width: 575.98px) {
+  .pma-mapping-table thead { display: none; }
+  .pma-mapping-table tr { display: grid; grid-template-columns: 1fr; padding: 0.35rem 0;
+                          border-bottom: 1px solid hsl(var(--border)); }
+  .pma-mapping-table tbody th { white-space: normal; }
+}
+
+/* ----- Step 1: live check ------------------------------------------------- */
+.pma-check { margin: 0.75rem 0; }
+.pma-check-summary {
+  font-size: 0.9rem;
+  color: hsl(var(--foreground));
+  border-left: 4px solid hsl(var(--border));
+  padding: 0.4rem 0.75rem;
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+.pma-check-ok  { border-left-color: var(--grade-high-fg); background: hsl(var(--muted) / 0.6); }
+.pma-check-bad { border-left-color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.08); }
+.pma-check-list { list-style: none; padding: 0; margin: 0 0 0.5rem; font-size: 0.875rem; }
+.pma-check-list li { padding: 0.2rem 0; color: hsl(var(--foreground)); }
+.pma-finding-tag {
+  display: inline-block;
+  min-width: 2.5rem;
+  margin-right: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  color: hsl(var(--foreground));
+}
+.pma-finding-error .pma-finding-tag { border-color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.1); }
+.pma-finding-warning .pma-finding-tag { border-color: var(--grade-low-fg); }
+.pma-check-preview {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid hsl(var(--border));
+  border-radius: 4px;
+}
+.pma-check-preview table { border-collapse: collapse; font-size: 0.8rem; min-width: 100%; }
+.pma-check-preview th,
+.pma-check-preview td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid hsl(var(--border));
+  white-space: nowrap;
+  text-align: left;
+  color: hsl(var(--foreground));
+}
+.pma-check-preview thead th { background: hsl(var(--muted)); font-weight: 600; vertical-align: bottom; }
+.pma-check-preview tbody th { color: hsl(var(--muted-foreground)); font-weight: 400; }
+.pma-check-preview td.pma-cell-error {
+  background: hsl(var(--destructive) / 0.14);
+  box-shadow: inset 0 0 0 2px hsl(var(--destructive));
+}
+.pma-role-chip {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ----- Step 2: configuration panel + results grid ------------------------- */
+.pma-step2-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.pma-step2-config,
+.pma-step2-results { min-width: 0; }
+.pma-step2-config-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.pma-config-toggle,
+.pma-rail-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  cursor: pointer;
+}
+.pma-config-toggle:hover,
+.pma-rail-button:hover { background: hsl(var(--accent)); }
+.pma-rail-run { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
+.pma-rail-run:hover { background: hsl(var(--primary) / 0.9); }
+.pma-step2-rail { display: none; }
+.pma-config-collapse svg { transition: transform 150ms ease; }
+
+/* Wide: a fixed, readable configuration column. */
+@media (min-width: 992px) {
+  .pma-step2-layout { grid-template-columns: 320px minmax(0, 1fr); }
+  .pma-step2-layout[data-collapsed="true"] { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  .pma-step2-layout[data-collapsed="true"] #pma_step2_config_card { display: none; }
+  .pma-step2-layout[data-collapsed="true"] .pma-step2-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    position: sticky;
+    top: 1rem;
+  }
+}
+@media (min-width: 1200px) {
+  .container-fluid:has(.pma-step2-layout) { max-width: 1480px; }
+  .pma-step2-layout { grid-template-columns: 340px minmax(0, 1fr); }
+}
+
+/* Narrow: stacked above the results; collapsing folds the card to its header. */
+@media (max-width: 991.98px) {
+  .pma-step2-layout[data-collapsed="true"] .pma-step2-config-body { display: none; }
+  .pma-step2-layout[data-collapsed="true"] #pma_step2_config_card .pma-card-header { margin-bottom: 0; }
+  .pma-config-collapse svg { transform: rotate(90deg); }
+  .pma-step2-layout[data-collapsed="true"] .pma-config-collapse svg { transform: rotate(-90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pma-dropzone,
+  .pma-config-collapse svg { transition: none; }
+}
+@media (forced-colors: active) {
+  .pma-check-preview td.pma-cell-error { outline: 2px solid CanvasText; }
+  .pma-dropzone { border-color: CanvasText; }
+}

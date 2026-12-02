@@ -244,11 +244,11 @@ are gone.
 
 #### 3.2.1 Layout
 
-Single column (`bslib::page_fluid`), 3 cards stacked:
+Single column (`bslib::page_fluid`), 2 cards stacked:
 
-1. **Load data** — input source selection
-2. **Column mapping** — visible after data is loaded
-3. **Preview & edit** — `DT::DTOutput` with editable cells
+1. **Load data** — input source selection; for Upload / Paste also the column
+   mapping table and the live check, directly above Load data
+2. **Preview & edit** — `DT::DTOutput` with editable cells
 
 Below: the step header, and a **Next →** button (disabled until `state$data` is non-NULL and validates).
 
@@ -269,15 +269,79 @@ what described a single control now sits beside that control.
 
 - `radioButtons("input_method", label, choices = c("Upload file" = "file", "Paste from Excel" = "paste", "Use sample dataset" = "sample"), selected = "sample")`
 - If `input_method == "file"`: `fileInput("data_file", accept = c(".csv", ".tsv", ".xlsx"))`
-- If `input_method == "paste"`: `textAreaInput("data_paste", rows = 8, placeholder = "Paste tab- or comma-separated data here...")`
+  wrapped in a **drop zone** (`pma_file_dropzone()`, `#data_file_dropzone`).
+  A file dropped anywhere on the zone is handed to that input and a `change`
+  event fired, which is what Shiny's binding uploads on; a drop on Shiny's own
+  `.input-group` is left to Shiny, so nothing uploads twice. Clicking the
+  zone's empty area opens the chooser; keyboard users tab to the Browse
+  button, whose focus ring is drawn by proxy (`:focus-within`). Under it: the
+  accepted types and the 10 MB limit, and once a file is chosen its name and
+  size (`output$data_file_meta`, `role="status"`).
+- If `input_method == "paste"`: `textAreaInput("data_paste", rows = 8, placeholder = "Paste tab- or comma-separated data here...")`,
+  `aria-describedby="data_paste_hint data_check_summary"`. Parsed by
+  `pma_parse_pasted_table()`: delimiter sniffed over the whole block (tabs win
+  ties), only `"` quotes and nothing comments, so `O'Brien` and `Trial #2`
+  survive.
 - If `input_method == "sample"`: read `system.file("extdata/cbti_depression.csv", package = "pmatools")`
-- `radioButtons("data_format", "Data format", c("Auto-detect" = "auto", "Long" = "long", "Wide" = "wide"), selected = "auto")`
+- Long format only; there is no format selector.
 
-**Card "Column mapping":**
+**Column mapping table** (Upload and Paste only; `output$column_mapping_ui`,
+built by `R/step1_input_ui.R`, rules in `R/step1_input.R`).
 
-Shown only after data is loaded. For each canonical column required by pmatools (studlab, treat, n, event/mean/sd, rob, indirectness, subgroup), render a `selectInput()` whose choices are the column names of the loaded data. Pre-fill with best-guess matches (`studlab` ← `study|study_id|trial`, etc.).
+Shown as soon as a table has been read, before Load data. One row per
+mappable role — `studlab`, `treat`, `n` (required), `event`, `mean`, `sd`,
+`rob`, `indirectness` — "Field → your column (select) → status". Each select
+is a native `<select id="map_<role>">` labelled by a `<label for>` in the row
+header and described (`aria-describedby`) by its status cell and, when there
+is one, its problem message.
 
-For wide format, mapping prompts for `studlab, n_e, n_c, event_e, event_c` (binary) or `n_e, n_c, mean_e, mean_c, sd_e, sd_c` (continuous).
+`pma_guess_column_mapping()` fills the defaults in two passes. First
+`detect_column_roles()` — the package's own alias list, so status
+**Recognised** means `ingest_data()` would have found it unaided. Then header
+heuristics (`PMA_GUESS_PATTERNS`, most- to least-specific) over the unclaimed
+columns, status **Guessed - please check**; count/mean/SD roles only take a
+column whose non-blank cells are ≥ 80% numeric, and once the package has
+recognised an outcome measure the other type's measure columns are not
+guessed (a binary table's `age_mean` is not the outcome mean). A changed
+select reads **Your choice**; a blank required one **Not found**.
+
+The table is open (with a one-line instruction) when any required role or
+every outcome measure was not recognised by the package, and collapsed — a
+`<details>` confirming "all required columns recognised" — otherwise. It
+also stays open once the reviewer has changed a field, since it re-renders on
+every choice (focus is put back on the changed select by
+`www/data-input.js`). A column chosen for two fields is reported against both
+(`pma_mapping_problems()`), marks both `aria-invalid`, and blocks the load.
+
+Choices are server-side state keyed to the table's column names: editing
+cells, a momentarily unparseable paste, a detour through the sample dataset
+or a rebuilt Step 1 body keep them; a table with different column names
+starts from a fresh guess. Only a select whose value changed is applied,
+because an input value outlives its widget.
+
+On Load data, `pma_apply_column_mapping()` renames the chosen columns onto
+their roles before `ingest_data(format = "long")`. A column already carrying
+a role's name that was mapped elsewhere is kept as `<role>_unmapped`. The
+mapping is part of `current_signature()`, so changing it after a load
+invalidates that load like any other change of source.
+
+**Live check** (Upload and Paste; `output$data_check_ui`, rules in
+`R/step1_table_check.R`). `pma_check_study_table()` runs on the mapped table
+as it is pasted or uploaded and lists every problem at once, each with its
+spreadsheet address (header = row 1, e.g. `C4`): missing required columns;
+no outcome measure (warning); blank study / arm / sample size; non-numeric
+`n` / `event` / `mean` / `sd` cells; negative `n` / `event` / `sd`; events
+above the sample size; a study unit (study, or study × outcome) without
+exactly two arms. Duplicate study × arm rows are a **warning**, not an
+error: `ingest_data()` combines them (Cochrane Handbook 6.5.2.10). Blank
+event / mean / SD cells are allowed — unreported studies stay in.
+
+The summary line (`#data_check_summary`, `role="status"`) says "N problems to
+fix and M warnings" or "No problems found. Ready to load."; below it the list,
+tagged **Fix** / **Note** in words rather than colour, and the first six rows
+with the reviewer's own headers, the field each now fills, and offending cells
+outlined, their message repeated in visually hidden text. The check never
+disables Load data; `ingest_data()` stays the gate.
 
 **Card "Preview & edit":**
 
@@ -330,23 +394,46 @@ Not a screen. The Step 1 "why this matters" copy is §3.1.1's once-per-session m
 
 #### 3.3.1 Layout
 
-Two columns in one flex row: left sidebar with model controls, right pane with tabbed plots and result text.
+A CSS grid, `.pma-step2-layout` (`www/data-input.css`): an
+`<aside id="pma_step2_config">` holding the "Model configuration" card, and a
+`.pma-step2-results` pane with the tabbed plots and result text.
 
-The sidebar is `flex: 0 1 300px` and the right pane
-`flex: 1; min-width: min(480px, 100%)`. Two independent rules meet here:
+| viewport | columns |
+|---|---|
+| < 992px | one: `minmax(0, 1fr)`; configuration stacked above results |
+| 992–1199px | `320px minmax(0, 1fr)` |
+| ≥ 1200px | `340px minmax(0, 1fr)`; the container widens to 1480px, as Step 3's does |
 
-- **Both columns must be able to shrink.** A fixed `flex: 0 0` basis and a flat
-  `min-width: 480px` floor were what made a 375px viewport render a 492px
-  document and scroll the whole page sideways; the rule the app has to satisfy
-  is `document.scrollWidth <= document.clientWidth` at 375px. The sidebar's
-  shrink factor therefore stays `1` at any basis.
-- **Only the right pane grows.** With the sidebar on `flex: 1 1 320px` it took
-  its share of every spare pixel, so on a wide screen a column of short selects
-  grew past 500px while the forest plot beside it stayed small. Grow factor `0`
-  sends the spare width to the pane that holds the plots.
+Three rules meet here:
 
-`tests/testthat/test-step2-layout.R` pins both — there is no browser driver
-here, so what is asserted is the CSS, not the measurement.
+- **The configuration column is a fixed track.** The flex row it replaced
+  (`flex: 0 1 300px`) let the forest image's min-content width squeeze the
+  sidebar to ~180px at 1400px, truncating labels and selects.
+- **The results track can always shrink.** `minmax(0, 1fr)` rather than a
+  min-width floor: a flat `min-width: 480px` once made a 375px viewport render
+  a 492px document. The rule the app has to satisfy is
+  `document.scrollWidth <= document.clientWidth` at 375px.
+- **Only the results grow.** Spare width on a wide screen goes to the plots.
+
+**Collapse.** The card header carries a collapse button
+(`.pma-config-collapse`, `aria-controls="pma_step2_config_body"`,
+`aria-expanded`). At ≥ 992px collapsing hides the card and shows a 2.75rem
+icon rail (`.pma-step2-rail`) with an expand button and a Run analysis button
+that clicks `#run_ma` — there is still exactly one `run_ma` input. Below
+992px there is no rail; collapsing folds the card to its header, accordion
+style. `www/data-input.js` flips `data-collapsed` on the layout, keeps every
+toggle's `aria-expanded` in step, moves focus to whichever toggle is now
+visible, fires a window `resize` so plots re-measure, and remembers the choice
+in `localStorage` (`pma.step2.configCollapsed`; per-browser convenience,
+silently skipped where storage is blocked). Collapsing never reaches the
+server. The chrome is built by `R/step2_layout.R`.
+
+The Run analysis bar (`.pma-step2-actions`) stays sticky at the bottom of the
+card.
+
+`tests/testthat/test-step2-layout.R` pins the grid tracks in the stylesheet and
+the collapse wiring in the HTML — there is no browser driver here, so what is
+asserted is the CSS and markup, not the measurement.
 
 #### 3.3.2 Step header
 
