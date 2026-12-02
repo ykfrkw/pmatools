@@ -131,7 +131,10 @@ for (.f in c("R/ui_helpers.R", "R/app_shell.R",
              "R/step3_verdict.R", "R/step3_summary_panel.R",
              "R/step1_input.R", "R/step1_table_check.R", "R/step1_input_ui.R",
              "R/step2_layout.R", "R/step1_data.R",
-             "R/step2_ma.R", "R/step3_grade.R")) {
+             "R/step2_ma.R", "R/step3_grade.R",
+             "R/flowchart_nodes.R", "R/session_codec.R", "R/session_io.R",
+             "R/session_rebuild.R", "R/session_summary.R",
+             "R/session_server.R")) {
   source(file.path(PMA_APP_ROOT, .f))
 }
 rm(.f)

@@ -37,6 +37,7 @@ Imports:
     officer,
     magick,
     shinycssloaders,
-    readxl
+    readxl,
+    jsonlite
 Suggests:
     testthat (>= 3.0.0)
