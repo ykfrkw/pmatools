@@ -77,7 +77,10 @@ step3_evidence_tiles_ui <- function(tiles, scope) {
       .ev_key("pma-ev-seg-low",
               sprintf("Low risk of bias %.0f%%", 100 * (1 - share))),
       htmltools::span(class = "pma-ev-legend-verdict",
-        if (isTRUE(v$dominated)) "- dominated" else "- not dominated")))
+        # "computed": the bar shows the arithmetic; a reviewer's Fig 7-2
+        # answer may still have decided the node differently.
+        if (isTRUE(v$dominated)) "- computed: dominated"
+        else "- computed: not dominated")))
 }
 
 .ev_zone_bar <- function(v) {

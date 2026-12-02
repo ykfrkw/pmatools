@@ -338,7 +338,7 @@ step3_ui <- function(state = NULL) {
 
   htmltools::tagList(
     # Highlights the branch each domain judgment took in its flowchart (see
-    # pma_flowchart_details() and www/flowchart.js). Loaded as part of the
+    # pma_flowchart() and www/flowchart.js). Loaded as part of the
     # Step 3 body, exactly as R/step2_ma.R loads required-fields.js, so it
     # re-executes on every renderUI rebuild of that body -- which is what
     # repaints the highlight after the DOM is thrown away.
@@ -539,7 +539,7 @@ step3_ui <- function(state = NULL) {
                 shiny::uiOutput("rob_forest_table"),
                 pma_forest_display_panel("rob"))),
             decision = htmltools::tagList(
-              step3_collapsible("flow_rob", "Show how this was decided: the flowchart and the recorded facts",
+              step3_collapsible("flow_rob", EDU_COPY$domain_page$decision_summary,
                 shiny::uiOutput("rob_flowchart"),
                 shiny::uiOutput("rob_evaluation")),
               step3_decision_tail(
@@ -584,11 +584,9 @@ step3_ui <- function(state = NULL) {
                     selected = character(0)))),
               shiny::conditionalPanel(
                 "output.incon_subgroup_relevant !== true",
-                htmltools::p(class = "pma-dp-intro",
-                  paste0("Nothing to answer on this route: both of the ",
-                         "algorithm's questions were answered from the data. ",
-                         "Check the forest plot, then confirm or override in ",
-                         "Decision."))),
+                # Worded by step3_incon_answers_intro(): "answered from the
+                # data" only once a rating against a threshold exists.
+                shiny::uiOutput("incon_answers_intro")),
               # Open by default: the forest plot IS this domain's evidence,
               # and the copy above sends the reviewer to it.
               step3_collapsible("more_incon_forest", "The forest plot",
@@ -601,7 +599,7 @@ step3_ui <- function(state = NULL) {
                 shiny::uiOutput("incon_forest_xlim_note"),
                 pma_forest_display_panel("incon"))),
             decision = htmltools::tagList(
-              step3_collapsible("flow_inconsistency", "Show how this was decided: the flowchart and the recorded facts",
+              step3_collapsible("flow_inconsistency", EDU_COPY$domain_page$decision_summary,
                 shiny::uiOutput("incon_flowchart"),
                 shiny::uiOutput("incon_evaluation")),
               step3_decision_tail(
@@ -689,8 +687,11 @@ step3_ui <- function(state = NULL) {
                 examples = step3_indir_examples_details("outcome")),
               step3_collapsible("more_indir_forest",
                 "Per-study notes and the stratified forest plot (optional)",
+                # data-pma-persist: www/step3-ui.js fires `shown` when it
+                # opens, so the editor table renders inside a nested block.
                 htmltools::tags$details(
                   class = "pma-edit-details",
+                  `data-pma-persist` = "edit_indir_studies",
                   htmltools::tags$summary(
                     class = "pma-edit-summary",
                     htmltools::HTML(
@@ -721,13 +722,18 @@ step3_ui <- function(state = NULL) {
               step3_collapsible("flow_indirectness",
                 "Show Fig 8-2 (the routes your answers took are highlighted)",
                 shiny::uiOutput("indir_flowchart")),
-              htmltools::h6(class = "pma-dp-subhead",
+              # The visible heading names the radio group for screen readers
+              # through a visually hidden label of the same words; the
+              # heading itself is hidden from them so it is not read twice.
+              htmltools::h6(class = "pma-dp-subhead", `aria-hidden` = "true",
                             "Overall indirectness rating"),
               htmltools::p(class = "pma-card-subtitle",
                 paste0("Preselected to the worst of the four answers, which ",
                        "is what the domain is rated on. Move it only to ",
                        "depart from that; a departure needs a reason.")),
-              shiny::radioButtons("indirectness", NULL,
+              shiny::radioButtons("indirectness",
+                htmltools::span(class = "pma-visually-hidden",
+                                "Overall indirectness rating"),
                 choices = pma_judgment_choices(include_blank = FALSE),
                 selected = STEP3_INDIR_DEFAULT_LEVEL, inline = TRUE),
               # Which of the two is actually rating the domain.
@@ -798,7 +804,12 @@ step3_ui <- function(state = NULL) {
                 htmltools::p(class = "pma-card-subtitle",
                   paste0("The defaults follow Core GRADE 2; change them only ",
                          "if your protocol sets a different target.")),
-                step3_collapsible("more_impre_ois", "Adjust the OIS target",
+                # The summary carries a marker when any setting inside
+                # departs from its default (step3_ois_settings_changed()),
+                # so a loaded session cannot rate on a value out of sight.
+                step3_collapsible("more_impre_ois",
+                  htmltools::tagList("Adjust the OIS target",
+                    shiny::uiOutput("impre_ois_changed", inline = TRUE)),
                   shiny::conditionalPanel(
                     "input.outcome_type == 'binary'",
                     shiny::uiOutput("ois_p0_ui"),
@@ -849,7 +860,7 @@ step3_ui <- function(state = NULL) {
                            "participants to events."))
                 ))),
             decision = htmltools::tagList(
-              step3_collapsible("flow_imprecision", "Show how this was decided: the flowchart and the recorded facts",
+              step3_collapsible("flow_imprecision", EDU_COPY$domain_page$decision_summary,
                 shiny::uiOutput("impre_flowchart"),
                 shiny::uiOutput("impre_evaluation")),
               step3_decision_tail(
@@ -972,7 +983,7 @@ step3_ui <- function(state = NULL) {
                   )
                 ))),
             decision = htmltools::tagList(
-              step3_collapsible("flow_pubias", "Show how this was decided: the flowchart and the recorded facts",
+              step3_collapsible("flow_pubias", EDU_COPY$domain_page$decision_summary,
                 shiny::uiOutput("pubias_flowchart"),
                 # The verdict facts, once the wizard has reached its result
                 # node; printing them earlier says the domain was rated when
@@ -4156,11 +4167,19 @@ step3_server <- function(input, output, session, state) {
   # The chart, with the branch this analysis took lit up. Plain figure before
   # a rating: it is still the question being asked. The caption that named
   # the implementing function is in the Technical notes now
-  # (output$tech_notes_<key>, R/step3_domain_page_server.R).
+  # (output$tech_notes_<key>, R/step3_domain_page_server.R) - except the
+  # legacy rule set's note that this chart did not decide the judgment,
+  # which must sit under the chart it qualifies. Rule set read off the
+  # rating, as the notes do, so the two cannot disagree.
   .domain_flowchart <- function(domain) {
     spec <- PMA_FLOWCHART_FIGS[[domain]]
+    g <- grade_obj()
+    rule_set <- g[["rule_set", exact = TRUE]] %||% state$rule_set %||%
+      STEP3_RULE_SET_DEFAULT
     tryCatch(pma_flowchart(spec$fig,
-                           on_ids = pma_flow_path_ids(domain_fact_table(domain))),
+                           on_ids = pma_flow_path_ids(domain_fact_table(domain)),
+                           caption = pma_flowchart_legacy_note(domain,
+                                                               rule_set)),
              error = function(e) NULL)
   }
 

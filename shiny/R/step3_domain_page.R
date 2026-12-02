@@ -16,9 +16,10 @@
 # R/step3_evidence_ui.R paints section 2.
 #
 # Depends on R/glossary.R (pma_glossary_render()) and R/step3_verdict.R (the
-# verdict card the page opens on). www/domain-page.css styles it; www/
-# glossary.js opens the inline definitions and tells Shiny when a collapsed
-# block is opened; www/step3-ui.js remembers which blocks were open.
+# verdict card the page opens on). www/domain-page.css styles it;
+# www/glossary.js opens the inline definitions and moves focus for the
+# contents links; www/step3-ui.js remembers which blocks were open and tells
+# Shiny when a collapsed block is opened, so the outputs inside are measured.
 #
 # THE RULE FOR A NEW HELPER: it belongs here when it is page structure shared
 # by all five tabs. A domain's own widgets stay in step3_ui(); copy goes in
@@ -60,7 +61,9 @@ step3_domain_section <- function(key, section, ...,
   htmltools::tags$section(
     class = paste0("pma-dp-section pma-dp-", section), id = id,
     `data-pma-section` = section, `aria-labelledby` = paste0(id, "_h"),
+    # tabindex -1: the contents links move focus here (www/glossary.js).
     htmltools::h5(class = "pma-dp-heading", id = paste0(id, "_h"),
+                  tabindex = "-1",
                   htmltools::span(class = "pma-dp-num", n),
                   copy$sections[[section]]),
     ...)
@@ -90,7 +93,8 @@ step3_collapsible <- function(id, summary, ..., open = FALSE,
     htmltools::div(class = paste0(class, "-body"), ...))
 }
 
-# Section 5: implementation caveats, function and file names, references.
+# The Technical notes block - unnumbered, closed, always last:
+# implementation caveats, function and file names, references.
 step3_tech_notes <- function(key, ..., copy = EDU_COPY$domain_page) {
   step3_collapsible(paste0("tech_", key), copy$tech_title, ...,
                     class = "pma-dp-tech")
@@ -118,6 +122,20 @@ step3_domain_page <- function(key, verdict, evidence, answers, decision,
     step3_domain_section(key, "decision", decision),
     step3_tech_notes(key, tech),
     nav)
+}
+
+# Inconsistency's section 3 when no question is showing. "Answered from the
+# data" is true only once a rating against a threshold exists; before that
+# the line says what will happen instead.
+step3_incon_answers_intro <- function(is_rated, has_threshold) {
+  if (isTRUE(is_rated) && isTRUE(has_threshold)) {
+    return(paste0("Nothing to answer on this route: both of the algorithm's ",
+                  "questions were answered from the data. Check the forest ",
+                  "plot, then confirm or override in Decision."))
+  }
+  paste0("Nothing to answer yet. Once the analysis is rated against a ",
+         "threshold, a question appears here if the studies fall on both ",
+         "sides of it. The forest plot is below.")
 }
 
 # Section 4's common tail: the override (with its rationale) and the

@@ -42,9 +42,10 @@ PMA_SPLASH_SLOW_MS      <- 45000L
 # Which element each tour stop points at, and on which wizard step it lives.
 # Names must match EDU_COPY$tour. `target` is a CSS selector list; the tour
 # takes the first visible match. `fallback`, when given, is tried next: the
-# Why? panels live in the domain tabs, and the tour never opens a tab for
-# them (opening one marks it visited), so on Configuration it points at the
-# tab strip instead. With neither on screen, or when the stop is on another
+# domain pages' section index (.pma-dp-toc) lives in the domain tabs, and the
+# tour never opens a tab for it (opening one marks it visited), so on
+# Configuration it points at the tab strip instead. The stop keeps its old
+# key `why` so saved tour progress and the copy table stay aligned. With neither on screen, or when the stop is on another
 # step, the tour points at that step's stepper link (www/tour.js: the tour
 # never changes step, because leaving Step 3 drops its confirmations).
 PMA_TOUR_TARGETS <- list(

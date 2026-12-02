@@ -482,28 +482,14 @@ pma_flow_path_ids <- function(facts) {
   ids[nzchar(ids)]
 }
 
-# The whole block that goes under a domain verdict: the chart in a <details>
-# the reviewer can shut, captioned with where the algorithm lives.
-#
-# Open by default. It answers "why this judgment", which is exactly the
-# question the verdict raises, and the user's rule is that answers stay
-# visible; <details> rather than a plain div so a reviewer who has seen it can
-# put it away.
-pma_flowchart_details <- function(domain, facts,
-                                  summary_text =
-                                    "Which path did this assessment take?",
-                                  dir = NULL,
-                                  rule_set = "core_grade_guide") {
-  spec <- PMA_FLOWCHART_FIGS[[domain]]
-  if (is.null(spec)) return(NULL)
-  htmltools::tags$details(
-    class = "pma-flowchart-details", open = NA,
-    htmltools::tags$summary(summary_text),
-    pma_flowchart(spec$fig,
-                  on_ids  = pma_flow_path_ids(facts),
-                  caption = pma_algorithm_source(domain, rule_set),
-                  dir     = dir)
-  )
+# The caption a domain chart keeps on the page, or NULL. Under the 0.5.x rule
+# set the Guide's chart did not decide some judgments (Risk of bias,
+# Publication bias), and a reader looking at the lit chart must be told so
+# right there, not only in the closed Technical notes. Under the Guide the
+# provenance sentence lives in those notes and the chart needs no caption.
+pma_flowchart_legacy_note <- function(domain, rule_set = "core_grade_guide") {
+  if (!step3_rule_set_is_legacy(rule_set)) return(NULL)
+  PMA_FLOWCHART_LEGACY_NOTES[[domain]]
 }
 
 # pma_notes_collapse() was deleted here. It parked the machine-generated note

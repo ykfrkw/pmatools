@@ -160,6 +160,34 @@ test_that("each Indirectness question has one collapsed examples block", {
   }
 })
 
+test_that("the OIS block is marked when a setting departs from its default", {
+  expect_length(step3_ois_settings_changed(), 0L)
+  expect_length(step3_ois_settings_changed(
+    ois_rrr = "0.20", ci_ratio_shortcut = STEP3_RULE_SET_DEFAULT_CHOICE,
+    ci_ratio_scale = STEP3_RULE_SET_DEFAULT_CHOICE,
+    ois_events_override = NA, ois_n_override = NA), 0L)
+  expect_identical(step3_ois_settings_changed(ois_rrr = "0.25"),
+                   "relative risk reduction")
+  expect_identical(
+    step3_ois_settings_changed(ci_ratio_shortcut = "never",
+                               ci_ratio_scale = "rr"),
+    c("CI-ratio rule", "CI-ratio scale"))
+  expect_identical(step3_ois_settings_changed(ois_n_override = 900),
+                   "target N")
+  # The marker's slot sits in the block's summary, visible while closed.
+  summary <- htmltools::tagQuery(step3_ui())$find("#more_impre_ois > summary")
+  expect_match(as.character(summary$selectedTags()[[1]]),
+               'id="impre_ois_changed"', fixed = TRUE)
+})
+
+test_that("Inconsistency says 'answered from the data' only once rated", {
+  expect_match(step3_incon_answers_intro(TRUE, TRUE), "answered from the data")
+  expect_false(grepl("answered from the data",
+                     step3_incon_answers_intro(FALSE, FALSE), fixed = TRUE))
+  expect_false(grepl("answered from the data",
+                     step3_incon_answers_intro(TRUE, FALSE), fixed = TRUE))
+})
+
 test_that("the Inconsistency forest starts open; the decision blocks do not", {
   ui <- htmltools::tagQuery(step3_ui())
   is_open <- function(id) {

@@ -582,6 +582,13 @@ EDU_COPY <- list(
     toc_short = c(question = "Question", evidence = "Evidence",
                   answers = "Your answers", decision = "Decision"),
     tech_title = "Technical notes",
+    # The Decision disclosure's summary on every flowcharted tab but
+    # Indirectness, whose chart is Fig 8-2 with the overall rating inside.
+    decision_summary =
+      "Show how this was decided: the flowchart and the recorded facts",
+    # Shown in the "Adjust the OIS target" summary when a setting inside
+    # departs from its default (step3_ois_settings_changed()).
+    changed_marker = "changed from default",
     question = list(
       rob = paste0(
         "Do flaws in how the studies were run make the pooled result ",

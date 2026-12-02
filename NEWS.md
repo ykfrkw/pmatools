@@ -1,5 +1,42 @@
 # pmatools 0.12.1
 
+## Shiny app (3.13.0)
+
+No rating changes; interface only. Every input and output id is unchanged.
+
+* **One page template on all five domain tabs.** Under the verdict card,
+  Risk of bias, Inconsistency, Indirectness, Imprecision and Publication bias
+  now read the same way: a contents line, then *1 The question*, *2 The
+  evidence at a glance*, *3 Your answers* and *4 Decision*, with a closed
+  *Technical notes* block last. The collapsed "Why?" block is gone; nothing
+  it held was removed. The flowchart and the recorded facts are under "Show
+  how this was decided"; provenance, file names, references and caveats are
+  in Technical notes; Core GRADE examples sit behind one "Show Core GRADE
+  examples" disclosure per question; forest and funnel plots are
+  disclosures that remember being opened. Inconsistency's forest plot opens
+  by default, since it is that domain's evidence. The confirm box is never
+  inside a collapsed block.
+* **The evidence at a glance.** Each domain shows a few stat tiles and one
+  small picture: the high risk of bias weight share against the dominance
+  cut-off; the study estimates by zone; the pooled interval on a number line
+  against the threshold band, with both interval ends ticked on one scale;
+  the four PICO answers; and, at 10 or more studies, a small funnel. A value
+  that was not recorded shows a dash with the reason. p-values print to
+  three decimals, and the trim-and-fill tile names both numbers ("pooled X
+  -> adjusted Y") and says when a difference is only trim-and-fill's refit.
+* **Inline definitions.** I², τ², OIS, threshold, zone, dominance,
+  surrogate and prediction interval open a short definition on click or
+  keyboard; Escape or moving focus away closes it. No hover tooltips.
+* **Review fixes.** The threshold reads low to high ("0.71 and 1.40"). A
+  closed "Adjust the OIS target" block says "changed from default" when a
+  loaded session changed a setting inside it. Under the pmatools 0.5.x rule
+  set, the Risk of bias and Publication bias charts keep their note that the
+  chart did not decide the judgment directly beneath them. Below 10 studies
+  the Publication bias tab no longer draws a funnel. The contents links move
+  focus without adding browser history, the overall Indirectness rating has
+  a screen-reader label, and the per-study Indirectness editor renders when
+  its block is opened.
+
 ## Shiny app (3.12.0)
 
 No rating changes; interface only.

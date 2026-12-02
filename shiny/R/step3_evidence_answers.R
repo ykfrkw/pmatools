@@ -18,7 +18,7 @@
 # THE RULE FOR A NEW HELPER: a section 2 model belongs here when it reads the
 # reviewer's answers or the publication-bias wizard; one built only from the
 # rated object's facts belongs in R/step3_evidence.R. Pure, like that file:
-# tests/testthat/test-domain-page.R calls it without Shiny.
+# tests/testthat/test-domain-evidence.R calls it without Shiny.
 
 # What a GRADE level means on a PICO row, in the reviewer's words.
 STEP3_INDIR_LEAF_LABELS <- c(
@@ -46,13 +46,7 @@ step3_evidence_indir <- function(answers) {
          leaf = if (!is.na(level)) STEP3_INDIR_LEAF_LABELS[[level]]
                 else STEP3_EVIDENCE_DASH)
   })
-  levels <- vapply(rows, function(r) r$level, character(1))
-  worst <- if (any(!is.na(levels))) {
-    order_levels <- names(STEP3_INDIR_LEAF_LABELS)
-    order_levels[max(match(levels[!is.na(levels)], order_levels))]
-  }
-  list(tiles = list(), visual = list(type = "pico", rows = rows,
-                                     worst = worst))
+  list(tiles = list(), visual = list(type = "pico", rows = rows))
 }
 
 # Publication bias. `k` is the effective k the wizard gates on, `egger` the
@@ -110,7 +104,14 @@ step3_evidence_pubias <- function(k, egger = NULL, unpublished = NULL,
                if (!testable) "not run: too few studies" else "not available"
              } else shift_note)
   )
-  list(tiles = tiles, visual = step3_funnel_model(meta))
+  # Below the k gate the figure never asks the funnel question, so a funnel
+  # whose legend talks about that question would mislead.
+  visual <- if (testable) step3_funnel_model(meta) else {
+    list(type = "none", reason = sprintf(
+      "No funnel plot: the funnel test needs %d or more studies%s.",
+      STEP3_PUBIAS_MIN_K, if (is.finite(k)) sprintf(" (k = %d)", k) else ""))
+  }
+  list(tiles = tiles, visual = visual)
 }
 
 # The points of a funnel plot: each study's estimate against its standard

@@ -20,11 +20,10 @@
 # THE RULE FOR A NEW HELPER: it belongs here when it turns something the app
 # already has into a number or a shape for section 2. Markup belongs in
 # R/step3_evidence_ui.R; wording about WHY a branch was taken in
-# R/step3_reason.R. Everything here is pure; tests/testthat/test-domain-page.R
-# calls it without Shiny.
+# R/step3_reason.R. Everything here is pure;
+# tests/testthat/test-domain-evidence.R calls it without Shiny.
 
 STEP3_EVIDENCE_DASH <- "\u2014"
-STEP3_PUBIAS_MIN_K <- 10L
 
 # ----- Reading facts --------------------------------------------------------
 
@@ -54,10 +53,14 @@ STEP3_PUBIAS_MIN_K <- 10L
 }
 
 .ev_pct <- function(x) if (is.finite(x)) sprintf("%.0f%%", 100 * x) else NULL
+# Three decimals: two would print Egger's p = 0.046 as "p = 0.05" beside a
+# verdict that judged it significant at 0.05.
 .ev_p <- function(p) {
   if (!is.finite(p)) return(NULL)
-  if (p < 0.001) "p < 0.001" else sprintf("p = %.2f", p)
+  if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)
 }
+# A count with thousands separators; format() would print 300000 as 3e+05.
+.ev_count <- function(x) formatC(as.numeric(x), format = "d", big.mark = ",")
 
 .ev_is_ratio <- function(sm) {
   !is.null(sm) && length(sm) && as.character(sm[1L]) %in%
@@ -80,9 +83,11 @@ step3_evidence_rob <- function(facts, analysis_set = "all") {
   share <- suppressWarnings(as.numeric(
     .ev_fact(facts, "high_rob_weight_share", "numeric") %||% NA_real_))
   gate <- .ev_capture(weight_txt, "dominance threshold (\\d+(\\.\\d+)?)%") / 100
+  # "not computable" first: that text goes on to name the count share it
+  # could not fall back to either.
   basis <- if (is.null(weight_txt)) "none"
-           else if (grepl("count share", weight_txt, fixed = TRUE)) "count"
            else if (grepl("^not computable", weight_txt)) "none"
+           else if (grepl("count share", weight_txt, fixed = TRUE)) "count"
            else "weight"
   p_sub <- suppressWarnings(as.numeric(
     .ev_fact(facts, "subgroup_test", "numeric") %||% NA_real_))
@@ -163,11 +168,14 @@ step3_evidence_incon <- function(facts, meta = NULL) {
                                   c("above", "within", "below")),
          has_band = grepl(pat3, zone_txt, perl = TRUE))
   } else {
+    path <- .ev_fact(facts, "flow_path") %||% ""
     list(type = "none", reason = if (rare) {
       "The zone tally is not run on a rare-event analysis."
-    } else {
+    } else if (grepl("pma-incon-edge-step1-no", path, fixed = TRUE)) {
       paste0("Not needed: I\u00b2 did not show important heterogeneity, so ",
              "the study estimates were not sorted by zone.")
+    } else {
+      "The zone tally was not recorded for this rating."
     })
   }
   list(tiles = tiles, visual = visual)
@@ -190,6 +198,14 @@ step3_evidence_impre <- function(facts, g = NULL) {
   } else meta$TE.common
   est <- suppressWarnings(as.numeric(est_internal %||% NA)[1L])
   est <- if (is.finite(est)) .ev_display(est, ratio) else NA_real_
+  # The fact is rounded: a ratio lower bound of 0.004 reads "0.00", which a
+  # log axis cannot place. Draw from the unrounded bound in that case.
+  if (ratio && is.finite(lo) && lo <= 0) {
+    lo_internal <- if (isTRUE(meta$random) || is.null(meta$random)) {
+      meta$lower.random
+    } else meta$lower.common
+    lo <- suppressWarnings(exp(as.numeric(lo_internal %||% NA)[1L]))
+  }
   thr <- suppressWarnings(as.numeric(g$threshold_internal %||% NA)[1L])
   if (identical(g$rating_target, "non_null_effect")) thr <- 0
   band <- if (is.finite(thr) && thr > 0) {
@@ -214,8 +230,7 @@ step3_evidence_impre <- function(facts, g = NULL) {
     .ev_tile(if (identical(unit, "events")) "Events vs OIS"
              else "Participants vs OIS",
              if (is.finite(obs) && is.finite(tgt))
-               sprintf("%s of %s", format(obs, big.mark = ","),
-                       format(tgt, big.mark = ",")),
+               sprintf("%s of %s", .ev_count(obs), .ev_count(tgt)),
              note = if (!is.finite(obs)) "not computed on this route"
                     else if (!ois_used) "not used on this route",
              term = "ois")
@@ -226,7 +241,11 @@ step3_evidence_impre <- function(facts, g = NULL) {
          sm = as.character(meta$sm %||% "")[1L])
   } else {
     list(type = "none",
-         reason = "The interval was not recorded for this rating.")
+         reason = if (is.null(ci_txt)) {
+           "The interval was not recorded for this rating."
+         } else {
+           "The interval reaches zero, which a ratio scale cannot draw."
+         })
   }
   list(tiles = tiles, visual = visual)
 }

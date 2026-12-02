@@ -578,7 +578,10 @@ step3_pubias_important_effect <- function(grade = NULL,
 }
 
 # Q2, computed. k >= 10 routes to the statistical branch, below it to the
-# registry question. Same rule as assess_pubias().
+# registry question. Same rule as assess_pubias(). Every k gate in the app
+# (the wizard, Egger, trim-and-fill, the missing-results forest, the
+# evidence tiles) reads this one constant.
+STEP3_PUBIAS_MIN_K <- 10L
 #
 # `rare_flow` is the SECOND way the answer can be "not feasible", and it is
 # the same answer rather than a new one. Fig 5's Q2 asks whether a statistical
@@ -592,7 +595,7 @@ step3_pubias_statistical <- function(k, rare_flow = FALSE) {
   if (isTRUE(rare_flow)) return(FALSE)
   k <- suppressWarnings(as.numeric(k))
   if (length(k) != 1L || is.na(k)) return(FALSE)
-  k >= 10
+  k >= STEP3_PUBIAS_MIN_K
 }
 
 # The one-line automatic step the breadcrumb shows in place of a Q2 screen.

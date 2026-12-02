@@ -31,7 +31,7 @@ test_that("the Risk of bias model reads shares and the cut-off off the facts", {
   expect_identical(.tile(m, "High risk of bias studies")$value, "2 of 11")
   expect_identical(.tile(m, "Share of the weight")$value, "12%")
   expect_identical(.tile(m, "Share of the weight")$note, "dominance cut-off 55%")
-  expect_identical(.tile(m, "Subgroup test, high vs low")$value, "p = 0.64")
+  expect_identical(.tile(m, "Subgroup test, high vs low")$value, "p = 0.640")
   expect_identical(.tile(m, "Analysis set")$value, "All studies")
   expect_identical(m$visual$type, "weight_bar")
   expect_equal(m$visual$gate, 0.55)
@@ -50,6 +50,15 @@ test_that("Risk of bias shows the dash, with a reason, when nothing is recorded"
   expect_identical(m$visual$type, "none")
   expect_true(nzchar(m$visual$reason))
   expect_identical(step3_evidence_rob(NULL)$visual$type, "none")
+
+  # "not computable" wins over the "count share" the same sentence names.
+  m2 <- step3_evidence_rob(.facts(
+    high_rob_studies = list("2 of 4", 2),
+    high_rob_weight_share = list(paste0("not computable, and neither is a ",
+                                        "count share"), NA)))
+  expect_identical(.tile(m2, "Share of the weight")$note,
+                   "weights could not be computed")
+  expect_identical(m2$visual$type, "none")
 })
 
 test_that("the Inconsistency model reads the zone tally and the meta fields", {
@@ -71,10 +80,16 @@ test_that("the Inconsistency model reads the zone tally and the meta fields", {
 })
 
 test_that("Inconsistency without a zone tally says why instead of drawing", {
-  m <- step3_evidence_incon(.facts(i2 = list("0.0%", 0)),
-                            list(sm = "RR", k = 2L))
+  m <- step3_evidence_incon(.facts(
+    i2 = list("0.0%", 0),
+    flow_path = list("pma-incon-node-step1 pma-incon-edge-step1-no")),
+    list(sm = "RR", k = 2L))
   expect_identical(m$visual$type, "none")
   expect_match(m$visual$reason, "did not show important heterogeneity")
+  # Only when that is the route: a missing tally otherwise says so plainly.
+  other <- step3_evidence_incon(.facts(i2 = list("70.0%", 70)),
+                                list(sm = "RR", k = 12L))
+  expect_false(grepl("Not needed", other$visual$reason, fixed = TRUE))
   pi <- .tile(m, "Prediction interval")
   expect_identical(pi$value, STEP3_EVIDENCE_DASH)
   expect_true(nzchar(pi$note))
@@ -107,6 +122,22 @@ test_that("the Imprecision model puts the rated interval on a number line", {
   expect_null(.tile(m2, "Participants vs OIS")$note)
   expect_false(m2$visual$log)
   expect_identical(step3_evidence_impre(NULL, NULL)$visual$type, "none")
+
+  # Large counts keep their separators (format() would give "3e+05").
+  f3 <- .facts(confidence_interval = list("SMD [-0.50, -0.10]"),
+               ois = list("observed 300000 / target 1200000 N = 25%"),
+               ois_used = list("yes"))
+  expect_identical(.tile(step3_evidence_impre(f3, g2),
+                         "Participants vs OIS")$value, "300,000 of 1,200,000")
+
+  # A ratio lower bound printed as 0.00 is drawn from the unrounded bound.
+  f4 <- .facts(confidence_interval = list("OR [0.00, 3.20]"))
+  g4 <- list(meta = list(sm = "OR", random = TRUE, TE.random = log(0.1),
+                         lower.random = log(0.004)),
+             threshold_internal = log(1.25))
+  m4 <- step3_evidence_impre(f4, g4)
+  expect_identical(m4$visual$type, "number_line")
+  expect_equal(m4$visual$lower, 0.004)
 })
 
 test_that("the Indirectness model lists P, I, C and O with their leaves", {
@@ -121,10 +152,8 @@ test_that("the Indirectness model lists P, I, C and O with their leaves", {
   expect_identical(vapply(rows, `[[`, "", "leaf"),
                    c("Do not rate down", "Rate down once", "Do not rate down",
                      "Rate down twice"))
-  expect_identical(m$visual$worst, "very_serious")
   none <- step3_evidence_indir(NULL)
   expect_identical(none$visual$rows[[1]]$answer, "Not answered")
-  expect_null(none$visual$worst)
 })
 
 test_that("the Publication bias model shows k against 10 and the dashes", {
@@ -139,12 +168,19 @@ test_that("the Publication bias model shows k against 10 and the dashes", {
                    "not computed: too few studies")
   expect_identical(.tile(m, "Unpublished studies documented")$note,
                    "not asked on this route")
-  expect_identical(m$visual$type, "funnel")
-  expect_length(m$visual$te, 3L)
+  # Below k = 10 no funnel is drawn: the figure never asks its question.
+  expect_identical(m$visual$type, "none")
+  expect_match(m$visual$reason, "needs 10 or more studies (k = 3)",
+               fixed = TRUE)
 
-  m2 <- step3_evidence_pubias(k = 12, egger = list(feasible = TRUE, p = 0.0912),
+  m2 <- step3_evidence_pubias(k = 12, egger = list(feasible = TRUE, p = 0.0462),
                               unpublished = "no", meta = meta)
-  expect_identical(.tile(m2, "Egger's test")$value, "p = 0.09")
+  # Three decimals: 0.046 must not print as "p = 0.05".
+  expect_identical(.tile(m2, "Egger's test")$value, "p = 0.046")
+  expect_identical(m2$visual$type, "funnel")
+  expect_length(m2$visual$te, 3L)
+  expect_identical(.ev_p(0.0004), "p < 0.001")
+  expect_identical(.ev_p(0.003), "p = 0.003")
   expect_identical(.tile(m2, "Unpublished studies documented")$value, "No")
   expect_identical(step3_funnel_model(NULL)$type, "none")
 

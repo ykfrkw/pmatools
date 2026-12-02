@@ -9,7 +9,11 @@
  * click, on Escape (focus returns to the button), or on a click anywhere
  * else. One popover is open at a time. After opening, the popover is nudged
  * left if it would run past the right edge of the viewport, so a definition
- * opened near the edge on a phone never causes a horizontal scroll.
+ * opened near the edge on a phone never causes a horizontal scroll. Focus
+ * moving out of a term closes its popover.
+ *
+ * It also drives the domain pages' section index (.pma-dp-toc): a link
+ * scrolls to its section and focuses the heading, with no history entry.
  *
  * Linked once in <head> by pma_domain_page_dependency()
  * (R/step3_domain_page.R). The listeners are on `document`, behind a flag on
@@ -80,5 +84,34 @@
     if (!open) return;
     ev.preventDefault();
     close(open, true);
+  });
+
+  // Focus leaving a term and its popover closes it, so a keyboard user who
+  // tabs on does not leave a definition hanging over the next control.
+  document.addEventListener('focusout', function (ev) {
+    var wrap = ev.target && ev.target.closest && ev.target.closest('.pma-gloss');
+    if (!wrap) return;
+    var next = ev.relatedTarget;
+    if (next && wrap.contains(next)) return;
+    var btn = wrap.querySelector('.pma-gloss-btn[aria-expanded="true"]');
+    if (btn) close(btn, false);
+  });
+
+  // The section index: scroll to the section and move focus to its heading,
+  // without adding a history entry (Back should leave the step, not walk
+  // back up the page) and without Shiny's tab state seeing a hash change.
+  document.addEventListener('click', function (ev) {
+    var link = ev.target && ev.target.closest &&
+      ev.target.closest('.pma-dp-toc a[href^="#"]');
+    if (!link) return;
+    var target = document.getElementById(link.getAttribute('href').slice(1));
+    if (!target) return;
+    ev.preventDefault();
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth',
+                            block: 'start' });
+    var heading = target.querySelector('.pma-dp-heading') || target;
+    heading.focus({ preventScroll: true });
   });
 })();

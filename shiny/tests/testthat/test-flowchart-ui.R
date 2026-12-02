@@ -128,33 +128,17 @@ test_that("the SVGs carry no inline colour, so the app's tokens apply", {
   }
 })
 
-test_that("pma_flowchart_details() renders open, with the chart inside", {
+test_that("a chart is lit from the flow_path fact", {
   skip_if(is.na(.fig_dir), "no figures directory in this checkout")
-  facts <- data.frame(
-    key = "flow_path", label = "Flowchart path",
-    value = "pma-pubias-node-q1 pma-pubias-edge-q1-yes",
-    numeric = NA_real_, stringsAsFactors = FALSE)
-
-  html <- .html(pma_flowchart_details("Publication bias", facts,
-                                      dir = .fig_dir))
-  expect_match(html, "<details", fixed = TRUE)
-  expect_match(html, "pma-flowchart-details")
-  # Open by default: it answers the question the verdict above it raises.
-  expect_match(html, "open", fixed = TRUE)
-  expect_match(html, "Which path did this assessment take\\?")
-  expect_match(html, "assess_pubias\\(\\)")
-  expect_match(html,
-               'data-pma-path="pma-pubias-node-q1 pma-pubias-edge-q1-yes"',
-               fixed = TRUE)
-
   # Indirectness has its chart too, lit from its own flow_path.
   indir <- data.frame(
     key = "flow_path", label = "Flowchart path",
     value = "pma-indirect-node-root pma-indirect-edge-root-outcome",
     numeric = NA_real_, stringsAsFactors = FALSE)
-  html <- .html(pma_flowchart_details("Indirectness", indir, dir = .fig_dir))
+  html <- .html(pma_flowchart(PMA_FLOWCHART_FIGS[["Indirectness"]]$fig,
+                              on_ids = pma_flow_path_ids(indir),
+                              dir = .fig_dir))
   expect_match(html, "<svg", fixed = TRUE)
-  expect_match(html, "assess_indirectness\\(\\)")
   expect_match(html,
                'data-pma-path="pma-indirect-node-root pma-indirect-edge-root-outcome"',
                fixed = TRUE)
@@ -298,8 +282,22 @@ test_that("under the 0.5.x rule set the captions say which rules decided", {
   expect_identical(pma_algorithm_source("Risk of bias", rule_set = "junk"),
                    pma_algorithm_source("Risk of bias"))
 
+  # The legacy note stays under the chart itself, not only in the notes.
+  expect_match(pma_flowchart_legacy_note("Publication bias", legacy),
+               "first node was not asked", fixed = TRUE)
+  expect_null(pma_flowchart_legacy_note("Publication bias"))
+  expect_null(pma_flowchart_legacy_note("Inconsistency", legacy))
+  src <- paste(c(
+    readLines(file.path(PMA_APP_ROOT, "R", "step3_grade.R"), warn = FALSE),
+    readLines(file.path(PMA_APP_ROOT, "R", "step3_pubias.R"), warn = FALSE)),
+    collapse = "\n")
+  expect_match(src, "caption = pma_flowchart_legacy_note(domain,", fixed = TRUE)
+  expect_match(src, "pma_flowchart_legacy_note(\"Publication bias\"",
+               fixed = TRUE)
+
   skip_if(is.na(.fig_dir), "flowchart figures not found")
-  html <- .html(pma_flowchart_details("Publication bias", NULL,
-                                      dir = .fig_dir, rule_set = legacy))
+  html <- .html(pma_flowchart(
+    "pubias", dir = .fig_dir,
+    caption = pma_flowchart_legacy_note("Publication bias", legacy)))
   expect_match(html, "first node was not asked", fixed = TRUE)
 })
