@@ -149,8 +149,9 @@ test_that("no input sits in the notes, and no confirmation in a <details>", {
 })
 
 test_that("each Indirectness question has one collapsed examples block", {
+  # The four PICO radios' cards; the four read-only node cards have none.
   html <- vapply(htmltools::tagQuery(step3_ui())$find(
-    "#domain_page_indirectness .pma-dp-qcard")$selectedTags(),
+    "#domain_page_indirectness .pma-node-input")$selectedTags(),
     as.character, "")
   expect_length(html, 4L)
   for (q in html) {
@@ -198,8 +199,86 @@ test_that("the Inconsistency forest starts open; the decision blocks do not", {
   # The section 3 copy says "Check the forest plot": it must be on screen.
   expect_true(is_open("more_incon_forest"))
   for (key in names(STEP3_SUMMARY_DOMAINS)) {
-    expect_false(is_open(paste0("flow_", key)), info = key)
+    if (key != "indirectness") {
+      expect_false(is_open(paste0("facts_", key)), info = key)
+    }
     expect_false(is_open(paste0("tech_", key)), info = key)
   }
   expect_false(is_open("more_rob_forest"))
+})
+
+STEP3_PAGE_FLOWCHART <- c(rob = "rob_flowchart",
+                          inconsistency = "incon_flowchart",
+                          indirectness = "indir_flowchart",
+                          imprecision = "impre_flowchart",
+                          pubias = "pubias_flowchart")
+
+test_that("the flowchart is open beside the answers, in no <details>", {
+  ui <- step3_ui()
+  for (key in names(STEP3_SUMMARY_DOMAINS)) {
+    page <- htmltools::tagQuery(ui)$find(paste0("#domain_page_", key))
+    ids <- .ids_in(page$selectedTags()[[1]])
+    chart <- ids[ids$id == STEP3_PAGE_FLOWCHART[[key]], , drop = FALSE]
+    expect_identical(nrow(chart), 1L, info = key)
+    expect_false(chart$details, info = key)
+    expect_false(chart$tech, info = key)
+    # In section 3's chart column, after the answers column.
+    pair <- htmltools::tagQuery(ui)$find(
+      paste0("#dp_", key, "_answers .pma-dp-pair"))
+    expect_length(pair$selectedTags(), 1L)
+    cols <- vapply(Filter(function(k) inherits(k, "shiny.tag"),
+                          pair$selectedTags()[[1]]$children),
+                   function(k) k$attribs$class, "")
+    expect_identical(cols, c("pma-dp-col-answers", "pma-dp-col-chart"),
+                     info = key)
+    chart_col <- htmltools::tagQuery(ui)$find(
+      paste0("#dp_", key, "_answers .pma-dp-col-chart"))
+    expect_match(as.character(chart_col$selectedTags()[[1]]),
+                 sprintf('id="%s"', STEP3_PAGE_FLOWCHART[[key]]),
+                 fixed = TRUE, info = key)
+  }
+  # The old closed "Show how this was decided" disclosure is gone.
+  expect_false(grepl("Show how this was decided",
+                     as.character(ui), fixed = TRUE))
+  expect_null(EDU_COPY$domain_page$decision_summary)
+  # The chart is drawn above the answers, not hidden.
+  css <- paste(readLines(file.path(PMA_APP_ROOT, "www", "node-panels.css")),
+               collapse = "\n")
+  expect_match(css, ".pma-dp-col-chart { order: -1; }", fixed = TRUE)
+})
+
+test_that("the chart never renders below a readable width", {
+  css <- paste(readLines(file.path(PMA_APP_ROOT, "www", "node-panels.css")),
+               collapse = "\n")
+  # The rule: chart text at 11px or more. Every figure is drawn 960 units
+  # wide; its smallest text size sets the minimum svg width.
+  fig_dir <- Filter(dir.exists, c(
+    file.path(PMA_APP_ROOT, "_pmatools_inst", "figures"),
+    file.path(dirname(PMA_APP_ROOT), "inst", "figures")))
+  skip_if(!length(fig_dir), "no figures directory in this checkout")
+  for (fig in c("rob", "incon", "impre", "indirect", "pubias")) {
+    svg <- paste(readLines(file.path(fig_dir[[1]], paste0(fig, ".svg")),
+                           warn = FALSE), collapse = "\n")
+    width <- as.numeric(sub('^.*viewBox="0 0 ([0-9.]+) .*$', "\\1",
+                            regmatches(svg, regexpr('viewBox="[^"]+"', svg))))
+    sizes <- as.numeric(sub("font-size:\\s*([0-9.]+).*", "\\1",
+                            regmatches(svg, gregexpr("font-size:\\s*[0-9.]+",
+                                                     svg))[[1]]))
+    smallest <- min(sizes[sizes > 0], 14)
+    expect_gte(STEP3_CHART_MIN_WIDTH_PX * smallest / width, 11 - 1e-9)
+  }
+  # The stylesheet applies that minimum to the chart svg, and the svg sits
+  # in its own sideways-scrolling box, so the page never scrolls.
+  min_css <- regmatches(css, regexpr(
+    "\\.pma-fc-scroll \\.pma-flowchart svg[^{]*\\{[^}]*\\}", css))
+  expect_length(min_css, 1L)
+  expect_match(min_css, sprintf("min-width: %dpx", STEP3_CHART_MIN_WIDTH_PX),
+               fixed = TRUE)
+  expect_match(css, "overflow-x: auto", fixed = TRUE)
+  # The narrow-screen aids are in the chart column.
+  col <- as.character(step3_answers_pair("answers", "chart"))
+  expect_match(col, "Scroll the chart sideways", fixed = TRUE)
+  expect_match(col, 'data-pma-fc-open="true"', fixed = TRUE)
+  expect_match(col, "Open full size", fixed = TRUE)
+  expect_match(col, 'class="pma-fc-scroll"', fixed = TRUE)
 })

@@ -5,7 +5,8 @@
 # ids, classes and data- attributes those files select on. It also reads
 # app.R as text to check the static UI carries the splash, skip link, header
 # and tour stops, and that the "Before you start" modal is gone - app.R
-# cannot be sourced here, because it ends in shinyApp().
+# cannot be sourced here, because it ends in shinyApp(). Since 3.14.0 it also
+# pins that the app is light only and that every busy state has a spinner.
 
 library(testthat)
 
@@ -13,6 +14,11 @@ html_of <- function(tag) as.character(htmltools::renderTags(tag)$html)
 
 app_source <- function() {
   paste(readLines(file.path(PMA_APP_ROOT, "app.R"), warn = FALSE),
+        collapse = "\n")
+}
+
+read_www <- function(file) {
+  paste(readLines(file.path(PMA_APP_ROOT, "www", file), warn = FALSE),
         collapse = "\n")
 }
 
@@ -30,21 +36,14 @@ test_that("the skip link targets the main landmark", {
                sprintf('href="#%s"', PMA_MAIN_ID), fixed = TRUE)
 })
 
-test_that("the theme toggle offers Auto, Light and Dark, Auto pressed", {
-  html <- html_of(pma_theme_toggle())
-  for (value in c("auto", "light", "dark")) {
-    expect_match(html, sprintf('data-pma-theme="%s"', value), fixed = TRUE)
-  }
-  expect_match(html, 'aria-label="Colour theme"', fixed = TRUE)
-  expect_equal(lengths(regmatches(html, gregexpr('aria-pressed="true"', html))),
-               1L)
-})
-
-test_that("the header carries the theme toggle and a tour button", {
+test_that("the header has a tour button and no theme toggle", {
   html <- html_of(pma_app_header())
-  expect_match(html, "pma-theme-toggle", fixed = TRUE)
+  expect_false(grepl("pma-theme", html, fixed = TRUE))
+  expect_false(grepl("Colour theme", html, fixed = TRUE))
+  expect_false(grepl("Dark", html, fixed = TRUE))
   expect_match(html, "data-pma-tour-start", fixed = TRUE)
   expect_match(html, "<h1>pmatools</h1>", fixed = TRUE)
+  expect_false(exists("pma_theme_toggle"))
 })
 
 test_that("the intro banner carries the caveat, a dismiss and a tour button", {
@@ -58,12 +57,30 @@ test_that("the intro banner carries the caveat, a dismiss and a tour button", {
   expect_match(html, 'aria-label="Dismiss: Before you start"', fixed = TRUE)
 })
 
-test_that("the boot script reads both storage keys inside try/catch", {
+test_that("the boot script always sets light and never dark", {
   js <- pma_shell_boot_js()
-  expect_match(js, PMA_THEME_STORAGE_KEY, fixed = TRUE)
+  expect_match(js, "d.setAttribute('data-bs-theme','light')", fixed = TRUE)
+  expect_false(grepl("dark", js, fixed = TRUE))
+  expect_false(grepl("matchMedia", js, fixed = TRUE))
+  # The old theme choice is deleted, never read; the banner key is read.
+  # Both storage accesses are in try/catch.
+  expect_match(js, sprintf("localStorage.removeItem('%s')",
+                           PMA_THEME_STORAGE_KEY), fixed = TRUE)
+  expect_false(grepl(sprintf("getItem('%s')", PMA_THEME_STORAGE_KEY), js,
+                     fixed = TRUE))
   expect_match(js, PMA_INTRO_DISMISSED_KEY, fixed = TRUE)
   expect_equal(lengths(regmatches(js, gregexpr("try\\{", js))), 2L)
-  expect_match(js, "data-bs-theme", fixed = TRUE)
+
+  meta <- html_of(pma_shell_boot())
+  expect_match(meta, 'name="color-scheme" content="light"', fixed = TRUE)
+  expect_false(grepl("light dark", meta, fixed = TRUE))
+
+  shell <- read_www("shell.js")
+  expect_false(grepl("prefers-color-scheme", shell, fixed = TRUE))
+  expect_false(grepl("pma-theme-btn", shell, fixed = TRUE))
+  expect_match(shell, "root.setAttribute('data-bs-theme', 'light')",
+               fixed = TRUE)
+  expect_false(grepl("'dark'", shell, fixed = TRUE))
 })
 
 test_that("every tour stop has copy and a target, and they line up", {
@@ -99,23 +116,59 @@ test_that("app.R's static UI carries the shell and no intro modal", {
   expect_match(src, "R/app_shell.R", fixed = TRUE)
 })
 
-test_that("the shell's client files exist and theme.css guards dark mode", {
-  for (f in c("theme.css", "shell.css", "shell.js", "tour.js")) {
+test_that("the shell's client files exist and the app is light only", {
+  for (f in c("theme.css", "shell.css", "busy.css", "shell.js", "tour.js")) {
     expect_true(file.exists(file.path(PMA_APP_ROOT, "www", f)), info = f)
   }
-  css <- paste(readLines(file.path(PMA_APP_ROOT, "www", "theme.css")),
-               collapse = "\n")
-  expect_match(css, "@media (prefers-color-scheme: dark)", fixed = TRUE)
-  expect_match(css, ':root:not([data-theme="light"])', fixed = TRUE)
-  expect_match(css, ':root[data-theme="dark"]', fixed = TRUE)
+  css <- read_www("theme.css")
+  expect_match(css, "color-scheme: light;", fixed = TRUE)
   expect_match(css, "prefers-reduced-motion", fixed = TRUE)
   expect_match(css, ":focus-visible", fixed = TRUE)
+  # No dark palette in any of the app's stylesheets.
+  for (f in list.files(file.path(PMA_APP_ROOT, "www"), pattern = "[.]css$")) {
+    sheet <- read_www(f)
+    expect_false(grepl("prefers-color-scheme: dark", sheet, fixed = TRUE),
+                 info = f)
+    expect_false(grepl('data-theme="dark"', sheet, fixed = TRUE), info = f)
+    expect_false(grepl('data-bs-theme="dark"', sheet, fixed = TRUE),
+                 info = f)
+  }
 })
 
-read_www <- function(file) {
-  paste(readLines(file.path(PMA_APP_ROOT, "www", file), warn = FALSE),
-        collapse = "\n")
-}
+test_that("the busy pill, the splash and Run analysis all have a spinner", {
+  busy <- html_of(pma_busy_bar())
+  expect_match(busy, 'id="pma-busy"', fixed = TRUE)
+  expect_match(busy, 'id="pma-busy-pill"', fixed = TRUE)
+  expect_match(busy, 'class="pma-spinner" aria-hidden="true"', fixed = TRUE)
+  expect_match(busy, 'role="status" aria-live="polite"', fixed = TRUE)
+  # The live region is empty while idle; shell.js writes the words.
+  expect_match(busy, 'aria-live="polite"></span>', fixed = TRUE)
+  expect_match(html_of(pma_splash()), 'class="pma-spinner"', fixed = TRUE)
+
+  css <- read_www("busy.css")
+  expect_match(css, "@keyframes pma-spin", fixed = TRUE)
+  expect_match(css, ".pma-busy-on .pma-busy-pill", fixed = TRUE)
+  expect_match(css, ".pma-btn-busy::before", fixed = TRUE)
+  expect_match(css, ".recalculating", fixed = TRUE)
+  # Under reduced motion every spinner is a still dotted ring.
+  reduced <- regmatches(css, regexpr(
+    "(?s)@media \\(prefers-reduced-motion: reduce\\) \\{.*", css,
+    perl = TRUE))
+  expect_length(reduced, 1L)
+  expect_match(reduced, "animation: none", fixed = TRUE)
+  expect_match(reduced, "border-style: dotted", fixed = TRUE)
+
+  js <- read_www("shell.js")
+  expect_match(js, "var BUSY_DELAY_MS = 300;", fixed = TRUE)
+  expect_match(js, "var BUSY_TEXT = 'Calculating\\u2026';", fixed = TRUE)
+  expect_match(js, "var RUN_BUTTON = '#run_ma';", fixed = TRUE)
+  expect_match(js, "aria-busy", fixed = TRUE)
+  expect_match(js, "pma-busy-pill-anchored", fixed = TRUE)
+  # Shiny's own per-output spinner is off, so no output gets two.
+  expect_match(app_source(),
+               "useBusyIndicators(spinners = FALSE, pulse = FALSE)",
+               fixed = TRUE)
+})
 
 test_that("the tour never navigates or clicks anything in the app", {
   # Leaving Step 3 rebuilds it and drops its domain confirmations, and
@@ -158,11 +211,9 @@ test_that("the header takes the Session menu when it is defined", {
   })
   html <- html_of(pma_app_header())
   expect_match(html, "pma-session-menu", fixed = TRUE)
-  # Between the Tour button and the theme toggle.
+  # After the Tour button.
   expect_lt(regexpr("data-pma-tour-start", html, fixed = TRUE),
             regexpr("pma-session-menu", html, fixed = TRUE))
-  expect_lt(regexpr("pma-session-menu", html, fixed = TRUE),
-            regexpr("pma-theme-toggle", html, fixed = TRUE))
   css <- read_www("shell.css")
   expect_match(css, ".pma-header-tools .pma-session-menu > :not(summary)",
                fixed = TRUE)

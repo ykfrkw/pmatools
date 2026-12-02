@@ -39,7 +39,7 @@
      above is the exported SoF palette, and two of its foregrounds (green,
      amber) fall short of WCAG AA on their own pastel; these keep the pastel
      and darken the text to >= 6:1. Every on-screen chip, badge and pill reads
-     these. www/theme.css redefines them for the dark theme. */
+     these. The app is light only (www/theme.css). */
   --cert-high-bg:     #d7e8d3;  --cert-high-fg:     #1b5e1a;
   --cert-moderate-bg: #cccce9;  --cert-moderate-fg: #01008b;
   --cert-low-bg:      #f8edd7;  --cert-low-fg:      #7a4f00;
@@ -425,22 +425,6 @@ a.pma-domain-jump { font-weight: 600; text-decoration: underline; }
   font-style: italic;
   color: hsl(var(--muted-foreground));
 }
-
-/* Publication-bias wizard breadcrumb: the answered nodes, each re-openable,
-   plus the computed Q2 step. Without it a one-question-at-a-time wizard is a
-   trap. */
-.pma-crumbs {
-  margin: 0.25rem 0 0.75rem;
-  padding-left: 0.6rem;
-  border-left: 3px solid hsl(var(--border));
-}
-.pma-crumb {
-  font-size: 0.85rem;
-  color: hsl(var(--muted-foreground));
-  line-height: 1.6;
-}
-.pma-crumb strong { color: hsl(var(--foreground)); }
-.pma-crumb-auto { font-style: italic; }
 
 /* The one live wizard question. Every node's body is wrapped in this, because
    a bare heading and a radio group read exactly like the reference plots and

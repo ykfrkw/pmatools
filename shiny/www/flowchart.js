@@ -1,32 +1,39 @@
-/* flowchart.js — light up the branch a domain judgment actually took, and let
- * the reviewer answer a decision node from the chart itself.
+/* flowchart.js — light up the branch a domain judgment actually took, number
+ * the decision nodes, chip each with its state, and make each a button
+ * that opens its detail panel.
  *
  * Every `.pma-flowchart` wrapper carries an inlined SVG (see pma_flowchart()
- * in R/judgment_display.R) plus two attributes:
+ * in R/judgment_display.R) plus three attributes:
  *
  *   data-pma-path   a space-separated list of element ids inside that SVG.
  *                   This file adds the class `pma-fc-on` to each of them;
  *                   www/shadcn.css does the rest, and does it with stroke
  *                   WIDTH as well as colour so the highlight survives a
  *                   black-and-white print.
- *   data-pma-nodes  JSON from pma_flowchart_nodes_json() (R/flowchart_nodes.R):
- *                   which decision nodes answer an EXISTING Step 3 input, the
- *                   choices that input offers, and the two edges whose lit
- *                   state says which way the route goes. Those nodes become
- *                   buttons (role, tabindex, aria-label, a pencil mark) that
- *                   open a small popover (www/flowchart-popover.js, which
- *                   reads the helpers this file puts on window.pmaFlowchart);
- *                   its Auto / Yes / No buttons set the same input through its
- *                   own Shiny binding, exactly as a click on the radio would.
- *                   A node whose input is not on
- *                   the page (a publication-bias wizard question the wizard is
- *                   not standing on, a hidden conditional panel) is left
- *                   plain. Nothing here decides an answer.
+ *   data-pma-steps  JSON from pma_flowchart_steps_json()
+ *                   (R/step3_node_cards.R): every decision node's badge
+ *                   ("Q1", "Q2", ...), title and kind. Each such node gets
+ *                   the badge drawn on its corner, a state chip on its
+ *                   bottom-right edge ("No · auto", "Yes · you", "Your
+ *                   answer needed"; none off the route, where the node is
+ *                   muted), a hidden ring (shown on hover, focus and while
+ *                   its panel is open), and role="button" with the label
+ *                   "Q2: <question>, <state>. Show details". Opening the
+ *                   panel is www/flowchart-panels.js's.
+ *   data-pma-nodes  JSON from pma_flowchart_nodes_json()
+ *                   (R/flowchart_nodes.R): which nodes an existing Step 3
+ *                   input answers, read here only to name the answer.
+ *   data-pma-answers  JSON from pma_flowchart_node_answers()
+ *                   (R/step3_node_answers.R): each node's answer on the
+ *                   route, worded on the server, or what it would answer
+ *                   if reached. Never read off the edge labels here.
+ *   data-pma-pending  the node a question is waiting on, if any: on the
+ *                   route though nothing of it is lit yet.
  *
  * The ids come from the package: each assessor records a `flow_path` fact
  * naming the nodes it traversed, and tests/testthat/test-flowchart-nodes.R
  * asserts those names exist in the figure. The SVG bytes are not rewritten;
- * only attributes and one marker <text> per editable node are added.
+ * only attributes, one badge and one ring per numbered node are added.
  *
  * SAME SHAPE AS required-fields.js, and for the same reason: Step 3's body is
  * rebuilt by renderUI, which throws the DOM away, so this file is loaded as
@@ -38,64 +45,35 @@
   'use strict';
 
   var ON = 'pma-fc-on';
-  var EDITABLE = 'pma-fc-editable';
+  var STEP = 'pma-fc-step';
   var SVGNS = 'http://www.w3.org/2000/svg';
 
-  // ----- Inputs, through their own Shiny bindings ------------------------
-  // Page-level lookup for the Step 3 widgets and outputs a node names. These
-  // are HTML ids outside any chart, unlike the SVG ids byId() resolves.
+  // ----- Inputs, read through their own Shiny bindings --------------------
+  // Page-level lookup for the Step 3 widgets a node names. These are HTML
+  // ids outside any chart, unlike the SVG ids byId() resolves.
   function pageEl(id) {
     return document.querySelector('[id="' + id + '"]:not(svg *)');
   }
 
-  function inputEl(id) {
-    var el = pageEl(id);
-    if (!el) return null;
-    var jq = window.jQuery;
-    if (!jq || !jq(el).data('shiny-input-binding')) return null;
-    return el;
-  }
-
-  // Inside a conditionalPanel that is currently hidden: the question is not
-  // asked on this route, so the chart must not answer it either.
-  function hiddenByCondition(el) {
-    for (var a = el; a && a !== document.body; a = a.parentElement) {
-      if (a.classList && a.classList.contains('shiny-panel-conditional') &&
-          window.getComputedStyle(a).display === 'none') return true;
-    }
-    return false;
-  }
-
-  function available(id) {
-    var el = inputEl(id);
-    return !!el && !hiddenByCondition(el);
-  }
-
   function currentValue(id) {
-    var el = inputEl(id);
-    if (!el) return null;
-    var v = window.jQuery(el).data('shiny-input-binding').getValue(el);
+    var el = pageEl(id);
+    var jq = window.jQuery;
+    if (!el || !jq) return null;
+    var binding = jq(el).data('shiny-input-binding');
+    if (!binding) return null;
+    var v = binding.getValue(el);
     return (v === undefined || v === '') ? null : v;
   }
 
-  function setValue(id, value) {
-    var el = inputEl(id);
-    if (!el) return false;
-    window.jQuery(el).data('shiny-input-binding')
-      .receiveMessage(el, { value: value });
-    return true;
-  }
-  window.pmaSetInputViaBinding = setValue;
-
   // ----- Reading the chart ------------------------------------------------
-  function specOf(wrap) {
-    var raw = wrap.getAttribute('data-pma-nodes') || '';
-    if (wrap.__pmaNodesRaw === raw) return wrap.__pmaNodes;
-    var parsed = {};
-    if (raw) { try { parsed = JSON.parse(raw) || {}; } catch (e) { parsed = {}; } }
-    wrap.__pmaNodesRaw = raw;
-    wrap.__pmaNodes = parsed;
-    return parsed;
+  function parsed(wrap, attr) {
+    var raw = wrap.getAttribute(attr) || '';
+    var cache = wrap.__pmaParsed || (wrap.__pmaParsed = {});
+    if (cache[attr] && cache[attr].raw === raw) return cache[attr].value;
+    var value = {};
+    if (raw) { try { value = JSON.parse(raw) || {}; } catch (e) { value = {}; } }
+    cache[attr] = { raw: raw, value: value };
+    return value;
   }
 
   function byId(wrap, id) {
@@ -103,84 +81,158 @@
     return id ? wrap.querySelector('[id="' + id + '"]') : null;
   }
 
-  function routeWord(wrap, spec) {
-    var y = byId(wrap, spec.yes_edge), n = byId(wrap, spec.no_edge);
-    if (y && y.classList.contains(ON)) return 'Yes';
-    if (n && n.classList.contains(ON)) return 'No';
-    return 'not reached';
+  // A route exists once anything is lit, or once a question is waiting on
+  // a node (data-pma-pending: the publication-bias wizard's current node).
+  function hasPath(wrap) {
+    return (wrap.getAttribute('data-pma-path') || '').trim().length > 0 ||
+      !!wrap.getAttribute('data-pma-pending');
   }
 
-  function choiceLabel(spec, value) {
-    if (value === null) return 'unanswered';
-    for (var i = 0; i < spec.choices.length; i++) {
-      if (spec.choices[i].value === value) return spec.choices[i].label;
+  // Where the route stands at one node. Reached = lit OR pending; only a
+  // node that is neither is off the route. The words come from the server
+  // (data-pma-answers, R/step3_node_answers.R): `answer` on the route,
+  // `if_reached` off it when the data say what the node would answer.
+  function routeAt(wrap, nodeId) {
+    var g = byId(wrap, nodeId);
+    var pending = wrap.getAttribute('data-pma-pending') === nodeId;
+    var a = parsed(wrap, 'data-pma-answers')[nodeId] || {};
+    return {
+      reached: !!(g && g.classList.contains(ON)) || pending,
+      pending: pending,
+      answer: a.answer || '',
+      // A statement node (RoB's "appreciable evidence") has no Yes / No:
+      // a few words for the chip and a sentence for its panel.
+      statement: a.statement || '',
+      detail: a.detail || '',
+      // Who answered, from the rating (R/step3_node_attribution.R).
+      by: a.by || '',
+      byNote: a.by_note || '',
+      ifReached: a.if_reached || ''
+    };
+  }
+
+  // Who gave a reached node its answer, when the server did not say (a
+  // chart rendered without `by`): "auto" (an input left on Auto, or a
+  // question asked with nothing chosen yet), "you" (an input set by the
+  // reviewer), "data" (a node the package computes).
+  function answeredBy(wrap, nodeId, step) {
+    var spec = parsed(wrap, 'data-pma-nodes')[nodeId];
+    if (spec) {
+      if (!pageEl(spec.input)) return 'you';
+      var v = currentValue(spec.input);
+      return (v === null || (spec.auto && v === spec.auto)) ? 'auto' : 'you';
     }
-    return String(value);
+    return step && step.kind === 'derived' ? 'data' : '';
   }
 
-  function computedText(spec) {
-    if (!spec.computed) return '';
-    var el = pageEl(spec.computed);
-    return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  // The node's state, as its chip, its label and its list row word it:
+  // kind is 'none' before a route, 'pending', 'off' (not reached) or 'on'.
+  function nodeState(wrap, nodeId, step) {
+    if (!hasPath(wrap)) return { kind: 'none', text: '' };
+    var r = routeAt(wrap, nodeId);
+    if (r.pending) return { kind: 'pending', text: 'Your answer needed' };
+    if (!r.reached) return { kind: 'off', text: '', ifReached: r.ifReached };
+    if (r.statement) return { kind: 'on', text: r.statement };
+    var by = r.by || answeredBy(wrap, nodeId, step);
+    if (by && r.byNote) by += ' (' + r.byNote + ')';
+    var text = r.answer ? r.answer + (by ? ' · ' + by : '') : '';
+    return { kind: 'on', text: text };
   }
 
-  function isManual(spec, value) {
-    return value !== null && spec.auto !== undefined && value !== spec.auto;
-  }
-
-  function nodeLabel(wrap, spec) {
-    var v = currentValue(spec.input);
-    return spec.question + ' Current answer: ' + choiceLabel(spec, v) +
-      (isManual(spec, v) ? ' (your own)' : '') +
-      '. Route on the chart: ' + routeWord(wrap, spec) +
-      '. Activate to change the answer.';
+  function nodeLabel(wrap, nodeId, step) {
+    var s = nodeState(wrap, nodeId, step);
+    var state = s.kind === 'none' ? 'not rated yet'
+      : s.kind === 'off' ? 'not reached on this route'
+      : (s.text || 'on the route');
+    return step.badge + ': ' + step.title + ', ' + state + '. Show details';
   }
 
   // ----- Painting ---------------------------------------------------------
-  function addMark(g) {
-    if (g.querySelector('.pma-fc-edit-mark')) return;
-    var rect = g.querySelector('rect');
-    if (!rect) return;
-    var x = parseFloat(rect.getAttribute('x')) + parseFloat(rect.getAttribute('width')) - 8;
-    var y = parseFloat(rect.getAttribute('y')) + 15;
-    var t = document.createElementNS(SVGNS, 'text');
-    t.setAttribute('class', 'pma-fc-edit-mark');
-    t.setAttribute('x', String(x));
-    t.setAttribute('y', String(y));
-    t.setAttribute('text-anchor', 'end');
-    t.setAttribute('aria-hidden', 'true');
-    t.textContent = '✎';
-    g.appendChild(t);
+  function svgEl(name, attrs) {
+    var el = document.createElementNS(SVGNS, name);
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) el.setAttribute(k, attrs[k]);
+    }
+    return el;
   }
 
-  function paintNodes(wrap) {
-    var nodes = specOf(wrap);
-    for (var id in nodes) {
-      if (!Object.prototype.hasOwnProperty.call(nodes, id)) continue;
-      var g = byId(wrap, id), spec = nodes[id];
+  // The badge sits on the node's top-left corner and the ring just outside
+  // its box; both are drawn once and survive a repaint. The ring goes first
+  // so the node's own box and text stay on top of it.
+  function decorate(g, badge) {
+    if (g.querySelector('.pma-fc-badge')) return;
+    var rect = g.querySelector('rect');
+    if (!rect) return;
+    var x = parseFloat(rect.getAttribute('x'));
+    var y = parseFloat(rect.getAttribute('y'));
+    var w = parseFloat(rect.getAttribute('width'));
+    var h = parseFloat(rect.getAttribute('height'));
+    g.insertBefore(svgEl('rect', {
+      'class': 'pma-fc-ring', x: x - 6, y: y - 6, width: w + 12, height: h + 12,
+      rx: 10, ry: 10, 'aria-hidden': 'true'
+    }), g.firstChild);
+    var mark = svgEl('g', { 'class': 'pma-fc-badge', 'aria-hidden': 'true' });
+    mark.appendChild(svgEl('circle', { cx: x + 4, cy: y + 4, r: 16 }));
+    var t = svgEl('text', { x: x + 4, y: y + 9, 'text-anchor': 'middle' });
+    t.textContent = badge;
+    mark.appendChild(t);
+    g.appendChild(mark);
+    // The state chip, straddling the box's bottom-right edge; its words
+    // and width are set on every paint (paintChip).
+    var chip = svgEl('g', { 'class': 'pma-fc-chip', 'aria-hidden': 'true' });
+    chip.appendChild(svgEl('rect', { rx: 10, ry: 10, height: 20 }));
+    chip.appendChild(svgEl('text', { 'text-anchor': 'middle' }));
+    chip.__box = { x: x, y: y, w: w, h: h };
+    g.appendChild(chip);
+  }
+
+  // Text width is estimated, not measured: a chart in a hidden tab measures
+  // as zero, and the chip has to be right when the tab is opened.
+  var CHIP_CHAR_PX = 6.6;
+  var CHIP_PAD_PX = 18;
+  var CHIP_MAX_CHARS = 44;
+  function paintChip(g, state) {
+    var chip = g.querySelector('.pma-fc-chip');
+    if (!chip || !chip.__box) return;
+    var text = state.text || '';
+    if (text.length > CHIP_MAX_CHARS) text = text.slice(0, CHIP_MAX_CHARS - 1) + '…';
+    chip.setAttribute('class', 'pma-fc-chip pma-fc-chip-' + state.kind);
+    chip.style.display = text ? '' : 'none';
+    if (!text) return;
+    var b = chip.__box;
+    var width = Math.round(text.length * CHIP_CHAR_PX + CHIP_PAD_PX);
+    var left = b.x + b.w - width - 8;
+    var top = b.y + b.h - 10;
+    var rect = chip.querySelector('rect');
+    rect.setAttribute('x', left); rect.setAttribute('y', top);
+    rect.setAttribute('width', width);
+    var t = chip.querySelector('text');
+    t.setAttribute('x', left + width / 2); t.setAttribute('y', top + 14);
+    t.textContent = text;
+  }
+
+  function paintSteps(wrap) {
+    var steps = parsed(wrap, 'data-pma-steps');
+    for (var id in steps) {
+      if (!Object.prototype.hasOwnProperty.call(steps, id)) continue;
+      var g = byId(wrap, id);
       if (!g) continue;
-      if (available(spec.input)) {
-        g.classList.add(EDITABLE);
-        g.classList.toggle('pma-fc-manual', isManual(spec, currentValue(spec.input)));
-        g.setAttribute('tabindex', '0');
-        g.setAttribute('role', 'button');
-        g.setAttribute('aria-haspopup', 'dialog');
-        g.setAttribute('aria-label', nodeLabel(wrap, spec));
-        addMark(g);
-      } else {
-        g.classList.remove(EDITABLE, 'pma-fc-manual');
-        ['tabindex', 'role', 'aria-haspopup', 'aria-label'].forEach(function (a) {
-          g.removeAttribute(a);
-        });
-        var mark = g.querySelector('.pma-fc-edit-mark');
-        if (mark) mark.parentNode.removeChild(mark);
-      }
+      decorate(g, steps[id].badge);
+      var state = nodeState(wrap, id, steps[id]);
+      paintChip(g, state);
+      g.classList.add(STEP);
+      g.classList.toggle('pma-fc-off', state.kind === 'off');
+      g.classList.toggle('pma-fc-pending', state.kind === 'pending');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', 'button');
+      g.setAttribute('data-pma-node', id);
+      g.setAttribute('aria-label', nodeLabel(wrap, id, steps[id]));
     }
   }
 
   function paintOne(wrap) {
-    var spec = wrap.getAttribute('data-pma-path') || '';
-    var want = spec.split(/\s+/).filter(function (s) { return s.length > 0; });
+    var want = (wrap.getAttribute('data-pma-path') || '').split(/\s+/)
+      .filter(function (s) { return s.length > 0; });
 
     // Clear first: the wrapper may be a re-render of a previous analysis
     // whose path went elsewhere, and a stale highlight is worse than none.
@@ -191,7 +243,9 @@
       var el = byId(wrap, want[j]);
       if (el && el.classList) el.classList.add(ON);
     }
-    paintNodes(wrap);
+    paintSteps(wrap);
+    // The panels and the list follow the route the chart now shows.
+    if (window.pmaFlowchartPanels) window.pmaFlowchartPanels.sync(wrap);
   }
 
   function paintAll() {
@@ -199,14 +253,11 @@
     for (var i = 0; i < wraps.length; i++) paintOne(wraps[i]);
   }
 
-
-  // The popover (www/flowchart-popover.js) works through these. Reassigned
-  // on every execution, so it always reaches the current definitions.
+  // www/flowchart-panels.js works through these. Reassigned on every
+  // execution, so it always reaches the current definitions.
   window.pmaFlowchart = {
-    EDITABLE: EDITABLE, specOf: specOf, byId: byId, pageEl: pageEl,
-    available: available, currentValue: currentValue, setValue: setValue,
-    routeWord: routeWord, choiceLabel: choiceLabel,
-    computedText: computedText, paintOne: paintOne
+    STEP: STEP, parsed: parsed, byId: byId, hasPath: hasPath,
+    routeAt: routeAt, nodeState: nodeState, paintOne: paintOne, paintAll: paintAll
   };
 
   paintAll();
@@ -220,11 +271,11 @@
     var repaint = function () {
       if (queued) return;
       queued = true;
-      setTimeout(function () { queued = false; paintAll(); }, 0);
+      setTimeout(function () { queued = false; window.pmaFlowchart.paintAll(); }, 0);
     };
     if (jq) {
       // Charts arrive inside uiOutputs that render after this script runs,
-      // and an answer given on the radio changes the label a node carries.
+      // and an answer given in a panel changes its node's chip and label.
       jq(document).on('shiny:value shiny:inputchanged shiny:conditional',
                       repaint);
     }

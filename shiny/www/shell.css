@@ -1,16 +1,16 @@
-/* shell.css — the page shell: skip link, cold-start splash, busy bar, header
- * with theme toggle, footer, the "Before you start" banner, the guided tour,
- * and the scrolling tab strip's fade edges.
+/* shell.css — the page shell: skip link, cold-start splash, header,
+ * footer, the "Before you start" banner, the guided tour, and the
+ * scrolling tab strip's fade edges. How a wait shows (busy bar, the
+ * "Calculating…" pill, spinners, recalculating outputs) is www/busy.css.
  *
  * Reads: the markup built in R/app_shell.R (ids and classes pinned by
- * tests/testthat/test-app-shell.R) and the state classes shell.js / tour.js
- * put on <html>: pma-connected, pma-busy-on, pma-intro-dismissed, pma-touring.
- * Colours come only from tokens (shadcn.css, theme.css), so both themes work
- * without a rule here knowing which one is active.
+ * tests/testthat/test-app-shell.R) and the state classes shell.js /
+ * tour.js put on <html> (pma-connected, pma-intro-dismissed,
+ * pma-touring). Colours come only from tokens (shadcn.css).
  *
  * Admission rule: a rule belongs here if it styles something R/app_shell.R
- * builds or a class shell.js / tour.js sets. Component styles inside a step
- * stay in shadcn.css.
+ * builds or a class shell.js / tour.js sets, and is not a wait in progress
+ * (www/busy.css). Component styles inside a step stay in shadcn.css.
  */
 
 /* ---- Skip link: off-screen until focused -------------------------------- */
@@ -65,29 +65,7 @@
   animation: pma-shimmer 1.4s ease-in-out infinite;
 }
 @keyframes pma-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-
-/* ---- Busy bar ------------------------------------------------------------ */
-.pma-busy {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  height: 3px;
-  z-index: 1950;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  pointer-events: none;
-}
-.pma-busy-on .pma-busy { opacity: 1; }
-.pma-busy-fill {
-  position: absolute;
-  top: 0; bottom: 0;
-  width: 35%;
-  background: hsl(var(--focus-ring));
-  animation: pma-busy-slide 1.1s ease-in-out infinite;
-}
-@keyframes pma-busy-slide { from { left: -35%; } to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) {
-  .pma-busy-fill { animation: none; left: 0; width: 100%; opacity: 0.6; }
   .pma-skel-pill, .pma-skel-bar { animation: none; }
 }
 
@@ -107,8 +85,7 @@
 .pma-header-tagline { color: hsl(var(--muted-foreground)); font-size: 0.95rem; }
 .pma-header-tools { display: flex; align-items: center; gap: var(--space-2); }
 
-.pma-shell-btn,
-.pma-theme-btn {
+.pma-shell-btn {
   min-height: 28px;
   padding: 0.2rem 0.65rem;
   font: inherit;
@@ -119,19 +96,7 @@
   border-radius: var(--radius);
   cursor: pointer;
 }
-.pma-shell-btn:hover,
-.pma-theme-btn:hover { background: hsl(var(--muted)); }
-.pma-theme-toggle { display: inline-flex; }
-.pma-theme-btn { border-radius: 0; margin-left: -1px; }
-.pma-theme-btn:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
-.pma-theme-btn:last-child  { border-radius: 0 var(--radius) var(--radius) 0; }
-.pma-theme-btn[aria-pressed="true"] {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  border-color: hsl(var(--primary));
-  position: relative;
-}
-.pma-theme-btn:focus-visible { position: relative; z-index: 1; }
+.pma-shell-btn:hover { background: hsl(var(--muted)); }
 
 .pma-footer {
   border-top: 1px solid hsl(var(--border));

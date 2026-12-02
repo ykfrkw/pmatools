@@ -4,7 +4,7 @@
 
 **Public URL:** https://yuki-furukawa.shinyapps.io/pmatools/
 **Deployment:** shinyapps.io (account: `yuki-furukawa`, appId: `17697029`)
-**App version:** 3.13.0 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.12.0 → 3.13.0 gives the five Step 3 domain tabs one page template (question, evidence at a glance, your answers, decision, technical notes), stat tiles and compact pictures per domain, and inline glossary definitions, replacing the collapsed *Why?*; no rating changes (§3.4.13b); 3.11.0 → 3.12.0 is the second round of UI/UX work, with no rating changes: a Step 1 drop zone, column mapping and live paste check, and a wider collapsible Step 2 panel (§3.2, §3.3); a cold-start splash, an inline "Before you start" banner with a keyboard-operable tour, design tokens with dark mode, and an accessibility pass (§3.1, §4.1a); flowchart decision nodes answerable from the chart, no tooltip over the first node, and Save / Load session (§3.4.12, §3.5.7); 3.10.1 → 3.11.0 makes every Step 3 domain tab verdict-first (a card with the judgment, one reason sentence, Auto / Manual and the reviewed state, the reasoning in a collapsed *Why?*) and adds a sticky live certainty summary panel (§3.4.13a); no rating changes; 3.10.0 → 3.10.1 carries pmatools 0.12.1 (forest layout: no text on the tick labels, one font size, pooled diamonds kept on the axis) and renders plots at 2x pixel density, gives every forest alt text, and adds a "Show data as table" block under the Step 2 and RoB-stratified forests (§3.3.4a); 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
+**App version:** 3.14.0 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.13.0 → 3.14.0 puts each domain page's flowchart above the reviewer's answers, open and at a readable size (never narrower than 880px; it scrolls sideways or opens full size on a narrow screen), with each decision node showing its answer as a chip and opening its question in a detail panel (the answer popover and the stacked cards are gone), makes the app light only, and adds a global "Calculating…" indicator and output spinners; no rating changes (§3.1, §3.4.12, §3.4.13b, §4.1a); 3.12.0 → 3.13.0 gives the five Step 3 domain tabs one page template (question, evidence at a glance, your answers, decision, technical notes), stat tiles and compact pictures per domain, and inline glossary definitions, replacing the collapsed *Why?*; no rating changes (§3.4.13b); 3.11.0 → 3.12.0 is the second round of UI/UX work, with no rating changes: a Step 1 drop zone, column mapping and live paste check, and a wider collapsible Step 2 panel (§3.2, §3.3); a cold-start splash, an inline "Before you start" banner with a keyboard-operable tour, design tokens with dark mode, and an accessibility pass (§3.1, §4.1a); flowchart decision nodes answerable from the chart, no tooltip over the first node, and Save / Load session (§3.4.12, §3.5.7); 3.10.1 → 3.11.0 makes every Step 3 domain tab verdict-first (a card with the judgment, one reason sentence, Auto / Manual and the reviewed state, the reasoning in a collapsed *Why?*) and adds a sticky live certainty summary panel (§3.4.13a); no rating changes; 3.10.0 → 3.10.1 carries pmatools 0.12.1 (forest layout: no text on the tick labels, one font size, pooled diamonds kept on the axis) and renders plots at 2x pixel density, gives every forest alt text, and adds a "Show data as table" block under the Step 2 and RoB-stratified forests (§3.3.4a); 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
 
 ---
 
@@ -91,9 +91,12 @@ shiny/
 │   ├── step3_evidence_ui.R        # stat tiles and compact SVG pictures for those models
 │   ├── step3_domain_page.R        # the five-section domain page template shells (§3.4.13b)
 │   ├── step3_domain_page_server.R # evidence_<key> and tech_notes_<key> outputs
+│   ├── step3_node_cards.R         # one numbered detail panel per flowchart decision node (§3.4.13b)
+│   ├── step3_node_answers.R       # each node's answer / pending state, worded on the server (§3.4.12)
+│   ├── step3_node_attribution.R   # who answered each node (the chip's "· you" / "· auto"), from the rating (§3.4.12)
 │   ├── step4_export.R             # export/download module
 │   ├── ui_helpers.R               # shadcn-style chrome only (card, banner, stepper)
-│   ├── app_shell.R                # page shell: splash, busy bar, header, theme toggle, intro banner, tour stops (§3.1)
+│   ├── app_shell.R                # page shell: splash, busy bar + pill, spinner, header, intro banner, tour stops (§3.1)
 │   ├── outcome_bank.R             # multi-outcome bank: uid, upsert, export set, modals
 │   ├── outcome_provenance.R       # signatures, staleness, per-outcome input registry
 │   ├── judgment_display.R         # certainty badges, verdicts, Core GRADE flowcharts
@@ -105,17 +108,20 @@ shiny/
 ├── _pmatools_inst/                # GENERATED: staged copy of ../inst
 ├── www/
 │   ├── shadcn.css                 # design tokens (light) + component CSS
-│   ├── theme.css                  # dark-theme tokens + widget overrides; focus, target size, reduced motion (§4.1a)
-│   ├── shell.css                  # splash, busy bar, header, intro banner, tour, tab-strip fades (§3.1)
-│   ├── shell.js                   # theme toggle, splash hide, busy bar, banner dismissal, tab strip
+│   ├── theme.css                  # color-scheme: light; focus, target size, reduced motion (§4.1a)
+│   ├── shell.css                  # splash, header, intro banner, tour, tab-strip fades (§3.1)
+│   ├── busy.css                   # busy bar + pill, spinners, recalculating overlay (§3.1)
+│   ├── shell.js                   # light only, splash hide, busy indicator, Run analysis spinner, banner, tab strip
 │   ├── tour.js                    # the guided tour (§3.1.2)
 │   ├── required-fields.js         # the two-tier required-field marking (§3.3.6)
-│   ├── flowchart.js               # lights up the branch each domain took
-│   ├── flowchart-popover.js       # the Auto / Yes / No popover of a clickable node (§3.4.12)
+│   ├── flowchart.js               # lights up the branch each domain took; Q badges and rings
+│   ├── flowchart-panels.js        # node -> question detail panels, route state, pending prompt (§3.4.12)
+│   ├── flowchart-dialog.js        # "Open full size": the chart's copy in a <dialog> (§3.4.13b)
 │   ├── session.js                 # browser half of Load session (§3.5.7)
-│   ├── pma-ux.css                 # editable nodes, popover, session controls
+│   ├── pma-ux.css                 # node rings and Q badges, session controls
 │   ├── step3-ui.js                # summary-panel rows, aria-current, phone toggle; open-state of Step 3 disclosures (§3.4.13a)
 │   ├── domain-page.css            # domain page template, evidence tiles/pictures, glossary (§3.4.13b)
+│   ├── node-panels.css            # section 3: chart column, node panels, question list, dialog (§3.4.13b)
 │   ├── glossary.js                # glossary popovers: toggle, Escape, focus return (§3.4.13b)
 │   └── embed-height.js            # posts document height to the WordPress embed
 ├── tests/
@@ -240,14 +246,28 @@ in `www/shell.css` and `www/theme.css`.
   `role="alert"` notice that `shell.js` un-hides on `shiny:disconnected` —
   only after the app had connected — saying the connection was lost and
   offering **Reload**. Fixed, above Shiny's own grey overlay.
-- **Busy bar** (`pma_busy_bar()`): a 3px indeterminate line along the top edge,
-  shown 250ms after `shiny:busy` and hidden on `shiny:idle`. It replaces
-  Shiny's own "pulse" (`useBusyIndicators(pulse = FALSE)`); the per-output
-  spinners stay. Static (not animated) under `prefers-reduced-motion`.
-- **Header**: "pmatools" and the tagline, then a **Tour** button, the
+- **Busy indicator** (`pma_busy_bar()`, 3.14.0): a 3px indeterminate line
+  along the top edge (`aria-hidden`) and a **"Calculating…" pill** with a
+  spinner, both shown once Shiny has been busy for 300ms (`BUSY_DELAY_MS` in
+  `shell.js`) and hidden on `shiny:idle`, so a quick recompute shows
+  nothing. The pill's text is a `role="status"` `aria-live="polite"` region
+  that `shell.js` fills only while busy and empties on idle. In a normal tab
+  the pill is fixed at the top centre; inside the WordPress iframe (detected
+  as `window.parent !== window`), which is as tall as the page, it is placed
+  absolutely just above the control the reviewer last clicked or focused,
+  which is on screen. They replace Shiny's own pulse and per-output spinners
+  (`useBusyIndicators(spinners = FALSE, pulse = FALSE)`): a recalculating
+  plot, image, htmlwidget or table output (`.recalculating`, outside a
+  shinycssloaders container) dims its content and shows a centred ring after
+  300ms (`shell.css`). **Run analysis** (`#run_ma`) gets an inline spinner
+  (`.pma-btn-busy`) and `aria-busy="true"` from its click until Shiny next
+  goes idle after being busy. The splash message carries the same spinner
+  (`pma_spinner()`). Under `prefers-reduced-motion` every spinner is a still
+  dotted ring and the bar is static.
+- **Header**: "pmatools" and the tagline, then a **Tour** button and the
   **Session** menu when `pma_session_menu_ui()` exists (guarded by
-  `exists()`; built in `R/session_server.R`), and the theme toggle
-  (**Auto / Light / Dark**, `aria-pressed` buttons; §4.1a). The Session menu is
+  `exists()`; built in `R/session_server.R`). There is no theme toggle
+  since 3.14.0: the app is light only (§4.1a). The Session menu is
   a `<details>`: `shell.css` styles its summary like the Tour button and floats
   its content as a right-aligned dropdown panel (left-aligned below 576px)
   instead of letting it push the header taller; `shell.js` closes any open
@@ -977,9 +997,10 @@ stratum where the app shows no warning.
 
 #### 3.4.3b Risk of bias — answering Fig 7-2's nodes, and what a refit presents [3.10.0]
 
-**The reviewer can answer both decision nodes.** In section 3 (Your answers)
-of the RoB page (§3.4.13b; before 3.13.0 a collapsed `.inputs_details`
-block under the evaluation), a question card holds two radios, `rob_dominated_answer` ("Is evidence dominated by
+**The reviewer can answer both decision nodes.** In section 3 (Your answers
+and the flowchart) of the RoB page (§3.4.13b; before 3.13.0 a collapsed
+`.inputs_details` block under the evaluation), the dominance and magnitude
+nodes' detail panels hold two radios, `rob_dominated_answer` ("Is evidence dominated by
 high risk of bias studies?") and `rob_substantial_answer` ("Are there
 substantial differences…?"), each with the choices `auto` / `yes` / `no`, and
 a `rob_flowchart_rationale` textarea shown once either leaves Auto. The
@@ -2006,15 +2027,17 @@ k <  10 : !answered(pubias_unpublished)      ? "q4" : "result"
 - **Advancing happens on answer.** One `observeEvent` per input clears
   `pubias_reopen`; the derivation moves on by itself. No `updateTabsetPanel`,
   no manual Next.
-- **A breadcrumb re-opens any answered node, and does nothing else (0.5.1).**
-  `pubias_reopen` is honoured ahead of the derivation, but only for a node the
-  current answers put on the path — so re-opening Q1 and answering "yes" cannot
-  strand the reviewer on a Q3 that no longer exists. Reset by
-  `state$step3_reset()`. `output$pubias_breadcrumb` is now **links only**: it
-  used to restate every answer in prose beside its `PUBIAS_NODE_TITLES` heading,
-  which the lit chart above says better and in the algorithm's own shape. The
-  titles survive as the link text, because two undifferentiated "change" links
-  would be a trap of their own.
+- **A Change link re-opens any answered node, and does nothing else (0.5.1;
+  in the node's panel since 3.14.0).** `pubias_reopen` is honoured ahead of
+  the derivation, but only for a node the current answers put on the path —
+  so re-opening Q1 and answering "yes" cannot strand the reviewer on a Q3
+  that no longer exists. Reset by `state$step3_reset()`. The links
+  (`pubias_open_<node>`) used to sit in a breadcrumb under the chart
+  (`output$pubias_breadcrumb`, removed in 3.14.0); each now sits in its
+  answered node's detail panel, next to the answer (§3.4.13b), and only on
+  a node that is answered and on the current path. `PUBIAS_NODE_TITLES`
+  still names them, because two undifferentiated "change" links would be a
+  trap of their own.
 - **The chart is a progress indicator, drawn before the first answer (0.5.1).**
   `output$pubias_flowchart` renders Figure 9-1 **above** the wizard, from the
   first node onwards, and lights up node by node as answers arrive. The
@@ -2310,7 +2333,7 @@ the nested `<details>` inside it is unwrapped: the one sentence a reviewer needs
 at the override — *"Rate down two levels when the plain language summary
 warrants 'may' rather than 'likely'"* — is now the only thing there, visible.
 The `.inputs_details` closure is gone (3.13.0): the inputs it held are
-question cards in section 3, always open (§3.4.13b).
+detail panels opened from the flowchart nodes in section 3 (§3.4.13b).
 
 **Final certainty.** `other_text` / `other_downgrade` are answers and stay
 open; the rest of Display options collapses.
@@ -2448,7 +2471,7 @@ test loses validity on sparse binary data, and Core GRADE 4 Fig 5 already has a
 branch for "Egger is not available to you" — the one k < 10 takes, which asks
 about registries and unpublished studies instead. `step3_pubias_statistical(k,
 rare_flow)` returns `FALSE` under `rare_flow` at any k, which routes the wizard,
-the breadcrumb, the lit chart and `step3_pubias_k_line()` together;
+the Change links, the lit chart and `step3_pubias_k_line()` together;
 `assess_pubias(rare_flow =)` gates its own Q2 the same way, so the answer the
 reviewer gives at Q4 is the answer that rates the domain. The funnel status dot
 is ⚪ (§3.4.12), unchanged. This adds no node to Fig 5; it routes to one the
@@ -2868,7 +2891,7 @@ Three renderings of the same file, all through `pma_flowchart()` in
 
 | where | `on_ids` | why |
 |---|---|---|
-| in Decision's closed `flow_<key>` disclosure (3.13.0; until then under the verdict in an open `<details class="pma-flowchart-details">`) | the path taken, from the `flow_path` fact | it answers "why this judgment" for a reviewer who asks; the card's reason line answers it for everyone else |
+| in section 3, above the answers and always open (3.14.0; 3.13.0 had it in Decision's closed `flow_<key>` disclosure, earlier versions under the verdict in an open `<details class="pma-flowchart-details">`) | the path taken, from the `flow_path` fact (Publication bias: the answers so far, see the last row) | each decision node is a numbered step whose card sits beside it, so the chart is how the reviewer reads and answers the questions |
 | inside the collapsed "How is this judged?" accordion | none | the plain diagram, as reference |
 | **above the Publication bias wizard**, always visible | the answers so far, from `step3_pubias_flow_ids()` | that tab asks one question at a time, so the chart is what says how much is left; it has to light up before any rating exists. The under-the-verdict copy is suppressed there (`flowchart = FALSE`) so the figure is drawn once |
 
@@ -2891,6 +2914,13 @@ caption — the provenance sentence moved to Technical notes) sits in
 Decision's closed `flow_<key>` disclosure *after* the reviewer's answers,
 Publication bias's included; the wizard's own progress is its breadcrumb.
 `test-flowchart-ui.R` now pins questions before flowchart outputs.
+
+**Amended (3.14.0): the chart is back on screen, above the answers.**
+Section 3 pairs the answers with the chart (`step3_answers_pair()`,
+§3.4.13b). The answers stay first in the source, so `test-flowchart-ui.R`
+is unchanged; CSS draws the chart above them, full width and at a readable
+size. The breadcrumb is gone: its Change links moved into the
+Publication bias node cards.
 
 `pma_flowchart()` reads `_pmatools_inst/figures/<figkey>.svg` (staged path first, a
 local-development fallback second — the same shape `step1_data.R` uses for `extdata`,
@@ -2950,23 +2980,85 @@ current answer), the output carrying the computed answer where there is one, and
 the rationale box a non-Auto answer needs. Nodes the package computes with no
 reviewer input (publication bias Q0, Inconsistency steps 1–2) and the Indirectness
 branches (four-way answers) are not in the table and stay plain.
-`pma_flowchart()` writes the rows of its figure as `data-pma-nodes`;
-`www/flowchart.js` turns each such node into a button (`role="button"`,
-`tabindex="0"`, an `aria-label` with the question, the current answer and the
-route, a dashed outline, a pencil mark, a hover / focus ring) **only while its
-input is on the page and not in a hidden conditional panel** — so a
-publication-bias question is operable while the wizard stands on it. Click, Enter
-or Space opens a popover with the question, the computed answer, the route and
-the choice buttons; a choice is set through the input's own Shiny binding, exactly
-as a click on the radio would be, and a non-Auto answer that needs a rationale
-moves focus to that box (opening its `<details>` if shut). Escape or a click
-outside closes it. The popover lives in `www/flowchart-popover.js`, loaded once in
-`<head>` through `pma_ux_dependency("flowchart-popover.js")`; it reads
-`flowchart.js`'s helpers from `window.pmaFlowchart`. A chart re-rendered while a
-popover is open takes the popover with it, and the next click treats it as
-closed. Styling is `www/pma-ux.css`, which reads the shell's tokens and
-defines none. `tests/testthat/test-flowchart-nodes-map.R` pins every node, edge,
-input, rationale and choice value against the figures and the Step 3 source.
+`pma_flowchart()` writes the rows of its figure as `data-pma-nodes` (only
+`input` and `auto`, the two fields the browser reads), and
+the figure's numbered steps (`pma_flowchart_steps_json()`,
+`R/step3_node_cards.R`) as `data-pma-steps`. The table stays the map from a
+node to its input; `test-flowchart-nodes-map.R` pins every node, edge,
+input, rationale and choice value against the figures and the Step 3
+source.
+
+**Each node opens its question (3.14.0; replaces the 3.12.0 popover).**
+Every decision node of every figure, computed ones included, is a numbered
+step, Q1, Q2… in `PMA_FLOWCHART_STEPS` order, and has exactly one detail
+panel in section 3 (§3.4.13b). `www/flowchart.js` gives each node a `Q`
+badge, a hidden dashed ring, `role="button"`, `tabindex="0"` and an
+`aria-label` ("Q2: <question>, <state>. Show details"), and a **state
+chip** on the box's bottom-right edge: the answer and who gave it ("No ·
+auto", "Yes · you", "Yes · data", "No · from your PICO answers", "No ·
+default"), or "Your answer needed" (accent fill, a gentle stroke pulse,
+still under `prefers-reduced-motion`). An off-route node has no chip and
+is muted (`.pma-fc-off`). Chip width is estimated from the text length (no
+text measuring), capped at 44 characters with an ellipsis; the full text
+is in the label and the panel.
+
+**Who answered** is decided on the server from the rating, not from the
+input alone (`step3_node_attribution()`, `R/step3_node_attribution.R`),
+and sent as `by` / `by_note` in `data-pma-answers`. A manual RoB node
+answer or `large_effect` is "you" only when the domain's facts record it
+as applied (`manual_dominance`, `manual_substantial_difference`,
+`large_effect`); otherwise "auto (your answer needs a rationale)", "auto
+(your answer is set aside by the override)" or "auto (your answer was not
+applied)". A publication-bias answer of "Accept the automated Egger test"
+is "auto"; the other wizard answers and Inconsistency's subgroup answer
+are "you"; computed nodes "data"; the derived Indirectness nodes "from
+your PICO answers". The four PICO radios start on preset answers, so
+while one still holds its preset and the domain is unconfirmed it reads
+"default", and the line above the chart (`data-pma-prompt`,
+`step3_indir_check_prompt()`) says "Check Q2 Population, Q3 Intervention,
+Q4 Comparator, Q6 Outcome: click each box to confirm or change." Opening
+a panel does not count as confirming; changing the answer or ticking the
+domain's review box does. Inconsistency's step 3, reached with no
+subgroup answer, is pending (`step3_incon_pending_node()`): "Your answer
+needed" and "Click Q3 on the chart to answer it.", where the package's
+route alone would read "No".
+
+`www/flowchart-panels.js` (loaded once in `<head>` through
+`pma_ux_dependency()`, reading `window.pmaFlowchart`) opens the node's
+panel on click, Enter or Space and rings the node (`.pma-fc-selected`,
+solid) while it is open; the panel behaviour is §3.4.13b section 3.
+`www/flowchart-dialog.js` shows the full-size copy, chips and labels
+included, with every `id` stripped.
+
+**Route state.** After each repaint every node, panel and list row gets
+its state. A node is
+*reached* when it is lit (the route) **or** pending: `data-pma-pending`
+names the node a question is waiting on, the publication-bias wizard's
+current unanswered node (`step3_pubias_pending_node()`), which is on the
+route before anything of it is lit. A pending card reads "Your answer
+needed" (`is-pending`, accent colour); a reached one "On the route:
+<answer>"; only a node that is neither is "Not reached on this route"
+(`is-unreached`, muted, still editable); before a rating, "No route yet".
+The answers are worded **on the server**
+(`pma_flowchart_node_answers()`, `R/step3_node_answers.R`) and carried on
+the chart as `data-pma-answers`: the label of the lit out-edge read from
+the figure in R, reworded where it is not an answer (the OIS edges:
+"Yes, the OIS is met" …); the lit edge always wins over anything the
+caller knows. RoB's "appreciable evidence from low risk of bias studies"
+is a statement in Fig 7-2, not a question (the package never decides it,
+`R/domain_rob.R`), so it has no Yes / No and no "If reached": on the
+route its chip reads the low risk of bias share ("62% low-RoB weight")
+and its panel the same share judged against the dominance gate, from
+`high_rob_weight_share`. No card prints "reached" as an answer. Off the
+route a computed card shows only its status and, muted, "If reached: Yes
+(k = 17 ≥ 10)" when the caller (the wizard's k check,
+`step3_pubias_q2_known()`) can say; its source, "Answer" line and numbers
+are hidden, since they would contradict the status. The route updates in
+place: no scroll jump, and a focused node is refocused on its replacement
+after a re-render. Choices are made on the card's own input, so every input
+id and session save / restore is unchanged. Styling is `www/pma-ux.css`
+(rings, badges, chips) and `www/node-panels.css` (panels), tokens only.
+Tests: `test-node-cards.R`, `test-node-answers.R`.
 
 **The `<title>` tooltip is removed in the app.** Browsers show an SVG's `<title>`
 as a hover tooltip, and on these charts it covered the first node.
@@ -3063,9 +3155,11 @@ Guide's Fig 8-2 asks them (package `SPEC.md` §4.5.3), and draws the figure.
   level-preserving). The Outcome route is a best guess (the legacy scale never said whether the outcome was a
   surrogate); the level is what is guaranteed, and the reviewer sees the
   choice it landed on.
-- **The figure** is `output$indir_flowchart`, rendered in Decision's
-  `flow_indirectness` disclosure after the four questions (§3.4.13b) by the
-  same `.domain_flowchart()` the other domains use, with the `flow_path` fact of `domain_facts(g, "Indirectness")` — the
+- **The figure** is `output$indir_flowchart`, drawn open in section 3
+  (§3.4.13b, since 3.14.0; before, in Decision's closed
+  `flow_indirectness` disclosure), where its P, I, C and Outcome nodes open
+  the four questions' panels. It is rendered by the same
+  `.domain_flowchart()` the other domains use, with the `flow_path` fact of `domain_facts(g, "Indirectness")` — the
   union of every row's route, so up to four routes are lit at once. Unrated, it is the plain
   figure. `PMA_FLOWCHART_FIGS[["Indirectness"]]` names `assess_indirectness()`
   and carries a `departure` sentence: the worst-case combination of the four
@@ -3432,7 +3526,7 @@ through `step3_domain_page()` (`R/step3_domain_page.R`) in one fixed order,
 with the same numbered headings (`EDU_COPY$domain_page$sections`):
 
 0. **Mini table of contents** (`.pma-dp-toc`, `step3_domain_toc()`): "1
-   Question · 2 Evidence · 3 Your answers · 4 Decision", in-page links to
+   Question · 2 Evidence · 3 Answers and flowchart · 4 Decision", in-page links to
    `#dp_<key>_<section>`. It is the tour's `why` stop. A link scrolls to its
    section and focuses the heading (`tabindex="-1"`) without adding a
    history entry (`www/glossary.js`).
@@ -3472,12 +3566,88 @@ with the same numbered headings (`EDU_COPY$domain_page$sections`):
    and logs the condition to the console. Every picture is
    `role="img"` with an `aria-label` stating its numbers and an on-screen
    legend; colours come only from theme tokens (no hex in the markup).
-3. **Your answers** — numbered question cards (`step3_question_card()`):
-   the domain's inputs, with the Core GRADE examples behind one closed "Show
-   Core GRADE examples" disclosure per question. The forest plots
+3. **Your answers and the flowchart** (3.14.0) — `step3_answers_pair()`
+   holds the answers (`.pma-dp-col-answers`) and the domain's flowchart
+   (`.pma-dp-col-chart`, `role="region"`, "Decision flowchart"). The chart
+   is never inside a `<details>` and is drawn **above** the answers
+   (`order: -1`; the answers stay first in the source), full width and
+   open. **Readable size:** every figure is 960 units wide and its smallest
+   text (edge labels) is 12 units, so the chart svg is never narrower than
+   `STEP3_CHART_MIN_WIDTH_PX` (880px: all text at 11px or more) nor wider
+   than its natural 960px. Where the section is narrower, the chart scrolls
+   sideways in its own box (`.pma-fc-scroll`, `overflow-x: auto`; the page
+   does not scroll), "Scroll the chart sideways" shows above it, and
+   **Open full size** shows a copy in a native `<dialog>` the size of the
+   viewport (Esc or Close shuts it, focus returns to the button; inside
+   the WordPress iframe it is anchored at the chart). The chart is always
+   above the answers; there is no side-by-side layout (the app's page
+   width caps the section at about 1100px). No horizontal page scroll at
+   375px.
+
+   **The questions live on the chart.** Each decision node is a button
+   (§3.4.12) that opens its **detail panel**: the node's card
+   (`R/step3_node_cards.R`), one per node, in the chart's order.
+   `step3_node_card()` wraps a node the reviewer answers,
+   `step3_derived_card()` is a read-only "Answered from the data" card
+   for a node the package computes, showing the answer (worded on the
+   server, §3.4.12) and the deciding numbers
+   (`nodefacts_<fig>_node_<x>`). A panel carries the node's `Q` badge,
+   the question, its route state, its input or computed answer ("If
+   reached: …" off the route), its help and Core GRADE examples, and a
+   close button; `role="dialog"`, `tabindex="-1"`, `data-pma-node`.
+   The panels sit in `.pma-node-panels` and are **only hidden** while
+   closed (`display: none`), never removed or copied, so every input id
+   exists once and stays bound: session save / restore, the node → input
+   map, Manual flags and the pubias **Change** links work unchanged. Shiny
+   suspends an output inside a hidden element, so the outputs that live
+   in panels (`STEP3_PANEL_OUTPUT_IDS`: the two RoB computed answers,
+   `incon_answers_intro`, `large_effect_rationale_msg`,
+   `indir_outcome_fallback_note`) run with `suspendWhenHidden = FALSE`,
+   and opening or restoring a panel sends jQuery `shown` (closing,
+   `hidden`) so anything else inside is re-checked.
+   `www/flowchart-panels.js` opens one panel at a time: on a section of
+   900px or more (`.pma-dp-pair.is-popover`) as a popover beside the
+   node, flipped left or below and clamped inside the section so it never
+   leaves the WordPress iframe; narrower, directly under the chart's
+   scroll box. Esc, the close button or a click outside closes it; Esc
+   and the close button return focus to the node. Answering re-routes
+   and repaints the chips without closing the panel or moving the page;
+   after the wizard's `renderUI` re-renders publication bias's panels the
+   open one is restored on `shiny:value`. A node clicked in the full-size
+   dialog closes the dialog and opens the panel on the page. The one
+   shared input, RoB's rationale, lives in a home under Settings and
+   notes (`step3_movable()`) and is moved into the open dominance or
+   magnitude panel (`step3_slot()`), then back on close.
+
+   Publication bias's pending question is **not** opened by itself: its
+   node is ringed and chipped "Your answer needed", and a live line above
+   the chart (`.pma-fc-prompt`) reads "Click Q2 on the chart to answer
+   it."
+
+   Below the chart: a closed `<details>` **"All questions as a list"**
+   (`step3_node_list()`: badge, question, current answer and an "Open"
+   button per node, the keyboard and screen-reader route to every panel),
+   then **"Settings and notes"** (`.pma-dp-settings`) for what is not a
+   node: RoB's "studies rated some concerns" setting and per-study editor,
+   the OIS settings, and the forest / funnel disclosures.
+
+   Mapping: RoB Q1 dominance and Q3 magnitude are the two Fig 7-2 inputs,
+   Q2 the computed weight check. Inconsistency Q1–Q2 are computed, Q3 is
+   `subgroup_explained` (offered only on the route that reaches it).
+   Imprecision Q1–Q2 are computed, Q3 `large_effect`; the OIS node's
+   panel shows its facts and points to the OIS settings under Settings
+   and notes. Indirectness: Population, Intervention and Comparator hold
+   their radios (`indir_population` …) with the examples, and the
+   Surrogate node holds the Outcome radio; the root, the shared
+   similarity node and the outcome's pathway and definition nodes are
+   read-only panels answered by those four. Publication bias's wizard
+   renders its six panels on the server: Q0 and k read-only, the current
+   question's input in its panel, an answered node's answer with its
+   **Change** link (`pubias_open_<node>`, the old breadcrumb's ids),
+   nothing to answer on a node the route has not reached. The forest plots
    (`more_rob_forest`, `more_incon_forest`, `more_indir_forest`), the
    Publication bias plot tabs (`more_pubias_plots`) and the OIS settings
-   (`more_impre_ois`) sit in persisted disclosures here, closed except
+   (`more_impre_ois`) sit in persisted disclosures, closed except
    Inconsistency's forest plot, which opens by default because it *is* that
    domain's evidence (the persisted state wins both ways after a rebuild). Short radios
    are inline. The OIS block's summary carries the "changed from default"
@@ -3485,15 +3655,17 @@ with the same numbered headings (`EDU_COPY$domain_page$sections`):
    there (`incon_answers_intro`, `step3_incon_answers_intro()`) says the
    questions were "answered from the data" only once a rating against a
    threshold exists.
-4. **Decision** — a closed disclosure `flow_<key>`
-   (`EDU_COPY$domain_page$decision_summary`) holding the flowchart
-   (`rob_flowchart`, `incon_flowchart`, `impre_flowchart`, `indir_flowchart`,
-   `pubias_flowchart`; path lit from `flow_path`; under the 0.5.x rule set
-   the Risk of bias and Publication bias charts keep their legacy note
-   directly beneath, `pma_flowchart_legacy_note()`) and the facts table
-   (`<key>_evaluation`, now facts only under "What the algorithm found"),
-   then the override and rationale, then the **confirm checkbox, which is
-   never inside a `<details>`**.
+4. **Decision** — a closed disclosure `facts_<key>`
+   (`EDU_COPY$domain_page$facts_summary`, "What the algorithm found: every
+   recorded fact") holding the facts table (`<key>_evaluation`; none on
+   Indirectness, whose answers are the facts), then the override and
+   rationale, then the **confirm checkbox, which is never inside a
+   `<details>`**. Until 3.13.0 this section's closed `flow_<key>` ("Show how
+   this was decided") held the flowchart; the charts (`rob_flowchart`,
+   `incon_flowchart`, `impre_flowchart`, `indir_flowchart`,
+   `pubias_flowchart`; under the 0.5.x rule set the Risk of bias and
+   Publication bias charts keep their legacy note directly beneath,
+   `pma_flowchart_legacy_note()`) are in section 3 since 3.14.0.
 5. **Technical notes** — a closed `<details id="tech_<key>">`, always last:
    `tech_notes_<key>` (the provenance sentence that used to caption each
    flowchart, under the rating's rule set), function and file names,
@@ -3737,7 +3909,7 @@ Note that `www/shadcn.css` is inlined by `htmltools::includeCSS()` when the UI
 object is built, so editing it requires restarting the Shiny process. A browser
 reload alone re-serves the old stylesheet.
 
-### 4.1a Tokens beyond the base palette, and the dark theme [shell]
+### 4.1a Tokens beyond the base palette, and light only [shell]
 
 `shadcn.css` `:root` also declares, for light:
 
@@ -3751,23 +3923,21 @@ reload alone re-serves the old stylesheet.
 | `--figure-surface`, `--figure-foreground` | the white surface plots and flextable tables sit on |
 | `--space-1..6`, `--radius-sm/-lg/-pill`, `--text-xs..xl`, `--target-min` | scales for new rules |
 
-**Dark theme** (`www/theme.css`) redefines the palette in two identical blocks:
-`@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` for
-Auto, and `:root[data-theme="dark"]` for an explicit Dark. The boot script and
-`shell.js` keep `data-bs-theme` on `<html>` equal to the *effective* theme, so
-Bootstrap 5.3 components follow, and the widget overrides (selectize,
-DataTables, modals, accordions, tabs, notifications, form controls) key on
-`[data-bs-theme="dark"]`. The choice is stored in `localStorage` (`pma-theme`).
-Plot images and `.tabwid` tables keep their own colours and sit on
-`--figure-surface` with padding and a radius, because recolouring them would
-change what is exported. Inline light-background notes in the step modules are
-matched by attribute selector and given `--muted`.
+**Light only (3.14.0).** The dark theme and its Auto / Light / Dark toggle
+(3.12.0–3.13.0) are removed. The boot script (`pma_shell_boot_js()`) always
+writes `data-bs-theme="light"` on `<html>` and deletes the old choice
+(`localStorage` `pma-theme`); `shell.js` keeps it that way; the
+`<meta name="color-scheme">` and `www/theme.css` declare `color-scheme:
+light`, so an OS in dark mode changes neither the page nor the browser's
+form controls. No stylesheet carries a dark selector
+(`test-app-shell.R` pins this). Plots never switched palettes and still do
+not: no R code reads a theme. Plot images and `.tabwid` tables sit on
+`--figure-surface` with padding and a radius.
 
-Measured contrast (WCAG 2.x): body text 17.9:1 light / 17.5:1 dark;
-`--muted-foreground` 6.1:1 light, 8.3:1 dark on `--card`; certainty chips
-6.1–9.7:1 light, 8.3–8.9:1 dark; focus ring 6.8:1 / 7.2:1.
+Measured contrast (WCAG 2.x): body text 17.9:1; `--muted-foreground` 6.1:1
+on `--card`; certainty chips 6.1–9.7:1; focus ring 6.8:1.
 
-**Accessibility rules (both themes)**: `:focus-visible` outlines everywhere;
+**Accessibility rules**: `:focus-visible` outlines everywhere;
 small controls (`.btn-sm`, copy button, summary rows, stepper links, DataTables
 pagination, `<summary>`) at least 24px; `prefers-reduced-motion` shortens all
 animation and transition and makes smooth scrolling instant.

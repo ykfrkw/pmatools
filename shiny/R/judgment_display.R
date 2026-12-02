@@ -406,8 +406,18 @@ pma_flowchart_path <- function(figkey, dir = NULL) {
 # character(0) renders the plain figure. Returns a placeholder rather than
 # erroring when the file is absent: a missing figure must never take a domain
 # tab down with it.
+#
+# `facts` (the domain's domain_facts()) and `extra` let
+# pma_flowchart_node_answers() (R/step3_node_answers.R) word each node's
+# answer on the server. `pending` names the node a question is waiting on
+# (the publication-bias wizard's current, unanswered node): it is on the
+# route though nothing of it is lit yet, and its card says so. `by`
+# (step3_node_attribution()) says who gave each answer, for the chips;
+# `prompt` is a line the chart's column shows above it while no question is
+# pending (Indirectness's "Check Q2 Population, ...").
 pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
-                          dir = NULL) {
+                          dir = NULL, facts = NULL, extra = NULL,
+                          pending = NULL, by = NULL, prompt = NULL) {
   path <- pma_flowchart_path(figkey, dir = dir)
   if (is.na(path)) {
     return(htmltools::p(
@@ -426,17 +436,32 @@ pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
   ids <- on_ids
   ids <- ids[!is.na(ids) & nzchar(ids)]
   htmltools::tagList(
-    # Styles and popover script for the clickable decision nodes, linked once
-    # in <head> however many charts render (R/flowchart_nodes.R).
-    pma_ux_dependency("flowchart-popover.js"),
+    # Styles for the numbered nodes, and the scripts that open each node's
+    # detail panel and the full-size dialog, linked once in <head> however
+    # many charts render (R/flowchart_nodes.R).
+    pma_ux_dependency(c("flowchart-panels.js", "flowchart-dialog.js")),
     htmltools::div(
       class = "pma-flowchart",
+      `data-pma-fig` = figkey,
       # www/flowchart.js reads this and adds pma-fc-on to the named elements.
       # Empty when nothing is highlighted, which is a valid state, not a bug.
       `data-pma-path` = paste(ids, collapse = " "),
       # Which nodes answer an existing Step 3 input (R/flowchart_nodes.R);
-      # www/flowchart.js makes exactly those clickable. "" for none.
+      # www/flowchart.js names their current answer in the node's label.
       `data-pma-nodes` = pma_flowchart_nodes_json(figkey),
+      # Every decision node's number and title (R/step3_node_cards.R);
+      # www/flowchart.js draws the Q badges from it.
+      `data-pma-steps` = pma_flowchart_steps_json(figkey),
+      # Each node's answer on this route, or what it would answer off it.
+      `data-pma-answers` = pma_flowchart_answers_json(
+        pma_flowchart_node_answers(figkey, ids, facts = facts,
+                                   extra = extra, dir = dir, by = by)),
+      `data-pma-pending` = if (length(pending) == 1L && !is.na(pending)) {
+        pending
+      },
+      `data-pma-prompt` = if (length(prompt) == 1L && !is.na(prompt)) {
+        prompt
+      },
       # The <title> tooltip is removed here, not in the package figure:
       # see pma_flowchart_a11y_svg().
       htmltools::HTML(pma_flowchart_a11y_svg(svg)),

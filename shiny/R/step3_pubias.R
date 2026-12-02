@@ -3,8 +3,8 @@
 # Split out of step3_grade.R, whose step3_server() had grown past three and a
 # half thousand lines and buried the wizard's reactive graph in the middle of
 # it. Everything Figure 9-1 (Core GRADE Guide; formerly Core GRADE 4 Figure 5)
-# needs is here: the computed first node, the derived node, the breadcrumb, the
-# four question cards, the funnel / trim-and-fill / missing-results reference
+# needs is here: the computed first node, the derived node, one card per
+# Fig 9-1 node (with its Change link), the funnel / trim-and-fill / missing-results reference
 # tabs, and the three status dots on their titles. Nothing here rates anything
 # - the answers still reach grade_meta() through grade_obj(), which stayed in
 # step3_grade.R.
@@ -192,7 +192,7 @@ step3_pubias_server <- function(input, output, session, state,
   # sees the numbers: the chart interleaves the registry node between Q1 and
   # Q2, so on screen the numbering described neither Fig 5 nor the route.
   #
-  # These name the breadcrumb's re-open links and nothing else. The breadcrumb
+  # These name the cards' Change (re-open) links and nothing else. The breadcrumb
   # no longer restates each answer beside them - the lit chart above shows the
   # route, in the algorithm's own shape, and did it better than a prose trail.
   PUBIAS_NODE_TITLES <- c(
@@ -202,6 +202,31 @@ step3_pubias_server <- function(input, output, session, state,
     q4     = "Unpublished studies documented?",
     result = "Result"
   )
+  # The figure node the wizard is waiting on: its current node while that
+  # node has no answer (a re-opened node is answered, and its card shows the
+  # answer). NULL on the result, before an analysis, or between questions.
+  pubias_pending_node <- shiny::reactive({
+    step3_pubias_pending_node(
+      pubias_node(),
+      list(q1 = input$pubias_small_industry,
+           extra = input$pubias_registry_complete,
+           q3 = input$pubias_funnel_asymmetry,
+           q4 = input$pubias_unpublished))
+  })
+  # An answer as the card restates it: the words of the choice the reviewer
+  # picked, not its stored code.
+  .pubias_answer_label <- function(nd, value) {
+    labels <- switch(nd,
+      extra = c(no = "No - reporting bias is possible",
+                yes = "Yes - reporting bias is unlikely"),
+      q3 = stats::setNames(
+        c("Accept the automated Egger test",
+          "Funnel symmetric (visual override)",
+          "Funnel asymmetric (visual override)"),
+        c(STEP3_PUBIAS_USE_EGGER, "no", "yes")),
+      c(no = "No", yes = "Yes"))
+    if (value %in% names(labels)) labels[[value]] else value
+  }
 
   # Figure 5, from the first node onwards, lit by the answers so far rather
   # than by the `flow_path` fact: that fact arrives only once grade_meta() has
@@ -228,68 +253,86 @@ step3_pubias_server <- function(input, output, session, state,
   })
   output$pubias_flowchart <- shiny::renderUI({
     if (is.null(state$ma)) return(NULL)
-    htmltools::tagList(
-      pma_flowchart(
-        PMA_FLOWCHART_FIGS[["Publication bias"]]$fig,
-        on_ids = pubias_flow_ids(),
-        # Under the 0.5.x rules this chart did not decide the judgment, and
-        # that has to be said under it, not only in the closed notes.
-        caption = pma_flowchart_legacy_note("Publication bias",
-                                            .pubias_rule_set())),
-      # The caption naming the implementing function is in the Technical
-      # notes (output$tech_notes_pubias, R/step3_domain_page_server.R).
-      # The chart's second node is the k gate, which is computed rather than
-      # asked, so the chart can light the branch but cannot print the number
-      # it turned on. It used to be a breadcrumb line; it belongs under the
-      # picture of the node it decides.
-      # Q0 is computed too, and the number it turned on is the pooled
-      # estimate against the threshold - so it gets the same kind of line.
-      htmltools::div(class = "pma-crumb pma-crumb-auto", pubias_q0()$line),
-      htmltools::div(class = "pma-crumb pma-crumb-auto",
-                     step3_pubias_k_line(pubias_k(), .rare_active()))
-    )
+    # The caption naming the implementing function is in the Technical notes
+    # (output$tech_notes_pubias, R/step3_domain_page_server.R). The numbers
+    # the two computed nodes turned on (Q0's pooled estimate against the
+    # threshold, Q2's k) used to be lines under this chart; they are in
+    # those nodes' own panels now, opened from it (output$pubias_wizard).
+    pma_flowchart(
+      PMA_FLOWCHART_FIGS[["Publication bias"]]$fig,
+      on_ids = pubias_flow_ids(),
+      # The node the wizard waits on is on the route before anything of it
+      # is lit; its node reads "Your answer needed", not "Not reached".
+      pending = pubias_pending_node(),
+      # "· auto" for an Egger answer, "· you" for the others, "· data" for
+      # the two computed nodes (R/step3_node_attribution.R).
+      by = step3_node_attribution("pubias", inputs = stats::setNames(
+        lapply(STEP3_PUBIAS_NODE_INPUTS, function(id) input[[id]]),
+        STEP3_PUBIAS_NODE_INPUTS)),
+      extra = list("pma-pubias-node-q2" =
+                     step3_pubias_q2_known(pubias_k(), .rare_active())),
+      # Under the 0.5.x rules this chart did not decide the judgment, and
+      # that has to be said under it, not only in the closed notes.
+      caption = pma_flowchart_legacy_note("Publication bias",
+                                          .pubias_rule_set()))
   })
   shiny::outputOptions(output, "pubias_flowchart", suspendWhenHidden = FALSE)
 
-  # Links only. This used to restate every answer in prose beside the node
-  # title; the lit chart above says the same thing in one glance and says it
-  # in the algorithm's own shape. What prose could not replace is the
-  # "change" affordance - without a way back into an answered node, a
-  # one-question-at-a-time wizard is a trap - so that is all that is left.
-  output$pubias_breadcrumb <- shiny::renderUI({
-    if (is.null(state$ma)) return(NULL)
-    node <- pubias_node()
-    path <- step3_pubias_reachable(input$pubias_small_industry,
-                                   input$pubias_registry_complete,
-                                   pubias_k(), .rare_active(),
-                                   important_effect = pubias_q0()$answer)
-    .answered <- function(nd) {
-      v <- switch(nd,
-        q1    = input$pubias_small_industry,
-        extra = input$pubias_registry_complete,
-        q3    = input$pubias_funnel_asymmetry,
-        q4    = input$pubias_unpublished,
-        NULL)
-      !is.null(v) && length(v) == 1L && nzchar(v)
-    }
-    # Walked in path order, so the links read in the order the algorithm took.
-    crumbs <- lapply(setdiff(path, "result"), function(nd) {
-      if (identical(nd, node) || !.answered(nd)) return(NULL)
-      htmltools::div(
-        class = "pma-crumb",
-        shiny::actionLink(paste0("pubias_open_", nd),
-                          paste("Change:", PUBIAS_NODE_TITLES[[nd]]))
-      )
-    })
-    crumbs <- Filter(Negate(is.null), crumbs)
-    if (!length(crumbs)) return(NULL)
-    htmltools::div(class = "pma-crumbs", crumbs)
-  })
-  shiny::outputOptions(output, "pubias_breadcrumb", suspendWhenHidden = FALSE)
+  # The breadcrumb (output$pubias_breadcrumb) was folded into the wizard's
+  # panels in 3.14.0: an answered node's panel carries the same "Change" link
+  # (pubias_open_<node>), under the same rule - only for a node that is both
+  # answered and on the current path.
 
   output$pubias_wizard <- shiny::renderUI({
     if (is.null(state$ma)) return(htmltools::p("Run analysis first."))
     node <- pubias_node()
+    k    <- pubias_k()
+    rare <- .rare_active()
+    q0   <- pubias_q0()
+    path <- step3_pubias_reachable(input$pubias_small_industry,
+                                   input$pubias_registry_complete, k, rare,
+                                   important_effect = q0$answer)
+    answers <- list(q1 = input$pubias_small_industry,
+                    extra = input$pubias_registry_complete,
+                    q3 = input$pubias_funnel_asymmetry,
+                    q4 = input$pubias_unpublished)
+
+    # One panel per Fig 9-1 node, in the chart's order (R/step3_node_cards.R).
+    # The node the wizard stands on gets its question (the input lives only
+    # there, as it always has); an answered node gets its answer and, when it
+    # is on the current path, the Change link the breadcrumb used to carry;
+    # the two computed nodes get their deciding line. The route state of
+    # each panel is painted by www/flowchart-panels.js from the lit chart.
+    .card <- function(nd) {
+      fig_node <- STEP3_PUBIAS_NODE_FIG_IDS[[nd]]
+      if (identical(nd, node)) {
+        return(step3_node_card(fig_node, .current_question(nd)))
+      }
+      value <- answers[[nd]]
+      answered <- !is.null(value) && length(value) == 1L && nzchar(value)
+      step3_node_card(fig_node,
+        if (answered) {
+          htmltools::p(class = "pma-node-given", "Your answer: ",
+                       htmltools::strong(.pubias_answer_label(nd, value)))
+        },
+        if (answered && nd %in% path) {
+          shiny::actionLink(paste0("pubias_open_", nd),
+                            paste("Change:", PUBIAS_NODE_TITLES[[nd]]))
+        })
+    }
+    htmltools::tagList(
+      step3_derived_card("pma-pubias-node-q0", detail = q0$line),
+      .card("q1"),
+      .card("extra"),
+      step3_derived_card("pma-pubias-node-q2",
+                         detail = step3_pubias_k_line(k, rare)),
+      .card("q3"),
+      .card("q4"))
+  })
+  shiny::outputOptions(output, "pubias_wizard", suspendWhenHidden = FALSE)
+
+  # The question of the node the wizard stands on, or NULL for any other.
+  .current_question <- function(node) {
     k    <- pubias_k()
     rare <- .rare_active()
     path <- step3_pubias_reachable(input$pubias_small_industry,
@@ -423,8 +466,7 @@ step3_pubias_server <- function(input, output, session, state,
     }
 
     NULL
-  })
-  shiny::outputOptions(output, "pubias_wizard", suspendWhenHidden = FALSE)
+  }
 
   # The verdict is the one block still gated on a node: it is the wizard's
   # conclusion, and printing it before the wizard has run says the domain was

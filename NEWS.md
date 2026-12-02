@@ -1,5 +1,59 @@
 # pmatools 0.12.1
 
+## Shiny app (3.14.0)
+
+No rating changes; interface only. Every input id is unchanged, so saved
+sessions load as before.
+
+* **The flowchart is open, above your answers, and readable.** Section 3
+  of every domain page is now *Your answers and the flowchart*. The chart
+  comes first, full width, and is never drawn narrower than 880px, so its
+  smallest text stays at 11px or more. On a narrower screen it scrolls
+  sideways in its own box (the page does not), and *Open full size* shows
+  it in a full-screen dialog (Esc closes it). The closed *Show how this was
+  decided* disclosure is gone, and Decision now holds the facts table, the
+  override and the confirmation.
+* **The answers are on the chart.** Every decision node has a Q1, Q2…
+  badge and a small chip with its answer and who gave it (*No · auto*,
+  *Yes · you*, *Yes · data*, *No · from your PICO answers*), or *Your
+  answer needed*, which pulses gently (still with reduced motion). Nodes
+  the route skips are muted and carry no chip. The answers and who gave
+  them are worked out on the server from the rating, so no node says just
+  "reached", and a manual answer the rating set aside reads *auto (your
+  answer needs a rationale)* rather than *you*. Risk of bias's
+  "appreciable evidence" box is a statement, not a question: it shows the
+  low risk of bias share instead of Yes or No.
+* **Nothing is asked out of sight.** Inconsistency's subgroup question
+  reads *Your answer needed* when the route reaches it unanswered. The
+  Indirectness radios start on preset answers, so until you change them
+  or confirm the domain their nodes read *· default* and a line above the
+  chart asks you to check them.
+* **Click a box to see its question.** Each node is a button (click,
+  Enter or Space) that opens a detail panel: the question, its route
+  state, your input or the computed answer and the numbers behind it
+  ("If reached: Yes (k = 17 ≥ 10)" for a skipped one), help and the Core
+  GRADE examples. On a wide screen it opens beside the node; on a narrow
+  one, under the chart. One panel at a time; Esc, × or a click outside
+  closes it. Answering updates the route and chips without closing the
+  panel or moving the page. This replaces the 3.12.0 answer popover and
+  the stacked question cards.
+* **All questions as a list**, a closed list under the chart, gives every
+  question's current answer and a button that opens its panel.
+* **Settings and notes** under the chart holds what is not a node: Risk of
+  bias's "some concerns" setting and per-study editor, the OIS settings,
+  and the forest and funnel plots.
+* **Publication bias**: the question waiting for you is highlighted on the
+  chart, and a line above it says which box to click ("Click Q2 on the
+  chart to answer it."). The breadcrumb is folded into the panels: an
+  answered question shows your answer and its *Change* link.
+* **Light only.** The Auto / Light / Dark toggle and the dark theme are
+  removed; a stored theme choice is cleared on the next visit.
+* **You can see when the app is working.** After 300ms of work a
+  *Calculating…* pill appears (inside the blog embed, next to the control
+  you used), a recalculating plot or table dims under a spinner, and *Run
+  analysis* shows a spinner until the analysis is done. Screen readers hear
+  "Calculating…" once per wait. With reduced motion the spinners are still.
+
 ## Shiny app (3.13.0)
 
 No rating changes; interface only. Every input and output id is unchanged.
