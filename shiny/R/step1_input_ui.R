@@ -3,22 +3,16 @@
 # The on-screen half of the Step 1 input aids, plus the small server function
 # that feeds them. Three pieces, in the order a reviewer meets them:
 #
-#   - the drop zone wrapped around the existing fileInput("data_file"): drag a
-#     file onto it, click it, or tab to its Browse button. The upload itself is
-#     still Shiny's; www/data-input.js only hands a dropped file to that input.
-#   - the column mapping table, "Required field -> your column", one native
-#     <select> per role (ids "map_<role>"). Open with a note when a required
-#     field was not recognised; collapsed, as a confirmation, when the package
-#     recognised everything itself.
-#   - the live check: the first rows of the table with the offending cells
-#     marked, and every problem listed by spreadsheet address, before Load
-#     data is pressed.
+#   - the drop zone around fileInput("data_file"); the upload stays Shiny's,
+#     www/data-input.js only hands a dropped file to that input.
+#   - the column mapping table, one native <select id="map_<role>"> per role:
+#     open when a field needs the reviewer, collapsed as a confirmation.
+#   - the live check: problems by spreadsheet address plus the first rows
+#     with offending cells marked, before Load data is pressed.
 #
-# Reads the pure rules in R/step1_input.R and R/step1_table_check.R; is
-# called from step1_ui() / step1_server() in R/step1_data.R, which owns raw()
-# and the load itself. Styles and the drop handler ship as one htmltools
-# dependency (www/data-input.css, www/data-input.js), shared with the Step 2
-# layout in R/step2_ma.R.
+# Reads the pure rules in R/step1_input.R and R/step1_table_check.R; called
+# from R/step1_data.R, which owns raw() and the load. Styles and scripts ship
+# as one htmltools dependency (www/data-input.*), shared with Step 2.
 #
 # THE RULE FOR A NEW FUNCTION: it belongs here when it renders, or reactively
 # feeds, one of the three pieces above. A rule about what a column or cell
@@ -27,6 +21,8 @@
 
 PMA_UPLOAD_TYPES <- c(".csv", ".tsv", ".xlsx")
 PMA_PREVIEW_ROWS <- 6L
+# Listed problems; past this a "+N more" line stands in for the rest.
+PMA_CHECK_MAX_LISTED <- 200L
 
 # Loaded into <head> once, however often the step body is rebuilt. href "."
 # resolves against the app root, so it survives the shinyapps.io sub-path.
@@ -62,6 +58,7 @@ pma_file_meta_ui <- function(file) {
 .pma_status_text <- c(detected = "Recognised",
                       guessed  = "Guessed - please check",
                       chosen   = "Your choice",
+                      ambiguous = "Several columns fit - please choose",
                       missing  = "Not found",
                       absent   = "Not in data (optional)")
 
@@ -74,7 +71,8 @@ pma_file_meta_ui <- function(file) {
   problem_id <- paste0(id, "_problem")
   is_blank <- is.na(selected) || !nzchar(selected)
   status <- if (is_blank) {
-    if (row$required) "missing" else "absent"
+    if (identical(row$status, "ambiguous")) "ambiguous"
+    else if (row$required) "missing" else "absent"
   } else if (!identical(selected, row$column)) {
     "chosen"
   } else {
@@ -198,7 +196,9 @@ pma_table_check_ui <- function(raw_data, mapped) {
   }
   findings <- pma_check_study_table(mapped)
   is_clean <- !any(findings$severity == "error")
-  items <- lapply(seq_len(nrow(findings)), function(i) {
+  # The list is capped; the summary line above it still counts everything.
+  n_hidden <- max(nrow(findings) - PMA_CHECK_MAX_LISTED, 0L)
+  items <- lapply(seq_len(min(nrow(findings), PMA_CHECK_MAX_LISTED)), function(i) {
     f <- findings[i, ]
     where <- if (nzchar(f$cell)) f$cell else if (nzchar(f$rows)) paste("Rows", f$rows)
     htmltools::tags$li(
@@ -216,7 +216,13 @@ pma_table_check_ui <- function(raw_data, mapped) {
                  sprintf("%d rows, %d columns. ", nrow(raw_data), ncol(raw_data)),
                  pma_check_summary(findings)),
     if (length(items)) {
-      htmltools::tags$ul(class = "pma-check-list", id = "data_check_list", items)
+      htmltools::tags$ul(
+        class = "pma-check-list", id = "data_check_list", items,
+        if (n_hidden) {
+          htmltools::tags$li(class = "pma-check-more",
+            sprintf("+%d more not listed. Fix the ones above and the list updates.",
+                    n_hidden))
+        })
     },
     .pma_preview_table(raw_data, names(mapped), findings))
 }

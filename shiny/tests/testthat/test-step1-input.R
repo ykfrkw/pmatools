@@ -50,6 +50,61 @@ test_that("count columns are only guessed when their cells are numbers", {
   expect_equal(guess$status[guess$role == "n"], "missing")
 })
 
+guessed_column <- function(data, role) {
+  guess <- pma_guess_column_mapping(data)
+  guess$column[guess$role == role]
+}
+
+test_that("an identifier is not taken for a count, wherever it sits", {
+  data <- data.frame(Author = c("A", "A"), Arm = c("x", "y"),
+                     sample_id = 1:2, randomized = c(50, 48))
+  expect_equal(guessed_column(data, "n"), "randomized")
+})
+
+test_that("publication bias is not risk of bias; a real RoB column is", {
+  data <- data.frame(Author = "A", publication_bias = "low")
+  expect_true(is.na(guessed_column(data, "rob")))
+  data$`Risk of bias overall` <- "low"
+  expect_equal(guessed_column(data, "rob"), "Risk of bias overall")
+})
+
+test_that("a subgroup column is not guessed as the arm", {
+  data <- data.frame(Author = "A", subgroup = "adults", Allocation = "x")
+  expect_equal(guessed_column(data, "treat"), "Allocation")
+  expect_true(is.na(guessed_column(data.frame(Author = "A", subgroup = "a"),
+                                   "treat")))
+})
+
+test_that("a standard error is not loaded as the SD", {
+  data <- data.frame(Author = "A", Arm = "x", Total = 10, Mean_score = 4,
+                     std_err = 1.2)
+  expect_true(is.na(guessed_column(data, "sd")))
+  data$Std_Dev <- 2.1
+  expect_equal(guessed_column(data, "sd"), "Std_Dev")
+})
+
+test_that("a study year is not the study label", {
+  data <- data.frame(study_year = 2020, Author = "A")
+  expect_equal(guessed_column(data, "studlab"), "Author")
+  expect_true(is.na(guessed_column(data.frame(studyYear = 2020), "studlab")))
+})
+
+test_that("two equally good candidates leave the role for the reviewer", {
+  data <- data.frame(Author = "A", Arm = "x", Total = 10,
+                     responders_itt = 3, responders_pp = 2)
+  guess <- pma_guess_column_mapping(data)
+  expect_true(is.na(guess$column[guess$role == "event"]))
+  expect_equal(guess$status[guess$role == "event"], "ambiguous")
+  # A whole-header match outranks a token match: no tie.
+  data$responders <- 4
+  expect_equal(guessed_column(data, "event"), "responders")
+  html <- as.character(pma_mapping_table_ui(
+    guess, names(data)[1:5],
+    stats::setNames(ifelse(is.na(guess$column), "", guess$column), guess$role),
+    character(0)))
+  expect_match(html, "Several columns fit - please choose", fixed = TRUE)
+})
+
 test_that("applying the mapping renames onto roles without duplicating a name", {
   data <- data.frame(n = 1, Total = 2, Author = "A")
   mapped <- pma_apply_column_mapping(data, c(studlab = "Author", n = "Total"))
@@ -120,6 +175,33 @@ test_that("pasted text keeps apostrophes and hashes in study labels", {
   expect_equal(parsed$n, c(5L, 6L))
   comma <- pma_parse_pasted_table("study,arm,n\nA,x,1\nA,y,2")
   expect_equal(names(comma), c("study", "arm", "n"))
+})
+
+test_that("a single-quoted cell with a comma gets advice, not row.names jargon", {
+  text <- "study,arm,n\n'Smith, 2020',x,5\n'Smith, 2020',y,6"
+  err <- tryCatch(pma_parse_pasted_table(text), error = conditionMessage)
+  expect_match(err, "Use double quotes around cells that contain commas or tabs",
+               fixed = TRUE)
+  expect_no_match(err, "row.names", fixed = TRUE)
+  ok <- pma_parse_pasted_table('study,arm,n\n"Smith, 2020",x,5\n"Smith, 2020",y,6')
+  expect_equal(ok$study, c("Smith, 2020", "Smith, 2020"))
+})
+
+test_that("the check stays fast on a 10,000-row table with two bad columns", {
+  rows <- 10000L
+  data <- data.frame(studlab = rep(sprintf("S%04d", seq_len(rows / 2)), each = 2),
+                     treat = rep(c("x", "y"), rows / 2),
+                     n = rep("ten", rows), event = rep(-1, rows),
+                     stringsAsFactors = FALSE)
+  elapsed <- system.time(findings <- pma_check_study_table(data))[["elapsed"]]
+  expect_lt(elapsed, 0.5)
+  expect_equal(nrow(findings), 2L * rows)
+  html <- as.character(pma_table_check_ui(data, data))
+  expect_equal(lengths(regmatches(html, gregexpr("<li", html))),
+               PMA_CHECK_MAX_LISTED + 1L)
+  expect_match(html, sprintf("+%d more not listed", 2L * rows - PMA_CHECK_MAX_LISTED),
+               fixed = TRUE)
+  expect_match(html, "20000 problems to fix", fixed = TRUE)
 })
 
 test_that("cell references and byte sizes read the way a person writes them", {

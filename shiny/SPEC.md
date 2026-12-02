@@ -281,7 +281,12 @@ what described a single control now sits beside that control.
   `aria-describedby="data_paste_hint data_check_summary"`. Parsed by
   `pma_parse_pasted_table()`: delimiter sniffed over the whole block (tabs win
   ties), only `"` quotes and nothing comments, so `O'Brien` and `Trial #2`
-  survive.
+  survive. The cost: a cell wrapped in single quotes that contains a comma
+  splits into two cells. read.table's errors for a row whose cell count
+  differs from the header's ("duplicate 'row.names' are not allowed", "line N
+  did not have M elements") are replaced by "Some rows do not have as many
+  cells as the header row (line N). Use double quotes around cells that
+  contain commas or tabs".
 - If `input_method == "sample"`: read `system.file("extdata/cbti_depression.csv", package = "pmatools")`
 - Long format only; there is no format selector.
 
@@ -298,8 +303,14 @@ is one, its problem message.
 `pma_guess_column_mapping()` fills the defaults in two passes. First
 `detect_column_roles()` — the package's own alias list, so status
 **Recognised** means `ingest_data()` would have found it unaided. Then header
-heuristics (`PMA_GUESS_PATTERNS`, most- to least-specific) over the unclaimed
-columns, status **Guessed - please check**; count/mean/SD roles only take a
+rules (`PMA_GUESS_RULES`, roles resolved most- to least-specific) over the
+unclaimed columns, status **Guessed - please check**. Matching is on whole
+tokens of the normalised header, never substrings: a whole-header match
+scores 3, a token (or a run such as `risk_of_bias`) 2, a stem
+(`responders`) 1, and a veto token disqualifies the column (`sample_id`,
+`std_err`, `publication_bias`, `study_year` are never guessed as n, SD, RoB
+or study). The highest score wins; **a tie leaves the role unset**, status
+**Several columns fit - please choose**. Count/mean/SD roles only take a
 column whose non-blank cells are ≥ 80% numeric, and once the package has
 recognised an outcome measure the other type's measure columns are not
 guessed (a binary table's `age_mean` is not the outcome mean). A changed
@@ -340,8 +351,12 @@ The summary line (`#data_check_summary`, `role="status"`) says "N problems to
 fix and M warnings" or "No problems found. Ready to load."; below it the list,
 tagged **Fix** / **Note** in words rather than colour, and the first six rows
 with the reviewer's own headers, the field each now fills, and offending cells
-outlined, their message repeated in visually hidden text. The check never
-disables Load data; `ingest_data()` stays the gate.
+outlined, their message repeated in visually hidden text. The list shows the
+first 200 problems (`PMA_CHECK_MAX_LISTED`) and a "+N more" line; the summary
+counts all. The check is vectorised (one batch per rule, one data frame at
+the end) because it re-runs on every paste debounce: a 10,000-row table with
+two bad columns checks in well under 0.5 s. The check never disables Load
+data; `ingest_data()` stays the gate.
 
 **Card "Preview & edit":**
 

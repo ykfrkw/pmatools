@@ -32,24 +32,90 @@ PMA_NUMERIC_ROLES    <- c("n", "event", "mean", "sd")
 # reader uses.
 PMA_BLANK_CELLS <- c("", "NA", ".")
 
-# Header heuristics for columns the package's alias list does not know. Tried
-# in this order, which is most- to least-specific: an `n_events` header must
-# be claimed by `event` before the looser `n` pattern can see it.
-PMA_GUESS_PATTERNS <- c(
-  indirectness = "indirect",
-  rob          = "(^|_)rob($|_)|risk_?of_?bias|bias",
-  sd           = "(^|_)sd($|_)|std|deviation",
-  mean         = "mean|average|(^|_)avg($|_)",
-  event        = "event|respon|remission|(^|_)cases($|_)|death|success",
-  studlab      = "stud|author|trial|reference|citation|^name$|^label$",
-  treat        = "(^|_)arms?($|_)|treat|group|interv|condition|allocat",
-  n            = "^n$|^n_|_n$|total|randomi[sz]ed|sample|participants|patients|subjects"
+# Header rules for columns the package's alias list does not know. Matching is
+# on whole TOKENS of the normalised header ("risk_of_bias_overall" ->
+# risk, of, bias, overall), never on substrings: "stud" in "study_year" or
+# "group" in "subgroup" is how a substring rule goes wrong. Per role:
+#   whole  - the entire header (score 3)
+#   tokens - any one token, or a run of tokens written with "_" (score 2)
+#   stems  - a token starting with this stem (score 1; "responders")
+#   veto   - any one of these tokens disqualifies the column outright
+#            (sample_id is an identifier, std_err a standard error)
+# The best-scoring column wins; a TIE leaves the role unset, status
+# "ambiguous", because the reviewer has to choose. Roles are resolved in
+# this order, most- to least-specific, and a claimed column is gone for the
+# rest: `n_events` must reach `event` before the `n` token rule sees it.
+PMA_GUESS_RULES <- list(
+  indirectness = list(whole = "indirectness", tokens = "indirectness",
+                      stems = "indirect", veto = character(0)),
+  rob = list(whole = c("rob", "rob2", "risk_of_bias", "rob_overall"),
+             tokens = c("rob", "rob2", "risk_of_bias"), stems = character(0),
+             veto = c("publication", "pub", "reporting", "selection")),
+  sd = list(whole = c("sd", "stdev", "stddev", "std_dev", "s_d",
+                      "standard_deviation"),
+            tokens = c("sd", "stdev", "stddev", "deviation"),
+            stems = character(0),
+            veto = c("se", "sem", "err", "error", "age")),
+  mean = list(whole = c("mean", "means", "average", "avg"),
+              tokens = c("mean", "average", "avg"), stems = character(0),
+              veto = c("se", "sem", "err", "error", "sd", "age")),
+  event = list(whole = c("event", "events", "responders", "cases", "deaths",
+                         "remissions", "remitters", "successes"),
+               tokens = c("event", "events", "responders", "responder",
+                          "response", "remission", "remitters", "cases",
+                          "deaths", "death", "successes"),
+               stems = c("respon", "remi"),
+               veto = c("id", "rate", "pct", "percent", "prop", "proportion",
+                        "time", "mean", "sd")),
+  studlab = list(whole = c("study", "author", "trial", "reference",
+                           "citation", "name", "label", "first_author"),
+                 tokens = c("study", "author", "trial", "reference",
+                            "citation", "studlab"),
+                 stems = character(0),
+                 veto = c("year", "date", "n", "size", "design", "type",
+                          "country", "registration", "registry", "duration",
+                          "weeks", "mean", "sd", "arm", "arms")),
+  treat = list(whole = c("arm", "arms", "treatment", "treat", "intervention",
+                         "condition", "allocation"),
+               tokens = c("arm", "arms", "treat", "treatment", "intervention",
+                          "condition", "allocation"),
+               stems = c("interv", "allocat"),
+               veto = c("n", "size", "mean", "sd", "duration", "type", "id",
+                        "weeks", "dose")),
+  n = list(whole = c("n", "total", "randomized", "randomised", "n_total",
+                     "sample_size", "participants", "patients", "subjects"),
+           tokens = c("n", "total", "randomized", "randomised",
+                      "participants", "patients", "subjects"),
+           stems = character(0),
+           veto = c("id", "event", "events", "responders", "cases", "deaths",
+                    "mean", "sd", "se", "year", "age", "female", "male",
+                    "dropout", "dropouts", "withdrawn", "lost"))
 )
 
 # Lower-case, non-alphanumerics folded to "_", so "Risk of bias" and
-# "risk-of-bias" meet the same pattern.
+# "risk-of-bias" meet the same rule; "studyYear" splits at the case change.
 .pma_normalise_header <- function(x) {
+  x <- gsub("([a-z])([A-Z][a-z])", "\\1_\\2", x)
   gsub("^_+|_+$", "", gsub("[^a-z0-9]+", "_", tolower(x)))
+}
+
+# 0-3 per header for one role's rule (see PMA_GUESS_RULES); 0 when vetoed.
+.pma_guess_score <- function(normalised, rule) {
+  vapply(normalised, function(header) {
+    tokens <- strsplit(header, "_", fixed = TRUE)[[1]]
+    if (any(tokens %in% rule$veto)) return(0)
+    if (header %in% rule$whole) return(3)
+    if (any(tokens %in% rule$tokens)) return(2)
+    # A multi-word token ("risk_of_bias") matches a whole run of tokens.
+    phrases <- rule$tokens[grepl("_", rule$tokens, fixed = TRUE)]
+    padded <- paste0("_", header, "_")
+    if (any(vapply(paste0("_", phrases, "_"), grepl, logical(1),
+                   x = padded, fixed = TRUE))) return(2)
+    if (length(rule$stems) &&
+        any(startsWith(rep(tokens, each = length(rule$stems)),
+                       rep(rule$stems, times = length(tokens))))) return(1)
+    0
+  }, numeric(1), USE.NAMES = FALSE)
 }
 
 # A cell's value as a number; NA for blanks AND for text.
@@ -80,6 +146,7 @@ pma_is_non_numeric_cell <- function(x) {
 # Returns one row per PMA_MAPPABLE_ROLES entry: role, label, column (NA when
 # nothing fits), status ("detected" = the package recognises the header
 # itself, "guessed" = a heuristic match the reviewer should confirm,
+# "ambiguous" = several columns fit equally well, so none is picked,
 # "missing") and required.
 pma_guess_column_mapping <- function(data) {
   cols <- names(data)
@@ -103,17 +170,22 @@ pma_guess_column_mapping <- function(data) {
   # the outcome's mean.
   measure_found <- !is.na(column[["event"]]) ||
     (!is.na(column[["mean"]]) && !is.na(column[["sd"]]))
-  for (role in names(PMA_GUESS_PATTERNS)) {
+  for (role in names(PMA_GUESS_RULES)) {
     if (!is.na(column[[role]])) next
     if (measure_found && role %in% c("event", "mean", "sd")) next
-    hit <- grepl(PMA_GUESS_PATTERNS[[role]], normalised)
+    score <- .pma_guess_score(normalised, PMA_GUESS_RULES[[role]])
     if (role %in% PMA_NUMERIC_ROLES) {
-      hit <- hit & vapply(unclaimed, function(col) {
+      score[!vapply(unclaimed, function(col) {
         .pma_is_mostly_numeric(data[[col]])
-      }, logical(1))
+      }, logical(1))] <- 0
     }
-    if (!any(hit)) next
-    pick <- which(hit)[1]
+    if (!length(score) || max(score) == 0) next
+    best <- which(score == max(score))
+    if (length(best) > 1) {
+      status[[role]] <- "ambiguous"
+      next
+    }
+    pick <- best
     column[[role]] <- unclaimed[pick]
     status[[role]] <- "guessed"
     unclaimed  <- unclaimed[-pick]
@@ -187,23 +259,28 @@ pma_parse_pasted_table <- function(text) {
   n_tab   <- lengths(regmatches(text, gregexpr("\t", text, fixed = TRUE)))
   n_comma <- lengths(regmatches(text, gregexpr(",", text, fixed = TRUE)))
   sep <- if (n_tab >= n_comma && n_tab > 0L) "\t" else ","
-  utils::read.table(text = text, sep = sep, header = TRUE,
-                    stringsAsFactors = FALSE, quote = "\"",
-                    na.strings = PMA_BLANK_CELLS, comment.char = "")
+  tryCatch(
+    utils::read.table(text = text, sep = sep, header = TRUE,
+                      stringsAsFactors = FALSE, quote = "\"",
+                      na.strings = PMA_BLANK_CELLS, comment.char = ""),
+    error = function(e) stop(.pma_paste_error_message(conditionMessage(e)),
+                             call. = FALSE))
 }
 
-# "C4": the spreadsheet address of data row `row` in column position `col`.
-# Row 1 is the header, as it is in the sheet the table was pasted from.
-pma_cell_ref <- function(col, row) {
-  letters_for <- function(i) {
-    out <- ""
-    while (i > 0) {
-      out <- paste0(LETTERS[(i - 1) %% 26 + 1], out)
-      i <- (i - 1) %/% 26
-    }
-    out
-  }
-  paste0(vapply(col, letters_for, character(1)), row + 1L)
+# read.table's complaints when a row's cell count differs from the header's -
+# most often a comma inside a cell that was quoted with ' (not a quote here) -
+# say nothing a reviewer can act on. "duplicate 'row.names' are not allowed"
+# is read.table promoting the extra column to row names.
+.pma_paste_error_message <- function(msg) {
+  is_ragged <- grepl("row.names|more columns than column names|did not have",
+                     msg)
+  if (!is_ragged) return(msg)
+  line <- regmatches(msg, regexpr("line [0-9]+", msg))
+  paste0(
+    "Some rows do not have as many cells as the header row",
+    if (length(line)) paste0(" (", line, ")"), ". ",
+    "Use double quotes around cells that contain commas or tabs, ",
+    "e.g. \"Smith, 2020\"")
 }
 
 # "12.3 KB". Base 1024, one decimal above bytes.

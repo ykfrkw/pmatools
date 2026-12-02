@@ -75,7 +75,8 @@
   padding-left: 0.4rem;
 }
 .pma-map-detected .pma-map-status { border-left-color: var(--grade-high-fg); }
-.pma-map-guessed  .pma-map-status { border-left-color: var(--grade-low-fg); }
+.pma-map-guessed  .pma-map-status,
+.pma-map-ambiguous .pma-map-status { border-left-color: var(--grade-low-fg); }
 .pma-map-chosen   .pma-map-status { border-left-color: hsl(var(--ring)); }
 .pma-map-missing  .pma-map-status { border-left-color: hsl(var(--destructive)); }
 .pma-map-absent   .pma-map-status { color: hsl(var(--muted-foreground)); }
@@ -109,6 +110,7 @@
 .pma-check-bad { border-left-color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.08); }
 .pma-check-list { list-style: none; padding: 0; margin: 0 0 0.5rem; font-size: 0.875rem; }
 .pma-check-list li { padding: 0.2rem 0; color: hsl(var(--foreground)); }
+.pma-check-list li.pma-check-more { color: hsl(var(--muted-foreground)); font-style: italic; }
 .pma-finding-tag {
   display: inline-block;
   min-width: 2.5rem;
