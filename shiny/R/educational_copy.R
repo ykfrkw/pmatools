@@ -91,8 +91,8 @@ EDU_COPY <- list(
                      "Click a row to open that domain.")),
     why = list(
       title = "Why? Show the reasoning",
-      body  = paste0("Every verdict can be opened to show the inputs and the ",
-                     "Core GRADE rule that produced it.")),
+      body  = paste0("In each domain tab, the verdict can be opened to show ",
+                     "the inputs and the Core GRADE rule that produced it.")),
     export = list(
       title = "Export",
       body  = paste0("Download the Summary of Findings table, the Evidence ",

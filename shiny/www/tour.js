@@ -2,27 +2,32 @@
  *
  * Reads: the hidden <ol id="pma-tour-steps"> that pma_tour_steps() builds in
  * R/app_shell.R. Each <li> carries data-step (wizard step 1-4), data-target
- * (a CSS selector list), data-title, and the body text. The copy itself is
- * EDU_COPY$tour (R/educational_copy.R).
+ * (a CSS selector list), optionally data-fallback (tried next), the title
+ * and the body text. The copy itself is EDU_COPY$tour
+ * (R/educational_copy.R).
  *
- * Produces: a spotlight around the target, and a dialog (role="dialog",
- * aria-modal) with the stop's text in an aria-live region. Moving between
- * wizard steps is done by clicking the stepper's own #step_jump_N links, so
- * the server sees an ordinary navigation and nothing else. A stop whose
- * target is absent or hidden after a short wait is skipped. When the tour
- * ends the reviewer is put back on the step they started from, and focus
- * goes back to the button that opened it.
+ * Produces: a spotlight and a dialog (role="dialog", aria-modal) with the
+ * stop's text in an aria-live region.
+ *
+ * THE TOUR NEVER CHANGES WIZARD STEP. Leaving Step 3 tears its body down,
+ * and its domain confirmations are deliberately not restored on rebuild, so
+ * a tour that walked the stepper would silently un-confirm the assessment
+ * and re-lock the Step 4 export. Instead, a stop that lives on the step on
+ * screen spotlights its element; a stop on another step (or whose element is
+ * not there yet) spotlights that step's link in the stepper and says where
+ * it lives. It never clicks anything in the app either -- not even a Step 3
+ * tab, because opening a tab marks it visited -- so ending the tour leaves
+ * the wizard exactly as it was.
  *
  * Keyboard: Esc closes, Left / Right arrows go back / forward, Tab is
- * trapped inside the dialog. Positions are in DOCUMENT coordinates, not
- * fixed, because inside the WordPress iframe the frame is as tall as the
- * content (see shell.css).
+ * trapped inside the dialog. Focus returns to the button that opened it.
+ * Positions are in DOCUMENT coordinates, not fixed, because inside the
+ * WordPress iframe the frame is as tall as the content (see shell.css).
  */
 (function () {
   'use strict';
 
-  var STEP_WAIT_MS = 3000;
-  var TARGET_WAIT_MS = 2500;
+  var TARGET_WAIT_MS = 1200;
   var POLL_MS = 100;
   var PAD = 6;
   var tour = null;
@@ -39,7 +44,7 @@
       out.push({
         step: parseInt(items[i].getAttribute('data-step'), 10) || 1,
         target: items[i].getAttribute('data-target'),
-        tab: items[i].getAttribute('data-tab'),
+        fallback: items[i].getAttribute('data-fallback'),
         title: items[i].getAttribute('data-title'),
         body: items[i].textContent
       });
@@ -51,6 +56,21 @@
     var cur = document.querySelector('.pma-stepper .pma-step.current');
     var m = cur && cur.id ? cur.id.match(/step_jump_(\d+)/) : null;
     return m ? parseInt(m[1], 10) : 1;
+  }
+
+  // The stepper link for step n: a stand-in target for a stop that is not
+  // on the step on screen. Looked up, never clicked.
+  function stepperLink(n) {
+    return document.getElementById('step_jump_' + n);
+  }
+
+  function stepName(n) {
+    var link = stepperLink(n);
+    var num = link ? link.querySelector('.num') : null;
+    var label = link ? link.textContent : '';
+    if (num) label = label.replace(num.textContent, '');
+    label = label.replace(/\s+\d+\/\d+\s*$/, '').trim();
+    return 'Step ' + n + (label ? ' (' + label + ')' : '');
   }
 
   function visibleMatch(selector) {
@@ -74,24 +94,6 @@
     })();
   }
 
-  function goToStep(n, done) {
-    if (currentStep() === n) { done(); return; }
-    var link = document.getElementById('step_jump_' + n);
-    if (link) link.click();
-    poll(function () { return currentStep() === n; }, STEP_WAIT_MS, function () { done(); });
-  }
-
-  // Opens a Step 3 tab by its data-value, through the tab's own link so
-  // Bootstrap and Shiny both see an ordinary click.
-  function openTab(value) {
-    var links = document.querySelectorAll('#grade_tabs a[data-value]');
-    for (var i = 0; i < links.length; i++) {
-      if (links[i].getAttribute('data-value') !== value) continue;
-      if (!links[i].classList.contains('active')) links[i].click();
-      return;
-    }
-  }
-
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -113,9 +115,11 @@
     var count = el('p', 'pma-tour-count');
     var title = el('h2', 'pma-tour-title');
     title.id = 'pma-tour-title';
+    var where = el('p', 'pma-tour-where');
     var body = el('p', 'pma-tour-body');
     body.id = 'pma-tour-body';
-    live.appendChild(count); live.appendChild(title); live.appendChild(body);
+    live.appendChild(count); live.appendChild(title);
+    live.appendChild(where); live.appendChild(body);
     var nav = el('div', 'pma-tour-nav');
     var close = el('button', 'btn btn-sm btn-secondary pma-tour-close', 'Close tour');
     var back = el('button', 'btn btn-sm btn-secondary', 'Back');
@@ -133,7 +137,7 @@
     document.body.appendChild(spot);
     document.body.appendChild(dialog);
     return { backdrop: backdrop, spot: spot, dialog: dialog, count: count,
-             title: title, body: body, back: back, next: next, close: close };
+             title: title, where: where, body: body, back: back, next: next };
   }
 
   function place() {
@@ -155,15 +159,20 @@
     ui.dialog.style.left = Math.max(left, 8) + 'px';
   }
 
-  function render(i, target) {
+  function render(i, target, elsewhere) {
     var stop = tour.stops[i];
+    var ui = tour.ui;
     tour.i = i;
     tour.target = target;
-    var ui = tour.ui;
     ui.count.textContent = 'Stop ' + (i + 1) + ' of ' + tour.stops.length;
     ui.title.textContent = stop.title;
+    ui.where.textContent = elsewhere
+      ? 'This is on ' + stepName(stop.step) + '. The tour stays where you ' +
+        'are; open that step from the stepper when you get there.'
+      : '';
+    ui.where.hidden = !elsewhere;
     ui.body.textContent = stop.body;
-    ui.back.disabled = i === firstIndex();
+    ui.back.disabled = i === 0;
     ui.next.textContent = i === tour.stops.length - 1 ? 'Finish' : 'Next';
     target.scrollIntoView({ block: 'center', inline: 'nearest',
                             behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -174,29 +183,36 @@
     ui.next.focus();
   }
 
-  function firstIndex() { return tour.first === undefined ? 0 : tour.first; }
-
-  function show(i, dir) {
+  function show(i) {
     if (!tour) return;
-    if (i < 0) { show(firstIndex(), 1); return; }
+    if (i < 0) i = 0;
     if (i >= tour.stops.length) { end(); return; }
     var stop = tour.stops[i];
     var token = ++tour.token;
-    goToStep(stop.step, function () {
-      if (stop.tab) openTab(stop.tab);
-      poll(function () { return visibleMatch(stop.target); }, TARGET_WAIT_MS,
-        function (target) {
-          if (!tour || token !== tour.token) return;
-          if (!target) { show(i + dir, dir); return; }
-          if (tour.first === undefined) tour.first = i;
-          render(i, target);
-        });
-    });
+    var fallback = stepperLink(stop.step);
+    if (stop.step !== currentStep()) {
+      // Chrome shared by every step (the stepper itself) is still on screen.
+      var shared = visibleMatch(stop.target);
+      if (shared) render(i, shared, false);
+      else if (fallback) render(i, fallback, true);
+      else show(i + 1);
+      return;
+    }
+    poll(function () {
+      return visibleMatch(stop.target) ||
+        (stop.fallback ? visibleMatch(stop.fallback) : null);
+    }, TARGET_WAIT_MS,
+      function (target) {
+        if (!tour || token !== tour.token) return;
+        if (target) { render(i, target, false); return; }
+        // On this step but not built yet (no analysis run, say).
+        if (fallback) render(i, fallback, false); else show(i + 1);
+      });
   }
 
   function go(dir) {
     if (!tour) return;
-    show(tour.i + dir, dir);
+    show(tour.i + dir);
   }
 
   function focusables() {
@@ -211,7 +227,7 @@
     if (ev.key === 'ArrowRight') { ev.preventDefault(); go(1); return; }
     if (ev.key === 'ArrowLeft') {
       ev.preventDefault();
-      if (tour.i > firstIndex()) go(-1);
+      if (tour.i > 0) go(-1);
       return;
     }
     if (ev.key === 'Tab') {
@@ -229,8 +245,7 @@
     if (tour) return;
     var stops = readStops();
     if (!stops.length) return;
-    tour = { stops: stops, i: 0, token: 0, opener: opener,
-             startStep: currentStep(), ui: build() };
+    tour = { stops: stops, i: 0, token: 0, opener: opener, ui: build() };
     document.documentElement.classList.add('pma-touring');
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', place);
@@ -240,7 +255,7 @@
     tour.follow = window.setInterval(place, 300);
     tour.ui.dialog.setAttribute('tabindex', '-1');
     tour.ui.dialog.focus();
-    show(0, 1);
+    show(0);
   }
 
   function end() {
@@ -255,11 +270,9 @@
       if (t.ui[k].parentNode) t.ui[k].parentNode.removeChild(t.ui[k]);
     });
     document.documentElement.classList.remove('pma-touring');
-    goToStep(t.startStep, function () {
-      var back = t.opener && document.body.contains(t.opener) ? t.opener
-        : document.querySelector('[data-pma-tour-start]');
-      if (back) back.focus();
-    });
+    var back = t.opener && document.body.contains(t.opener) ? t.opener
+      : document.querySelector('[data-pma-tour-start]');
+    if (back) back.focus();
   }
 
   document.addEventListener('click', function (ev) {

@@ -1,19 +1,24 @@
 /* shell.js — client behaviour of the page shell built by R/app_shell.R.
  *
- * Does five things, none of which talks to the server:
+ * Does six things, none of which talks to the server:
  *   1. theme: the Auto / Light / Dark buttons (.pma-theme-btn) write
  *      data-theme on <html> and localStorage 'pma-theme', and keep
  *      data-bs-theme equal to the EFFECTIVE theme (following the system
  *      while on Auto) so Bootstrap's components and theme.css's
  *      [data-bs-theme="dark"] rules agree;
- *   2. splash: adds `pma-connected` to <html> on shiny:connected, which
- *      shell.css uses to hide #pma-splash;
+ *   2. connection: adds `pma-connected` to <html> on shiny:connected, which
+ *      shell.css uses to hide #pma-splash; `pma-splash-slow` if that has not
+ *      happened after the splash's data-slow-ms (offers a reload); and on
+ *      shiny:disconnected after a connection, un-hides #pma-disconnect;
  *   3. busy bar: `pma-busy-on` on <html> while Shiny is busy, after a short
  *      delay so quick round trips do not flicker;
  *   4. banner: the "Before you start" dismiss button sets
  *      `pma-intro-dismissed` and localStorage 'pma-intro-dismissed';
  *   5. tab strip: keeps the active tab of a card's .nav-tabs scrolled into
- *      view and toggles the fade-edge classes (.pma-fade-left / -right).
+ *      view and toggles the fade-edge classes (.pma-fade-left / -right);
+ *   6. header menus: a <details> in .pma-header-tools (the Session menu,
+ *      R/session_server.R) closes on Esc -- focus back to its <summary> --
+ *      and on a click outside it.
  *
  * Depends on: the boot script in R/app_shell.R (first paint), jQuery for
  * Shiny's events (shiny:* are jQuery events and never reach a native
@@ -88,6 +93,26 @@
     if (themeBtn) { setTheme(themeBtn.getAttribute('data-pma-theme')); return; }
     var dismiss = t.closest('[data-pma-intro-dismiss]');
     if (dismiss) { dismissIntro(dismiss); return; }
+    if (t.closest('[data-pma-reload]')) { window.location.reload(); return; }
+  });
+
+  /* ---- 6. Header dropdowns --------------------------------------------- */
+  var MENU_SELECTOR = '.pma-header-tools details[open]';
+  document.addEventListener('click', function (ev) {
+    var open = document.querySelectorAll(MENU_SELECTOR);
+    for (var i = 0; i < open.length; i++) {
+      if (!open[i].contains(ev.target)) open[i].removeAttribute('open');
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    var open = document.querySelectorAll(MENU_SELECTOR);
+    for (var i = 0; i < open.length; i++) {
+      var hadFocus = open[i].contains(document.activeElement);
+      open[i].removeAttribute('open');
+      var summary = open[i].querySelector('summary');
+      if (summary && hadFocus) summary.focus();
+    }
   });
 
   /* ---- 5. Tab strip ---------------------------------------------------- */
@@ -134,7 +159,26 @@
     if (busyTimer) { window.clearTimeout(busyTimer); busyTimer = null; }
     root.classList.remove('pma-busy-on');
   }
-  function connected() { root.classList.add('pma-connected'); }
+  var everConnected = false;
+  function connected() {
+    everConnected = true;
+    root.classList.add('pma-connected');
+    root.classList.remove('pma-splash-slow');
+  }
+  function disconnected() {
+    busyOff();
+    if (!everConnected) return;
+    var notice = document.getElementById('pma-disconnect');
+    if (notice) notice.hidden = false;
+  }
+  function armSlowSplash() {
+    var splash = document.getElementById('pma-splash');
+    var ms = splash ? parseInt(splash.getAttribute('data-slow-ms'), 10) : NaN;
+    if (!(ms > 0)) return;
+    window.setTimeout(function () {
+      if (!everConnected) root.classList.add('pma-splash-slow');
+    }, ms);
+  }
 
   var shinyBound = false;
   function bindShiny() {
@@ -144,7 +188,7 @@
     $(document).on('shiny:connected', connected);
     $(document).on('shiny:busy', busyOn);
     $(document).on('shiny:idle', busyOff);
-    $(document).on('shiny:disconnected', busyOff);
+    $(document).on('shiny:disconnected', disconnected);
     $(document).on('shown.bs.tab', '.pma-card .nav-tabs a', function () {
       var list = this.closest('.nav-tabs');
       if (list) revealActive(list);
@@ -156,6 +200,7 @@
     applyEffective();
     syncButtons();
     bindShiny();
+    armSlowSplash();
     // Loaded after Shiny connected (cached reload, slow script): do not
     // leave the splash up forever.
     if (window.Shiny && window.Shiny.shinyapp &&

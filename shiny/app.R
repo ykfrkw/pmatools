@@ -136,6 +136,7 @@ ui <- bslib::page_fluid(
   # take no room in the layout that embed-height.js measures.
   pma_skip_link(),
   pma_splash(),
+  pma_disconnect_notice(),
   pma_busy_bar(),
   pma_tour_steps(),
   pma_app_header(),

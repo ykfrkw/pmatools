@@ -220,3 +220,78 @@
 .pma-tour-nav { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
 .pma-tour-nav .pma-tour-close { margin-right: auto; }
 .pma-tour-nav button { min-height: 32px; }
+.pma-tour-where { font-size: var(--text-sm); color: hsl(var(--muted-foreground)); margin: 0 0 var(--space-2); }
+
+/* ---- Splash fallback and lost connection ------------------------------- */
+.pma-splash-slow-msg { display: none; margin-top: var(--space-5); font-size: var(--text-sm); }
+.pma-splash-slow-msg p { margin: 0 0 var(--space-2); }
+.pma-splash-slow .pma-splash-slow-msg { display: block; }
+.pma-splash-slow .pma-skel { opacity: 0.5; }
+
+/* Above Shiny's own grey disconnected overlay. Fixed, so embed-height.js
+   leaves it out of the measured height. */
+.pma-disconnect {
+  position: fixed; top: var(--space-4); left: 50%; transform: translateX(-50%);
+  z-index: 100001;
+  width: min(32rem, calc(100vw - 2rem));
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border: 1px solid var(--warn-border);
+  border-left: 4px solid var(--accent-warn);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px hsl(var(--shadow-color) / 0.3);
+  font-size: var(--text-sm);
+}
+.pma-disconnect[hidden] { display: none; }
+.pma-disconnect p { margin: 0; flex: 1 1 auto; }
+.pma-disconnect .btn { flex: 0 0 auto; }
+
+/* ---- Header dropdown: the Session menu (R/session_server.R) -------------
+ * A <details> in the header tools. Its summary looks like the Tour button;
+ * its open content is a panel floating under it instead of pushing the
+ * header taller. shell.js closes it on Esc and on a click outside. */
+.pma-header-tools .pma-session-menu { position: relative; margin: 0; padding: 0;
+                                      border: 0; background: transparent; }
+.pma-header-tools .pma-session-menu > summary {
+  list-style: none;
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: 28px;
+  padding: 0.2rem 0.65rem;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: hsl(var(--foreground));
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.pma-header-tools .pma-session-menu > summary::-webkit-details-marker { display: none; }
+.pma-header-tools .pma-session-menu > summary::after {
+  content: ""; width: 0.4em; height: 0.4em; margin-left: 0.15em;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+.pma-header-tools .pma-session-menu > summary:hover,
+.pma-header-tools .pma-session-menu[open] > summary { background: hsl(var(--muted)); }
+.pma-header-tools .pma-session-menu > :not(summary) {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 1500;
+  width: max-content;
+  min-width: 16rem;
+  max-width: calc(100vw - 2rem);
+  padding: var(--space-3);
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px hsl(var(--shadow-color) / 0.25);
+}
+@media (max-width: 575.98px) {
+  .pma-header-tools .pma-session-menu > :not(summary) { right: auto; left: 0; max-width: calc(100vw - 7rem); min-width: 0; }
+}

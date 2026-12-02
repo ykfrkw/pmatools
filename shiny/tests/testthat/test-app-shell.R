@@ -111,3 +111,64 @@ test_that("the shell's client files exist and theme.css guards dark mode", {
   expect_match(css, "prefers-reduced-motion", fixed = TRUE)
   expect_match(css, ":focus-visible", fixed = TRUE)
 })
+
+read_www <- function(file) {
+  paste(readLines(file.path(PMA_APP_ROOT, "www", file), warn = FALSE),
+        collapse = "\n")
+}
+
+test_that("the tour never navigates or clicks anything in the app", {
+  # Leaving Step 3 rebuilds it and drops its domain confirmations, and
+  # opening a Step 3 tab marks it visited. The tour must do neither, so it
+  # may not call .click() at all; stops on another step point at the
+  # stepper link instead (looked up, never clicked).
+  js <- read_www("tour.js")
+  expect_false(grepl(".click()", js, fixed = TRUE))
+  expect_false(grepl("goToStep", js, fixed = TRUE))
+  expect_match(js, "function stepperLink", fixed = TRUE)
+  html <- html_of(pma_tour_steps())
+  expect_match(html, 'data-fallback="#grade_tabs"', fixed = TRUE)
+  expect_false(grepl("data-tab=", html, fixed = TRUE))
+})
+
+test_that("the header takes the Session menu when it is defined", {
+  expect_false(grepl("pma-session-menu", html_of(pma_app_header()),
+                     fixed = TRUE))
+  assign("pma_session_menu_ui", envir = globalenv(), function() {
+    htmltools::tags$details(class = "pma-session-menu",
+                            htmltools::tags$summary("Session"),
+                            htmltools::div("menu body"))
+  })
+  on.exit(rm("pma_session_menu_ui", envir = globalenv()))
+  html <- html_of(pma_app_header())
+  expect_match(html, "pma-session-menu", fixed = TRUE)
+  # Between the Tour button and the theme toggle.
+  expect_lt(regexpr("data-pma-tour-start", html, fixed = TRUE),
+            regexpr("pma-session-menu", html, fixed = TRUE))
+  expect_lt(regexpr("pma-session-menu", html, fixed = TRUE),
+            regexpr("pma-theme-toggle", html, fixed = TRUE))
+  css <- read_www("shell.css")
+  expect_match(css, ".pma-header-tools .pma-session-menu > :not(summary)",
+               fixed = TRUE)
+  expect_match(read_www("shell.js"), "'.pma-header-tools details[open]'",
+               fixed = TRUE)
+})
+
+test_that("the splash offers a reload, and a lost connection is announced", {
+  html <- html_of(pma_splash())
+  expect_match(html, sprintf('data-slow-ms="%d"', PMA_SPLASH_SLOW_MS),
+               fixed = TRUE)
+  expect_match(html, "pma-splash-slow-msg", fixed = TRUE)
+  expect_match(html, "data-pma-reload", fixed = TRUE)
+
+  notice <- html_of(pma_disconnect_notice())
+  expect_match(notice, 'id="pma-disconnect"', fixed = TRUE)
+  expect_match(notice, 'role="alert"', fixed = TRUE)
+  expect_match(notice, "hidden", fixed = TRUE)
+  expect_match(notice, "data-pma-reload", fixed = TRUE)
+  expect_match(app_source(), "pma_disconnect_notice()", fixed = TRUE)
+
+  js <- read_www("shell.js")
+  expect_match(js, "shiny:disconnected', disconnected", fixed = TRUE)
+  expect_match(js, "pma-splash-slow", fixed = TRUE)
+})

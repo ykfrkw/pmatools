@@ -8,8 +8,9 @@
 # and returns tags. None of them reads `state`, a meta object or a GRADE
 # object.
 #
-# What reads it: app.R builds its UI from pma_shell_boot(), pma_shell_assets(), pma_skip_link(),
-# pma_splash(), pma_busy_bar(), pma_app_header() and pma_tour_steps(), and
+# What reads it: app.R builds its UI from pma_shell_boot(),
+# pma_shell_assets(), pma_skip_link(), pma_splash(), pma_disconnect_notice(),
+# pma_busy_bar(), pma_app_header() and pma_tour_steps(), and
 # puts pma_intro_banner() above step1_ui() in its step_body switch. The copy
 # comes from EDU_COPY$intro_banner and EDU_COPY$tour (R/educational_copy.R).
 # The behaviour is client-side and lives in www/: shell.js (theme, splash,
@@ -34,13 +35,18 @@ PMA_THEME_STORAGE_KEY   <- "pma-theme"
 PMA_INTRO_DISMISSED_KEY <- "pma-intro-dismissed"
 PMA_MAIN_ID             <- "pma-main"
 PMA_THEME_CHOICES       <- c(Auto = "auto", Light = "light", Dark = "dark")
+# How long the splash waits for the websocket before offering a reload. Read
+# by shell.js from the splash's data attribute, so it is set in one place.
+PMA_SPLASH_SLOW_MS      <- 45000L
 
 # Which element each tour stop points at, and on which wizard step it lives.
 # Names must match EDU_COPY$tour. `target` is a CSS selector list; the tour
-# takes the first match that is visible and skips the stop when there is none.
-# `tab`, when given, is the data-value of the Step 3 tab (#grade_tabs, built
-# in R/step3_grade.R) to open first: the Why? panels live in the domain tabs,
-# not in Configuration, which is the tab Step 3 opens on.
+# takes the first visible match. `fallback`, when given, is tried next: the
+# Why? panels live in the domain tabs, and the tour never opens a tab for
+# them (opening one marks it visited), so on Configuration it points at the
+# tab strip instead. With neither on screen, or when the stop is on another
+# step, the tour points at that step's stepper link (www/tour.js: the tour
+# never changes step, because leaving Step 3 drops its confirmations).
 PMA_TOUR_TARGETS <- list(
   load_data     = list(step = 1L, target = "#load_data"),
   stepper       = list(step = 1L, target = ".pma-stepper"),
@@ -48,7 +54,7 @@ PMA_TOUR_TARGETS <- list(
   grade_tabs    = list(step = 3L, target = "#grade_tabs"),
   summary_panel = list(step = 3L, target = ".pma-cert-summary"),
   why           = list(step = 3L, target = "details.pma-why",
-                       tab = "Risk of Bias"),
+                       fallback = "#grade_tabs"),
   export        = list(step = 4L, target = "#download_zip, #download_zip_ui")
 )
 
@@ -103,6 +109,7 @@ pma_splash <- function() {
   htmltools::div(
     id = "pma-splash", class = "pma-splash",
     role = "status", `aria-live` = "polite",
+    `data-slow-ms` = PMA_SPLASH_SLOW_MS,
     htmltools::div(
       class = "pma-splash-inner",
       htmltools::div(class = "pma-splash-brand", "pmatools"),
@@ -117,10 +124,39 @@ pma_splash <- function() {
         htmltools::div(class = "pma-skel-card",
                        bar("40%"), bar("90%"), bar("75%"), bar("60%"))
       ),
+      # Shown by shell.js (`pma-splash-slow` on <html>) when the server has
+      # not connected after PMA_SPLASH_SLOW_MS. Without it a server that never
+      # wakes leaves the reviewer watching a skeleton indefinitely.
+      htmltools::div(
+        class = "pma-splash-slow-msg",
+        htmltools::p(htmltools::HTML(paste0(
+          "Still starting&hellip; This is taking longer than usual. ",
+          "Reloading the page usually gets through."))),
+        pma_reload_button()
+      ),
       htmltools::tags$noscript(
         htmltools::p(class = "pma-splash-msg",
                      "pmatools needs JavaScript to run."))
     )
+  )
+}
+
+pma_reload_button <- function() {
+  htmltools::tags$button(type = "button", class = "btn btn-sm btn-primary",
+                         `data-pma-reload` = "true", "Reload")
+}
+
+# Shown by shell.js when the websocket drops AFTER the app had connected
+# (idle timeout, server restart, network loss). Static and `hidden` until
+# then; role="alert" so the loss is announced when it appears.
+pma_disconnect_notice <- function() {
+  htmltools::div(
+    id = "pma-disconnect", class = "pma-disconnect", role = "alert",
+    hidden = NA,
+    htmltools::p(paste0(
+      "The connection to the analysis server was lost. Reload to reconnect; ",
+      "anything not exported or saved in this session will be lost.")),
+    pma_reload_button()
   )
 }
 
@@ -165,6 +201,10 @@ pma_app_header <- function() {
     htmltools::div(
       class = "pma-header-tools",
       pma_tour_button("Tour"),
+      # The Session menu (save / load) is built by R/session_server.R, which
+      # this file does not own; guarded so the header renders without it.
+      # shell.css turns its <details> into a dropdown, shell.js closes it.
+      if (exists("pma_session_menu_ui")) pma_session_menu_ui(),
       pma_theme_toggle()
     )
   )
@@ -206,7 +246,7 @@ pma_tour_steps <- function(copy = EDU_COPY$tour, targets = PMA_TOUR_TARGETS) {
         `data-key` = key,
         `data-step` = targets[[key]]$step,
         `data-target` = targets[[key]]$target,
-        `data-tab` = targets[[key]]$tab,
+        `data-fallback` = targets[[key]]$fallback,
         `data-title` = copy[[key]]$title,
         copy[[key]]$body)
     })

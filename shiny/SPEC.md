@@ -222,13 +222,25 @@ in `www/shell.css` and `www/theme.css`.
   `shiny:connected`; the splash fades out on that class and never comes back.
   It is `position: fixed`, so it takes no room in the layout embed-height.js
   measures. It cannot cover the time before shinyapps.io serves the app's
-  HTML at all — that wait shows shinyapps.io's own page.
+  HTML at all — that wait shows shinyapps.io's own page. If the websocket has
+  not connected after `PMA_SPLASH_SLOW_MS` (45 s), `pma-splash-slow` reveals
+  "Still starting… This is taking longer than usual" and a **Reload** button.
+- **Lost connection** (`pma_disconnect_notice()`): a static, `hidden`
+  `role="alert"` notice that `shell.js` un-hides on `shiny:disconnected` —
+  only after the app had connected — saying the connection was lost and
+  offering **Reload**. Fixed, above Shiny's own grey overlay.
 - **Busy bar** (`pma_busy_bar()`): a 3px indeterminate line along the top edge,
   shown 250ms after `shiny:busy` and hidden on `shiny:idle`. It replaces
   Shiny's own "pulse" (`useBusyIndicators(pulse = FALSE)`); the per-output
   spinners stay. Static (not animated) under `prefers-reduced-motion`.
-- **Header**: "pmatools" and the tagline, then a **Tour** button and the theme
-  toggle (**Auto / Light / Dark**, `aria-pressed` buttons; §4.1a).
+- **Header**: "pmatools" and the tagline, then a **Tour** button, the
+  **Session** menu when `pma_session_menu_ui()` exists (guarded by
+  `exists()`; built in `R/session_server.R`), and the theme toggle
+  (**Auto / Light / Dark**, `aria-pressed` buttons; §4.1a). The Session menu is
+  a `<details>`: `shell.css` styles its summary like the Tour button and floats
+  its content as a right-aligned dropdown panel (left-aligned below 576px)
+  instead of letting it push the header taller; `shell.js` closes any open
+  header `<details>` on Esc (focus back to its summary) and on a click outside.
 - **Stepper**: horizontal 4-step indicator under the header. Steps shown as: `1 Data — 2 Meta-analysis — 3 GRADE — 4 Export`. Current step bold + filled circle; completed steps green check; future steps muted.
 - **Footer**: small print "Powered by yukifurukawa.jp/pmatools/", followed by the running pmatools version from `pma_pmatools_version()` (`R/ui_helpers.R`). The version is footer chrome because it belongs to the whole session, not to one step; it was previously reachable only by opening Step 2's "Text results" tab, which is no place to look for the version of the tool you are about to cite.
 
@@ -275,15 +287,21 @@ are gone.
 
 Started from the banner or the header's Tour button. `pma_tour_steps()` emits
 the stops as a hidden `<ol id="pma-tour-steps">`: copy from `EDU_COPY$tour`,
-targets from `PMA_TOUR_TARGETS` (step 1–4, a CSS selector list, and optionally
-a Step 3 tab to open first). Seven stops: Load data → the stepper → Run
+targets from `PMA_TOUR_TARGETS` (step 1–4, a CSS selector list, and an
+optional fallback selector). Seven stops: Load data → the stepper → Run
 analysis → the Step 3 tab strip → the certainty summary panel → a Why? block
-(on the Risk of Bias tab) → Download ZIP.
+→ Download ZIP.
 
-- Steps are changed by clicking the stepper's own `#step_jump_N` links, so the
-  server sees ordinary navigation. A stop whose target is absent or hidden
-  after 2.5s is skipped (e.g. no analysis yet). On close the reviewer is put
-  back on the step they started from and focus returns to the opener.
+- **The tour never changes step and never clicks anything in the app.**
+  Leaving Step 3 rebuilds it, and its domain confirmations are deliberately
+  not restored on rebuild (§3.4.10a), so a tour that walked the stepper would
+  turn "Certainty 6/6" into 0/6 and re-lock the Step 4 export. A stop whose
+  element is on screen is spotlit; a stop on another step spotlights that
+  step's stepper link with "This is on Step N (Name)…". It does not open a
+  Step 3 tab for the Why? stop either (that marks the tab visited); on
+  Configuration that stop falls back to the tab strip. `test-app-shell.R`
+  asserts `tour.js` contains no `.click()`.
+- Closing returns focus to the opener.
 - The dialog is `role="dialog"`, `aria-modal`, with its text in an
   `aria-live="polite"` region. Esc closes, ←/→ move, Tab is trapped.
 - Spotlight and dialog are positioned in document coordinates (not fixed):
