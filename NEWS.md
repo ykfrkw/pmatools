@@ -1,5 +1,37 @@
 # pmatools 0.12.1
 
+## Shiny app (3.12.0)
+
+No rating changes; interface only.
+
+* **Step 1 data input.** A drag-and-drop upload zone showing the accepted
+  types, the size limit and the chosen file. A column-mapping table appears as
+  soon as a table is read: headers the app does not recognise are guessed and
+  can be corrected, so files with other column names load without editing.
+  Pasted and uploaded tables are checked live before *Load data*, with each
+  problem listed by spreadsheet cell (missing columns, non-numeric cells,
+  events > n, negative values, wrong arm counts, duplicate arm rows).
+* **Step 2 layout.** The Model configuration panel is a 320–340px column
+  (it was squeezed to about 180px), collapses to an icon rail, and stacks
+  above the results on narrow screens.
+* **Loading and onboarding.** A loading screen shows while the analysis
+  server starts, and a thin progress bar runs while it works. "Before you
+  start" is now a dismissible banner instead of a blocking dialog, and a
+  keyboard-operable 60-second tour walks from loading data to export.
+* **Dark mode** with an Auto / Light / Dark switch in the header. Plots and
+  the SoF / Evidence Profile tables keep a light background.
+* **Accessibility.** Certainty and judgment chips meet WCAG AA contrast;
+  visible focus rings, a skip link, 24px minimum targets and reduced motion
+  are respected. On phones the Step 3 tab row scrolls and keeps the selected
+  tab in view.
+* **Flowcharts.** A decision node that a Step 3 question answers can be
+  answered from the chart (click, or Enter/Space on a node marked with a
+  pencil). The browser tooltip that covered the first node is gone.
+* **Save / Load session** (Step 4 and the header): the data, every Step 2 and
+  Step 3 answer and the saved outcomes as a versioned JSON file. Nothing is
+  kept on the server; saved outcomes are re-rated on load, and domain
+  confirmations must be ticked again.
+
 ## Bug fixes
 
 * **Forest plots no longer print text on top of the x-axis.** Two causes, both
