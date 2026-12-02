@@ -2,7 +2,7 @@
 
 > Authoritative specification for the pmatools R package. Implementation MUST conform to this document. UI-side concerns (Shiny wizard, educational copy, accordion layout) are specified separately in [`shiny/SPEC.md`](shiny/SPEC.md), which governs the app in this repository's `shiny/` directory.
 
-**Version target:** 0.12.0
+**Version target:** 0.12.1
 **Document history:** this file was written for v0.2.0 and has been updated in place for v0.5.0, v0.5.1, v0.5.2 and v0.6.0; section numbering is preserved so the diff stays readable. Sections that still describe v0.2 behaviour verbatim are marked **[v0.2 — superseded]** with a pointer to the section that governs.
 
 **Backward compatibility:** v0.2 introduced no breaking changes. v0.4.0 and v0.5.0 did — see `NEWS.md`, which is authoritative for the change list. The three that most affect callers:
@@ -313,14 +313,17 @@ plot_forest(
 
   `at` is every multiple of that step inside `xlim` (`.nice_lin_ticks()`), so on an auto range the extreme ticks fall exactly on the two ends, and 0 — the null line — always carries a tick when it is in range. Limits `.auto_xlim()` did not choose still get interior ticks, never fewer than three, and a degenerate range falls back to `grDevices::axisTicks()`.
 
-- A **caller-supplied `xlim`** (including the Shiny app's x-min / x-max fields) reaches `meta::forest()` unchanged on the linear scale: none of the clamping or snapping above applies to it, only the tick choice does.
-- If `meta::forest()` returns coordinates and the heterogeneity row overlaps a diamond/PI row, reduce `fontsize` by 10% (max 2 reductions).
-- Long study labels (>30 chars) get `cex.lab = 0.85`; otherwise default.
-- Pass `colgap.left = unit(2, "mm")`, `colgap.right = unit(2, "mm")` for tighter columns.
+- A **caller-supplied `xlim`** (including the Shiny app's x-min / x-max fields) reaches `meta::forest()` without the clamping or snapping above on the linear scale, with one exception (v0.12.1): it is widened, if it has to be, to keep the pooled diamonds on the axis (below). `.forest_xlim_note(meta_obj, xlim)` returns the sentence the app shows when that happened, NULL otherwise.
+- **Pooled diamonds stay on the axis, within reason (v0.12.1).** `{meta}` draws a study CI that leaves the axis with an arrow but clips a summary diamond flat at the axis end with no mark, which reads as a shorter CI. `.forest_resolve_xlim()` therefore widens whatever range the steps above (or the caller) produced with `.cover_summary_xlim()`: the **overall** pooled CI of each model the object draws (random effects, common effect, or both) is always covered; a **subgroup** pooled CI is covered only if the result stays within `PMA_FOREST_MAX_SUBGROUP_WIDENING` (3) times the width after the overall cover, measured on the log scale for a ratio measure. Past that bound the subgroup diamond is left clipped, as `{meta}` draws it: a two-study stratum under Hartung-Knapp can have a CI from 1e-8 to 2e8, and covering it collapsed every study to a dot. Prediction intervals are not covered. A linear range that had to widen is re-snapped to round ends; a log range is snapped as always, and `.snap_log_xlim()` first clamps both ends into its 0.001-1000 ladder so an out-of-ladder limit cannot produce an empty selection. On a ratio scale the 1-2-5 tick ladder is thinned past six ticks (2-multiples first, then 5-multiples), keeping 1 and both ends. The ratio measures are the single list `PMA_FOREST_RATIO_SM` (`.forest_is_ratio()`), read by every forest file.
+- Long study labels (>30 chars) draw the study rows at 0.85 of the forest font size; otherwise default.
+
+**Type sizes and row geometry (v0.12.1, `R/forest_layout.R`).** Every forest the package draws — `plot_forest()` and its delegates, `plot_forest_pubias_subgroup()`, `plot_trimfill_forest()` and `plot_rare_sensitivity_forest()` — takes its fonts and row height from `.forest_style_args()`: one 10 pt size for study, heading and pooled rows (pooled rows stay bold, but are no longer set larger than the rows they summarise), axis, "Favors" labels and xlab; 9 pt for the heterogeneity / test lines. `spacing` is set so that one forest row is exactly one line of the 10 pt label font on the current device (`spacing = 10 / device fontsize`). `{meta}` sizes rows in `spacing` device lines but places the Favors labels a fixed 2.5 lines *of fs.lr* below the lowest row; any mismatch between the two moves the labels relative to the axis by that difference times the number of rows under the forest, which is what put the Favors row onto the tick labels before 0.12.1 (spacing 0.9 on a 12 pt device against a 12 pt fs.lr). A pass-through argument of the same name replaces the default rather than being added beside it.
+
+**`addrow_below` is floor-clamped (v0.12.1).** The heterogeneity / test block is drawn `addrows.below.overall` rows below the lowest pooled row, in the same band as the axis. `.auto_addrow_below()` computes the fewest rows that keep its first line clear of the tick labels (1.5 lines under the axis), the Favors row (2.5 lines) and an xlab (3.5 lines): **2** without Favors labels, **3** with, **4** with an xlab as well. `addrow_below` is a request for *more* rows: a smaller value — `0` included — draws with that minimum, a larger one adds white space, and `NULL` / `NA` / an invalid value means the minimum. Before 0.12.1 a caller's value was honoured literally, and the Shiny panel's default of 0 printed the heterogeneity p-value on top of the tick labels.
 
 `auto_layout = FALSE` behaves like a thin wrapper around `meta::forest()` with no overrides.
 
-Since v0.4 the signature also carries display arguments used by the export bundle: `threshold_lines`, `show_n`, `show_events`, `favors_left`, `favors_right`, `addrow_above`, `addrow_below`. `addrow_below = NULL` (the default) derives the bottom spacing from the drawn content so the heterogeneity text cannot overlap the x-axis band.
+Since v0.4 the signature also carries display arguments used by the export bundle: `threshold_lines`, `show_n`, `show_events`, `favors_left`, `favors_right`, `addrow_above`, `addrow_below`. `addrow_below` is floor-clamped at the spacing the x-axis band needs (see above), so the heterogeneity text cannot overlap it whatever the caller passes.
 
 **`digits_mean` / `digits_sd` (v0.5.1).** The decimal places printed in the
 per-arm `Mean` and `SD` columns of a continuous outcome, passed to
@@ -393,6 +396,18 @@ Both levels are always present in the factor, even when one is empty, so the sub
 **Why this exists.** With the four descriptive strata the plot splits studies four ways beside a judgment made on two, so under the default `rob_some_concerns = "high"` setting the figure and the evaluation printed next to it disagree. Any caller that shows the plot alongside a rating should pass the same value it passed to `grade_meta()`. `NULL` keeps the pre-0.5.1 behaviour exactly, so this is an additive change.
 
 Folding at the call site (handing pre-collapsed labels to `rob`) is **not** supported: `rob_strata()` warns on any label outside its vocabulary and buckets it to `"unknown"`.
+
+The stratified object is built by the internal `.rob_subgroup_meta(meta_obj, rob, some_concerns_as)` (v0.12.1), which `plot_forest_rob()` calls and which returns `NULL` when the refit fails; a caller that needs to describe the plot (the Shiny app's alt text and study table, §4.3b) uses the same helper rather than re-deriving the strata.
+
+### 4.3b Forest plots in words — alt text and study table (v0.12.1)
+
+`R/forest_accessibility.R` holds two internal, pure helpers that render what a forest shows as text, for a screen reader or a reader who needs the numbers:
+
+- `.forest_alt_text(meta_obj, title = NULL)` → one string: the title, the study count, the measure spelled out (`"odds ratio (OR)"`), the model, the pooled estimate with its 95% CI, I-squared / tau-squared / the Q-test p, the 95% prediction interval when the object carries one, and — for an object with a subgroup — each subgroup's study count and pooled estimate and the test for subgroup differences. Ratio measures are back-transformed; numbers are printed to two decimals as on the forest.
+- `.forest_study_table(meta_obj)` → a character data.frame, one row per study: `Study`, the subgroup (column named after `subgroup.name`) when present, per arm `"<arm> events/N"` (binary) or `"<arm> mean (SD), N"` (continuous) with arm names from `.resolve_arm_labels()`, `"<sm> (95% CI)"`, and `Weight (%)` in the pooled model (random effects unless the object draws only the common-effect model).
+- `.rare_sensitivity_alt_text(rare)` → the same for `plot_rare_sensitivity_forest()`: one clause per method row.
+
+Neither builds HTML; the app wraps them (shiny/SPEC.md).
 
 ### 4.4 `plot_funnel()` [new]
 

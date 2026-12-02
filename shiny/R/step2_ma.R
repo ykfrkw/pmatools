@@ -378,6 +378,9 @@ step2_ui <- function(state = NULL) {
                     shiny::imageOutput("forest_plot", height = "auto"),
                     type = 4, color = "#0f172a", size = 0.6,
                     proxy.height = "320px")),
+                # The forest's numbers as a table, collapsed; see
+                # pma_forest_a11y_table() in plot_panels.R.
+                shiny::uiOutput("forest_plot_table"),
                 shiny::uiOutput("rare_sensitivity_block"),
                 # Ids and layout are shared with the four Step 3 domain
                 # panels; see pma_forest_display_panel() in ui_helpers.R.
@@ -1346,6 +1349,7 @@ step2_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width = 1400,
       height = 900,
+      alt = .rare_sensitivity_alt_text(rare),
       plot_fn = function() {
         plot_rare_sensitivity_forest(
           rare,
@@ -1391,13 +1395,16 @@ step2_server <- function(input, output, session, state) {
       xlim <- c(lo, hi)
     }
 
+    title <- if (nzchar(input$forest_title %||% "")) input$forest_title else NULL
     pma_render_trimmed(
       width  = 1400,
       height = 200 + 80 * (obj$k %||% 0L) + 400,  # generous; trimmed afterwards
+      k      = obj$k,
+      alt    = .forest_alt_text(obj, title = title),
       plot_fn = function() {
         plot_forest(
           obj,
-          title              = if (nzchar(input$forest_title %||% "")) input$forest_title else NULL,
+          title              = title,
           label_e            = if (nzchar(input$label_e %||% ""))      input$label_e      else NULL,
           label_c            = if (nzchar(input$label_c %||% ""))      input$label_c      else NULL,
           xlim               = xlim,
@@ -1414,6 +1421,18 @@ step2_server <- function(input, output, session, state) {
       }
     )
   }, deleteFile = TRUE)
+
+  # Under the forest: a note when a typed x-range had to widen, then the
+  # collapsed data table.
+  output$forest_plot_table <- shiny::renderUI({
+    obj <- state$ma
+    if (is.null(obj)) return(NULL)
+    lo <- input$xlim_lo; hi <- input$xlim_hi
+    xlim <- if (!is.null(lo) && !is.null(hi) && !is.na(lo) && !is.na(hi) &&
+                lo < hi) c(lo, hi)
+    htmltools::tagList(pma_forest_xlim_note(obj, xlim),
+                       pma_forest_a11y_table(obj))
+  })
 
   # Mirror Forest plot display options into state for export
   shiny::observe({

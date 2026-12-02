@@ -36,37 +36,131 @@
 # the field lands back on what the panel first offered.
 PMA_FUNNEL_DEFAULT_PX <- 700L
 
-# Render a base R plot to a temp PNG and trim white margins via {magick}.
-# Returns a list compatible with shiny::renderImage().
-pma_render_trimmed <- function(plot_fn,
-                               width    = 1400,
-                               height   = 2400,
-                               res      = 130,
-                               fuzz     = 3,
-                               bg       = "white") {
-  png_path <- tempfile(fileext = ".png")
-  grDevices::png(png_path, width = width, height = height,
-                 res = res, bg = bg)
-  ok <- tryCatch({ plot_fn(); TRUE },
-                 error = function(e) FALSE)
-  grDevices::dev.off()
+# Device pixels per CSS pixel the plot PNGs are rendered at. Every image is
+# shown at width: 100% of its card, so its on-screen size does not depend on
+# its pixel count; rendering at twice the pixels (and twice the resolution, so
+# the drawing is the same size in inches) is what keeps text and hairlines
+# sharp on a retina display instead of upscaled and soft.
+PMA_PLOT_PIXEL_RATIO <- 2L
+# White border, in CSS pixels, left around the trimmed plot.
+PMA_PLOT_BORDER_PX <- 30L
+# Past either bound the plot renders at 1x: a 2x canvas taller than this many
+# pixels, or a forest of more studies than this, costs more memory in {magick}
+# than the sharpness is worth on a small shinyapps.io instance.
+PMA_PLOT_MAX_2X_HEIGHT_PX <- 30000L
+PMA_PLOT_MAX_2X_STUDIES   <- 80L
 
-  if (!isTRUE(ok)) {
-    return(list(src = png_path, contentType = "image/png",
-                width = "100%"))
+# Pixel ratio for a canvas `height` px tall (at 1x) showing `k` studies.
+pma_plot_pixel_ratio <- function(height, k = NULL) {
+  ratio <- PMA_PLOT_PIXEL_RATIO
+  height <- suppressWarnings(as.numeric(height)[1])
+  k <- suppressWarnings(as.numeric(k %||% 0)[1])
+  if (is.na(height) || height * ratio > PMA_PLOT_MAX_2X_HEIGHT_PX) return(1L)
+  if (!is.na(k) && k > PMA_PLOT_MAX_2X_STUDIES) return(1L)
+  ratio
+}
+
+# Render a base R plot to a temp PNG and trim white margins via {magick}.
+# Returns a list compatible with shiny::renderImage(). `width`, `height` and
+# `res` are given at 1x; `pixel_ratio` multiplies all three, so the drawing's
+# layout is unchanged and only its pixel density grows. It defaults to
+# pma_plot_pixel_ratio(height, k), so pass a forest's study count as `k`.
+# `alt` is the image's alt text (see .forest_alt_text() for a forest).
+pma_render_trimmed <- function(plot_fn,
+                               width       = 1400,
+                               height      = 2400,
+                               res         = 130,
+                               fuzz        = 3,
+                               bg          = "white",
+                               alt         = NULL,
+                               k           = NULL,
+                               pixel_ratio = pma_plot_pixel_ratio(height, k)) {
+  png_path <- tempfile(fileext = ".png")
+  # Opening the device is inside the tryCatch too: a canvas too large for the
+  # device must cost the image, not the whole output.
+  # The device is closed on either path, and only if it was opened.
+  device <- NULL
+  ok <- tryCatch({
+    grDevices::png(png_path, width = width * pixel_ratio,
+                   height = height * pixel_ratio,
+                   res = res * pixel_ratio, bg = bg)
+    device <- grDevices::dev.cur()
+    plot_fn()
+    TRUE
+  }, error = function(e) FALSE)
+  if (!is.null(device) && device %in% grDevices::dev.list()) {
+    grDevices::dev.off(device)
   }
+
+  result <- list(src = png_path, contentType = "image/png", width = "100%")
+  if (!is.null(alt) && length(alt) == 1L && !is.na(alt)) result$alt <- alt
+  if (!isTRUE(ok)) return(result)
 
   if (requireNamespace("magick", quietly = TRUE)) {
-    img <- tryCatch({
+    border <- PMA_PLOT_BORDER_PX * pixel_ratio
+    tryCatch({
       i <- magick::image_read(png_path)
       i <- magick::image_trim(i, fuzz = fuzz)
-      i <- magick::image_border(i, color = bg, geometry = "30x30")
+      i <- magick::image_border(i, color = bg,
+                                geometry = paste0(border, "x", border))
       magick::image_write(i, png_path)
-      TRUE
-    }, error = function(e) FALSE)
+    }, error = function(e) NULL)
   }
 
-  list(src = png_path, contentType = "image/png", width = "100%")
+  result
+}
+
+# ---------------------------------------------------------------------------
+# Forest plot accessibility: the "Show data as table" block
+#
+# The alt text and the table's rows come from the package
+# (.forest_alt_text() / .forest_study_table() in R/forest_accessibility.R), so
+# they describe the same meta object the forest was drawn from. This helper
+# only turns the rows into a collapsed <details> block placed under the image.
+# ---------------------------------------------------------------------------
+
+# A one-line note under a forest whose typed x-range was widened to keep the
+# pooled estimate whole (.forest_xlim_note()), or NULL when it was not.
+pma_forest_xlim_note <- function(meta_obj, xlim) {
+  note <- tryCatch(.forest_xlim_note(meta_obj, xlim), error = function(e) NULL)
+  if (is.null(note)) return(NULL)
+  htmltools::p(class = "pma-card-subtitle pma-forest-xlim-note", note)
+}
+
+# A collapsed "Show data as table" block for a forest drawn from `meta_obj`,
+# or NULL when there is nothing to tabulate. `caption` names the table for a
+# screen reader; it defaults to the alt text's first sentence.
+pma_forest_a11y_table <- function(meta_obj, caption = NULL) {
+  rows <- tryCatch(.forest_study_table(meta_obj), error = function(e) NULL)
+  if (is.null(rows) || !nrow(rows)) return(NULL)
+  if (is.null(caption)) caption <- "Study-level data shown in the forest plot"
+
+  header <- htmltools::tags$tr(lapply(names(rows), function(name) {
+    htmltools::tags$th(scope = "col", name)
+  }))
+  body <- lapply(seq_len(nrow(rows)), function(i) {
+    cells <- lapply(seq_along(rows), function(j) {
+      value <- rows[[j]][i]
+      if (j == 1L) htmltools::tags$th(scope = "row", value)
+      else htmltools::tags$td(value)
+    })
+    htmltools::tags$tr(cells)
+  })
+
+  htmltools::tags$details(
+    class = "pma-forest-data",
+    style = "margin-top: 0.5rem;",
+    htmltools::tags$summary("Show data as table"),
+    htmltools::div(
+      style = "overflow-x: auto;",
+      htmltools::tags$table(
+        class = "table table-sm",
+        htmltools::tags$caption(caption),
+        htmltools::tags$thead(header),
+        htmltools::tags$tbody(body)
+      )
+    )
+  )
 }
 
 # Funnel plot display panel — sizing controls for the renderImage canvas
@@ -210,6 +304,8 @@ pma_forest_display_panel <- function(prefix = NULL) {
         shiny::numericInput(.id("xlim_lo"), "x-min", value = NA, width = "100%")),
       htmltools::div(class = "pma-span-2",
         shiny::numericInput(.id("xlim_hi"), "x-max", value = NA, width = "100%")),
+      htmltools::p(class = "pma-card-subtitle pma-span-4",
+        "Widened automatically if it would clip the pooled estimate."),
 
       # Blank rows around the pooled result. Always visible: they matter most
       # once the per-arm columns are hidden (that is when the heterogeneity
@@ -222,21 +318,17 @@ pma_forest_display_panel <- function(prefix = NULL) {
       #    (pma_addrow_above() has always treated blank as 1). Rendered with 0
       #    the pooled "Random effects model" row butts straight up against the
       #    last study row.
-      #  * below = 0, which is tighter than what plot_forest() derives on its
-      #    own. Blank still means automatic and still reaches
-      #    .auto_addrow_below(), which reserves 2 to 4 rows for the axis band,
-      #    the Favors labels and the xlab; that heuristic buys clearance the
-      #    plot usually does not need, and it bought it by adding whitespace
-      #    to every forest. 0 gives the room back. If the heterogeneity text
-      #    ends up sitting on the x-axis - most likely with the per-arm
-      #    columns hidden - clearing this field restores the old behaviour.
+      #  * below = 0 means "the minimum". Since 0.12.1 plot_forest() never
+      #    draws fewer rows than .auto_addrow_below() says the axis band, the
+      #    Favors labels and the xlab need (R/forest_layout.R): this default
+      #    used to be honoured literally and printed the heterogeneity
+      #    p-value on top of the tick labels. A larger number adds space.
       htmltools::p(class = "pma-card-subtitle pma-span-4",
-        paste0("Blank rows around the pooled result. If the ",
-               "heterogeneity text overlaps the x-axis - most ",
-               "likely once the per-arm columns are hidden - use ",
-               "these to move it up or down. Above: 0 removes the ",
-               "blank row before the pooled result. Below: clear ",
-               "the field for automatic spacing.")),
+        paste0("Blank rows around the pooled result. Above: 0 removes ",
+               "the blank row before the pooled result. Below: blank ",
+               "rows before the heterogeneity text; a number too small ",
+               "to clear the x-axis labels is raised to the minimum ",
+               "that does.")),
       htmltools::div(class = "pma-span-2",
         shiny::numericInput(addrows[["above"]], "Blank rows above pooled result",
                             value = 1, min = 0, step = 1, width = "100%")),

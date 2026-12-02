@@ -277,16 +277,9 @@ step3_ui <- function(state = NULL) {
   rule_set_default <- step3_rule_set_value(
     if (!is.null(state)) shiny::isolate(state$rule_set) else NULL)
 
-  .domain_header <- function(name, badge_id, chip_id) {
-    htmltools::div(
-      class = "pma-accordion-title",
-      style = "margin-bottom: 0.5rem;",
-      htmltools::h4(class = "pma-domain-name",
-                    style = "margin: 0; font-size: 1.1rem;", name),
-      shiny::uiOutput(badge_id, inline = TRUE),
-      shiny::uiOutput(chip_id,  inline = TRUE)
-    )
-  }
+  # The `.domain_header()` closure that opened each domain tab is
+  # step3_verdict_card() in R/step3_verdict.R now: the same <h4> and the same
+  # badge / chip outputs, plus the reason, Auto / Manual and reviewed state.
 
   # House rule for all five domain tabs: the flowchart comes first and the
   # questions the reviewer answers follow it. The chart frames which node a
@@ -359,6 +352,10 @@ step3_ui <- function(state = NULL) {
     # re-executes on every renderUI rebuild of that body -- which is what
     # repaints the highlight after the DOM is thrown away.
     htmltools::tags$script(src = "flowchart.js"),
+    # Row clicks on the certainty summary panel, and the open state of each
+    # domain's Why? <details> across a rebuild of this body. Same
+    # load-with-the-body shape as flowchart.js.
+    htmltools::tags$script(src = "step3-ui.js"),
 
     # One delegated handler for every per-study level dropdown on this step
     # (Risk of Bias and Indirectness). Registered here rather than beside each
@@ -372,9 +369,18 @@ step3_ui <- function(state = NULL) {
     # the analysis rests on all studies, and the bare uiOutput wrapper is
     # unstyled, so the "all studies" case adds no box and no whitespace.
     # (A sticky "FINAL CERTAINTY" bar used to sit above this one; it was
-    # removed because the Final certainty tab states the same thing properly.)
+    # removed because the Final certainty tab states the same thing properly.
+    # Its successor is the certainty summary panel below, which is a
+    # navigation aid over all five domains rather than a second statement of
+    # the final rating.)
     shiny::uiOutput("analysis_set_indicator"),
 
+    # The live certainty summary (R/step3_summary_panel.R): a right-hand
+    # column from 1200px, a sticky bar above the card below that. First in
+    # the DOM so the narrow layout needs no reordering.
+    htmltools::div(class = "pma-step3-layout",
+    step3_summary_panel(),
+    htmltools::div(class = "pma-step3-main",
     pma_card(
       title = htmltools::tagList(
         "Certainty assessment (Core GRADE series)",
@@ -429,15 +435,21 @@ step3_ui <- function(state = NULL) {
 
         # --- Risk of Bias ---
         shiny::tabPanel(.tab_title("rob"), value = "Risk of Bias",
-          .domain_header("Risk of Bias", "rob_badge", "rob_chip"),
+          # Verdict first (R/step3_verdict.R): the judgment, one reason and
+          # the Auto / Manual and reviewed state. The reference, the threshold
+          # block and the evaluation (facts and flowchart) follow, unchanged,
+          # inside the collapsed Why? - a static <details>, so a re-rating
+          # refills it without closing it.
+          step3_verdict_card("rob", "rob_badge", "rob_chip"),
           shiny::uiOutput("analysis_set_banner_rob"),
           # The "How is this judged?" accordion is gone from all five domain
           # tabs; the flowchart under the verdict draws the same algorithm and
           # lights up the branch taken. output$rob_how_body went with it, and
           # so did output$rob_rule_note before that.
-          pma_domain_reference(EDU_COPY$domains$rob),
-          shiny::uiOutput("threshold_block_rob"),
-          shiny::uiOutput("rob_evaluation"),
+          step3_why_details("rob",
+            pma_domain_reference(EDU_COPY$domains$rob),
+            shiny::uiOutput("threshold_block_rob"),
+            shiny::uiOutput("rob_evaluation")),
           # The reviewer's own answers to the two decision nodes of the chart
           # above (pmatools 0.12.0). Auto sends nothing and the computed
           # answer stands; Yes / No replace it at that node, the highlighted
@@ -539,6 +551,7 @@ step3_ui <- function(state = NULL) {
               shiny::imageOutput("rob_forest", height = "auto"),
               type = 4, color = "#0f172a", size = 0.6,
               proxy.height = "320px")),
+          shiny::uiOutput("rob_forest_table"),
           pma_forest_display_panel("rob"),
           .override_details(
             shiny::selectInput("rob_override", NULL,
@@ -551,10 +564,11 @@ step3_ui <- function(state = NULL) {
 
         # --- Inconsistency ---
         shiny::tabPanel(.tab_title("inconsistency"), value = "Inconsistency",
-          .domain_header("Inconsistency", "incon_badge", "incon_chip"),
-          pma_domain_reference(EDU_COPY$domains$inconsistency),
-          shiny::uiOutput("threshold_block_inco"),
-          shiny::uiOutput("incon_evaluation"),
+          step3_verdict_card("inconsistency", "incon_badge", "incon_chip"),
+          step3_why_details("inconsistency",
+            pma_domain_reference(EDU_COPY$domains$inconsistency),
+            shiny::uiOutput("threshold_block_inco"),
+            shiny::uiOutput("incon_evaluation")),
           # Core GRADE 3 has three steps and the app used to ask for all
           # three. Two of them are DERIVED: Step 1 from the I-squared
           # surrogate and Step 2 from the zone tally over the study estimates,
@@ -587,6 +601,7 @@ step3_ui <- function(state = NULL) {
               shiny::imageOutput("incon_forest", height = "auto"),
               type = 4, color = "#0f172a", size = 0.6,
               proxy.height = "320px")),
+          shiny::uiOutput("incon_forest_xlim_note"),
           pma_forest_display_panel("incon"),
           .override_details(
             shiny::selectInput("incon_override", NULL,
@@ -599,14 +614,21 @@ step3_ui <- function(state = NULL) {
 
         # --- Indirectness ---
         shiny::tabPanel(.tab_title("indirectness"), value = "Indirectness",
-          .domain_header("Indirectness", "indir_badge", "indir_chip"),
-          pma_domain_reference(EDU_COPY$domains$indirectness),
-
-          # Fig 8-2 itself, with every route the four answers below took lit
-          # up - the same pma_flowchart_details() block the other domains
-          # draw inside their evaluation (R/judgment_display.R). It comes
-          # before the questions, as on every domain tab.
-          shiny::uiOutput("indir_flowchart"),
+          step3_verdict_card("indirectness", "indir_badge", "indir_chip"),
+          step3_why_details("indirectness",
+            pma_domain_reference(EDU_COPY$domains$indirectness),
+            # Fig 8-2 itself, with every route the four answers below took
+            # lit up - the same pma_flowchart_details() block the other
+            # domains draw inside their evaluation (R/judgment_display.R). It
+            # comes before the questions, as on every domain tab.
+            shiny::uiOutput("indir_flowchart"),
+            # The subdomain table pmatools built from those answers. Surfaced
+            # because it is the only rendering of exactly what was sent to
+            # grade_meta(): it shows which element drove the worst-case fold,
+            # and its footer repeats the Core GRADE 5 Table 2 gradient caveat.
+            # It sat under the four questions until the verdict-first layout
+            # (3.11.0) moved it in here, beside the chart it tabulates.
+            shiny::uiOutput("indir_subdomain_table")),
 
           # ----- The four Fig 8-2 branches ---------------------------------
           # Every one PRESELECTED to its "do not rate down" answer that needs
@@ -675,13 +697,6 @@ step3_ui <- function(state = NULL) {
             htmltools::p(class = "pma-card-subtitle",
                          EDU_COPY$domains$indirectness$gradient)
           ),
-
-          # The subdomain table pmatools built from those answers. Surfaced
-          # because it is the only rendering of exactly what was sent to
-          # grade_meta(): it shows which element drove the worst-case fold,
-          # and its footer repeats the Core GRADE 5 Table 2 gradient caveat
-          # next to the judgment rather than only in the collapsed copy.
-          shiny::uiOutput("indir_subdomain_table"),
 
           # Preselected, like the four radios above it. Blank used to be the
           # way a reviewer said "accept the fold", which meant the one answer
@@ -764,25 +779,26 @@ step3_ui <- function(state = NULL) {
 
         # --- Imprecision ---
         shiny::tabPanel(.tab_title("imprecision"), value = "Imprecision",
-          .domain_header("Imprecision", "impre_badge", "impre_chip"),
-          pma_domain_reference(EDU_COPY$domains$imprecision),
-          shiny::uiOutput("threshold_block_impre"),
-          # The "Core GRADE 2 Figure 4 branch taken" section that stood here
-          # is deleted (0.5.1). It restated in three paragraphs which branch
-          # the `fig4_path` fact names -- and the Fig 4 flowchart inside
-          # `impre_evaluation` below draws that same fact with the route lit
-          # up. The point it existed to make (sample size is not consulted
-          # unless the OIS branch is reached) is legible from a chart whose
-          # OIS node is unlit, and the two-level reviewer judgment it also
-          # carried is stated at the override further down, where it is
-          # actionable.
-          shiny::uiOutput("impre_evaluation"),
-          # Rare events only, and NULL otherwise. The suite Step 2 fitted is
-          # asked Core GRADE 2's own question here - one answer per method -
-          # so the reviewer can see whether the imprecision judgment survives
-          # the choice of method. It reports; it rates nothing
-          # (shiny/SPEC.md 3.4.14).
-          shiny::uiOutput("impre_rare_sensitivity"),
+          step3_verdict_card("imprecision", "impre_badge", "impre_chip"),
+          step3_why_details("imprecision",
+            pma_domain_reference(EDU_COPY$domains$imprecision),
+            shiny::uiOutput("threshold_block_impre"),
+            # The "Core GRADE 2 Figure 4 branch taken" section that stood here
+            # is deleted (0.5.1). It restated in three paragraphs which branch
+            # the `fig4_path` fact names -- and the Fig 4 flowchart inside
+            # `impre_evaluation` below draws that same fact with the route lit
+            # up. The point it existed to make (sample size is not consulted
+            # unless the OIS branch is reached) is legible from a chart whose
+            # OIS node is unlit, and the two-level reviewer judgment it also
+            # carried is stated at the override further down, where it is
+            # actionable.
+            shiny::uiOutput("impre_evaluation"),
+            # Rare events only, and NULL otherwise. The suite Step 2 fitted is
+            # asked Core GRADE 2's own question here - one answer per method -
+            # so the reviewer can see whether the imprecision judgment survives
+            # the choice of method. It reports; it rates nothing
+            # (shiny/SPEC.md 3.4.14).
+            shiny::uiOutput("impre_rare_sensitivity")),
           .inputs_details(open = TRUE, title = "Inputs for this domain",
             # Core GRADE 2 Fig 4's "large effect?" node (pmatools 0.11.0).
             # Both papers frame it as a judgment, so the reviewer may answer
@@ -890,8 +906,7 @@ step3_ui <- function(state = NULL) {
 
         # --- Publication bias ---
         shiny::tabPanel(.tab_title("pubias"), value = "Publication bias",
-          .domain_header("Publication bias", "pubias_badge", "pubias_chip"),
-          pma_domain_reference(EDU_COPY$domains$pubias),
+          step3_verdict_card("pubias", "pubias_badge", "pubias_chip"),
           # ----- Figure 5 as a wizard, one node at a time -------------------
           # The whole of Fig 5 used to render at once: a static Q1, a static
           # non-Fig-5 overall judgment with two bulleted lists, a
@@ -914,17 +929,22 @@ step3_ui <- function(state = NULL) {
           # surfaces therefore have different jobs: the wizard below is the
           # only place anything is answered, and the chart is a progress
           # indicator that lights up as the answers arrive.
-          shiny::uiOutput("pubias_flowchart"),
+          #
+          # Since the verdict-first layout (3.11.0) the chart, the two
+          # computed-node lines under it and the result evaluation sit in the
+          # collapsed Why?; the breadcrumb is the progress indicator on screen.
+          step3_why_details("pubias",
+            pma_domain_reference(EDU_COPY$domains$pubias),
+            shiny::uiOutput("pubias_flowchart"),
+            # The verdict, once the wizard has reached its result node. The
+            # flowchart that used to sit under it is the one above - drawing
+            # the same figure twice on one tab says nothing the once did not.
+            shiny::conditionalPanel(
+              "output.pubias_show_result === true",
+              shiny::uiOutput("pubias_evaluation")
+            )),
           shiny::uiOutput("pubias_breadcrumb"),
           shiny::uiOutput("pubias_wizard"),
-
-          # The verdict, once the wizard has reached its result node. The
-          # flowchart that used to sit under it is the one above - drawing the
-          # same figure twice on one tab says nothing the once did not.
-          shiny::conditionalPanel(
-            "output.pubias_show_result === true",
-            shiny::uiOutput("pubias_evaluation")
-          ),
 
           # ----- Reference plots, one at a time -----------------------------
           # All three are REFERENCE material rather than answers, and all three
@@ -1128,7 +1148,7 @@ step3_ui <- function(state = NULL) {
           shiny::uiOutput("grade_nav_final")
         )
       )
-    )
+    )))
   )
 }
 
@@ -3917,27 +3937,116 @@ step3_server <- function(input, output, session, state) {
     row$notes[1]
   }
 
-  output$rob_badge    <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Risk of bias") %||% "not_serious"))
-  output$incon_badge  <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Inconsistency") %||% "not_serious"))
-  output$indir_badge  <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Indirectness") %||% "not_serious"))
-  output$impre_badge  <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Imprecision") %||% "not_serious"))
-  output$pubias_badge <- shiny::renderUI(
-    pma_judgment_badge(domain_judgment("Publication bias") %||% "not_serious"))
+  # ----- Verdict cards and the certainty summary panel ---------------------
+  # Display only (R/step3_verdict.R, R/step3_reason.R,
+  # R/step3_summary_panel.R): nothing below changes what grade_obj() sends.
+  # The widgets are read raw, and the pure helpers apply the same "a choice
+  # without its rationale is not in force" rule grade_obj() applies, without
+  # its notifications.
+  #
+  # Publication bias is PENDING until its wizard reaches the result node.
+  # grade_obj() rates it from the start, on the answers the package assumes
+  # for unanswered questions, and a card or a summary row repeating that
+  # rating would present an assumption as a finding. The old layout gated the
+  # same verdict on output$pubias_show_result, for the same reason.
+  .verdict_pending <- function(key) {
+    identical(key, "pubias") &&
+      !identical(tryCatch(pubias_node(), error = function(e) NULL), "result")
+  }
+  # The judgment the card shows: NULL while unrated or pending.
+  .verdict_judgment <- function(key) {
+    if (.verdict_pending(key)) return(NULL)
+    domain_judgment(STEP3_SUMMARY_DOMAINS[[key]])
+  }
+  .badge_ids <- c(rob = "rob", inconsistency = "incon",
+                  indirectness = "indir", imprecision = "impre",
+                  pubias = "pubias")
+  for (.domain_key in names(.badge_ids)) {
+    local({
+      key <- .domain_key
+      output[[paste0(.badge_ids[[key]], "_badge")]] <- shiny::renderUI(
+        step3_verdict_badge(.verdict_judgment(key)))
+      output[[paste0(.badge_ids[[key]], "_chip")]] <- shiny::renderUI(
+        step3_verdict_badge(.verdict_judgment(key), chip = TRUE))
+    })
+  }
 
-  output$rob_chip    <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Risk of bias") %||% "not_serious"))
-  output$incon_chip  <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Inconsistency") %||% "not_serious"))
-  output$indir_chip  <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Indirectness") %||% "not_serious"))
-  output$impre_chip  <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Imprecision") %||% "not_serious"))
-  output$pubias_chip <- shiny::renderUI(
-    pma_downgrade_chip(domain_judgment("Publication bias") %||% "not_serious"))
+  verdict_mode_inputs <- shiny::reactive({
+    stats::setNames(lapply(STEP3_MODE_INPUT_IDS, function(id) input[[id]]),
+                    STEP3_MODE_INPUT_IDS)
+  })
+  domain_modes <- shiny::reactive({
+    inputs <- verdict_mode_inputs()
+    worst  <- indir_worst_case()
+    stats::setNames(lapply(names(STEP3_SUMMARY_DOMAINS), function(key) {
+      facts <- tryCatch(domain_fact_table(STEP3_SUMMARY_DOMAINS[[key]]),
+                        error = function(e) NULL)
+      step3_domain_mode(step3_domain_manual_reasons(key, inputs, worst,
+                                                    facts = facts))
+    }), names(STEP3_SUMMARY_DOMAINS))
+  })
+  # The reviewer's own rationale while a scalar override rates the domain;
+  # NULL otherwise, and the reason is read off the route instead.
+  .verdict_override_rationale <- function(key) {
+    if (identical(key, "indirectness")) {
+      return(if (isTRUE(indir_override_active())) .rat_val("indir_rationale"))
+    }
+    prefix <- c(rob = "rob", inconsistency = "incon", imprecision = "impre",
+                pubias = "pubias")[[key]]
+    if (is.null(.sel_val(paste0(prefix, "_override")))) return(NULL)
+    .rat_val(paste0(prefix, "_override_rationale"))
+  }
+  for (.domain_key in names(STEP3_SUMMARY_DOMAINS)) {
+    local({
+      key    <- .domain_key
+      domain <- STEP3_SUMMARY_DOMAINS[[key]]
+      output[[paste0("verdict_mode_", key)]] <- shiny::renderUI(
+        step3_mode_badge(domain_modes()[[key]]))
+      output[[paste0("verdict_review_", key)]] <- shiny::renderUI(
+        step3_review_pill(domain_confirmed()[[key]]))
+      output[[paste0("verdict_reason_", key)]] <- shiny::renderUI({
+        reason <- tryCatch(
+          step3_domain_reason(
+            domain, .verdict_judgment(key),
+            facts = domain_fact_table(domain),
+            notes = domain_notes(domain),
+            override_rationale = .verdict_override_rationale(key),
+            indir_subdomains = if (key == "indirectness") indir_subdomains(),
+            pending = .verdict_pending(key)),
+          error = function(e) "This domain could not be summarised.")
+        step3_verdict_reason_ui(reason, domain_modes()[[key]])
+      })
+    })
+  }
+
+  summary_model <- shiny::reactive({
+    g <- tryCatch(grade_obj(), error = function(e) NULL)
+    pending <- Filter(.verdict_pending, names(STEP3_SUMMARY_DOMAINS))
+    step3_summary_model(g, domain_confirmed(), domain_modes(),
+                        pending = pending)
+  })
+  output$cert_summary_value <- shiny::renderUI(
+    step3_summary_value_ui(summary_model()))
+  output$cert_summary_meta <- shiny::renderUI(
+    step3_summary_meta_ui(summary_model()))
+  output$cert_summary_count <- shiny::renderUI(
+    step3_summary_count_ui(summary_model()))
+  # No current_tab here: re-rendering the list on every tab switch would drop
+  # the keyboard focus a row click leaves on its button. www/step3-ui.js moves
+  # aria-current instead.
+  output$cert_summary_rows <- shiny::renderUI(
+    step3_summary_rows_ui(summary_model()))
+
+  # A row click (www/step3-ui.js) opens that tab, like the banner links.
+  shiny::observeEvent(input$grade_summary_jump, {
+    key <- input$grade_summary_jump
+    if (!is.character(key) || length(key) != 1L ||
+        !key %in% names(PMA_DOMAIN_LABELS)) {
+      return()
+    }
+    shiny::updateTabsetPanel(session, "grade_tabs",
+                             selected = PMA_DOMAIN_LABELS[[key]])
+  })
 
   # ----- Risk-of-bias analysis set (Core GRADE Guide Fig 7-2) -------------------
   # Display only: these three outputs read the rated object and change no
@@ -4024,6 +4133,9 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 200 + 80 * (full$k %||% 0L) + 400,
+      k      = full$k,
+      alt    = .forest_alt_text(full, title = paste0(
+        "All studies - ", pma_rob_sensitivity_label())),
       plot_fn = function() {
         plot_forest(full, auto_layout = TRUE, title = paste0(
           "All studies - ", pma_rob_sensitivity_label()))
@@ -4086,8 +4198,9 @@ step3_server <- function(input, output, session, state) {
       facts <- domain_fact_table(domain)
       htmltools::tagList(
         htmltools::h5("Evaluation"),
-        pma_domain_verdict(domain_judgment(domain) %||% "not_serious",
-                           domain_downgrade(domain)),
+        # The verdict line that stood here repeated the card above the Why?
+        # this evaluation sits in (3.11.0); the card is the one statement of
+        # the judgment now.
         # `pinned` facts go first so the six-row list cannot cut them off.
         pma_facts_list(step3_facts_pinned_first(facts, pinned), keys = keys),
         # The picture of the decision, with the branch this analysis took lit
@@ -4253,6 +4366,10 @@ step3_server <- function(input, output, session, state) {
                                                       conditionMessage(e))))
     )
   })
+  # Inside the collapsed Why? since 3.11.0, which Shiny counts as hidden; a
+  # suspended table would open showing the previous answers' fold.
+  shiny::outputOptions(output, "indir_subdomain_table",
+                       suspendWhenHidden = FALSE)
 
   # Helper to collect display-panel inputs for a given prefix.
   .display_args <- function(prefix) {
@@ -4315,6 +4432,9 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 400 + 80 * (obj$k %||% 0L) + 600,
+      k      = obj$k,
+      alt    = .forest_alt_text(.rob_forest_described() %||% obj,
+                                title = da$title),
       plot_fn = function() {
         # Two strata, folded by the package with the SAME internal the
         # assessor uses (.rob_high_levels). The plot used to split studies
@@ -4328,6 +4448,29 @@ step3_server <- function(input, output, session, state) {
       }
     )
   }, deleteFile = TRUE)
+
+  # The stratified object the RoB forest draws, for its alt text and its
+  # "Show data as table" block; built by the same package helper
+  # plot_forest_rob() uses, so the words describe the strata on the plot.
+  # NULL when the strata cannot be formed (the plot then shows a placeholder
+  # or the unstratified forest). Warnings about unrecognised labels are the
+  # plot's to raise, not this description's.
+  .rob_forest_described <- shiny::reactive({
+    obj <- state$ma
+    if (is.null(obj)) return(NULL)
+    rob_vec <- .study_covariate(as.character(obj$studlab), "rob", default = "*")
+    if (!length(rob_vec) %in% c(obj$k, length(obj$studlab))) return(NULL)
+    tryCatch(suppressWarnings(
+      .rob_subgroup_meta(obj, rob_vec, .rob_some_concerns_setting())),
+      error = function(e) NULL)
+  })
+  output$rob_forest_table <- shiny::renderUI({
+    described <- .rob_forest_described() %||% state$ma
+    if (is.null(described)) return(NULL)
+    htmltools::tagList(
+      pma_forest_xlim_note(described, .display_args("rob")$xlim),
+      pma_forest_a11y_table(described))
+  })
 
   .has_indir_forest_input <- function() {
     vals <- character()
@@ -4368,12 +4511,21 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 400 + 80 * (obj$k %||% 0L) + 600,
+      k      = obj$k,
+      alt    = paste(.forest_alt_text(obj, title = da$title),
+                     "Studies are grouped by indirectness."),
       plot_fn = function() {
         do.call(plot_forest_indirectness,
                 c(list(meta_obj = obj, indirectness = indir_vec), da))
       }
     )
   }, deleteFile = TRUE)
+
+  output$incon_forest_xlim_note <- shiny::renderUI({
+    obj <- presented_ma()
+    if (is.null(obj)) return(NULL)
+    pma_forest_xlim_note(obj, .display_args("incon")$xlim)
+  })
 
   # ----- Inconsistency forest plot (render generous, trim, display) -----
   output$incon_forest <- shiny::renderImage({
@@ -4387,6 +4539,8 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 200 + 80 * (obj$k %||% 0L) + 400,
+      k      = obj$k,
+      alt    = .forest_alt_text(obj, title = da$title),
       plot_fn = function() {
         do.call(plot_forest,
                 c(list(meta_obj = obj, auto_layout = TRUE), da))
@@ -4405,7 +4559,7 @@ step3_server <- function(input, output, session, state) {
   # breadcrumb click is the wizard's one piece of stored state, and a click
   # left over from the previous outcome must not decide which question the
   # next one opens on.
-  pubias_reopen <- step3_pubias_server(
+  pubias_wiring <- step3_pubias_server(
     input, output, session, state,
     threshold_abs_state      = threshold_abs_state,
     threshold_baseline_state = threshold_baseline_state,
@@ -4413,6 +4567,10 @@ step3_server <- function(input, output, session, state) {
     .display_args            = .display_args,
     .threshold_grade_args    = .threshold_grade_args,
     presented_ma             = presented_ma)
+  pubias_reopen <- pubias_wiring$reopen
+  # Which wizard node is on screen; the verdict card and the summary panel
+  # show Publication bias as pending until it is "result".
+  pubias_node   <- pubias_wiring$node
 
   # output$indirectness_banner and the state$indir_reviewed flag behind it were
   # deleted here. The banner said "no indirectness judgment recorded yet", and

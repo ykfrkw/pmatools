@@ -199,12 +199,14 @@ plot_rare_sensitivity_forest <- function(x,
     rightcols = "effect.ci",
     rightlabs = sprintf("%s (95%% CI)", x$effect_scale),
     xlim = xlim,
-    at = .rare_log_ticks(xlim),
-    fs.study = 9,
-    fs.heading = 10,
-    spacing = 0.9,
-    ...
+    at = .rare_log_ticks(xlim)
   )
+  # Type sizes and row height shared with every pmatools forest
+  # (R/forest_layout.R); a pass-through argument replaces its default rather
+  # than joining it, which do.call() would reject as a duplicate.
+  args <- c(args, .forest_style_args(long_labels = .forest_has_long_labels(m)))
+  dots <- list(...)
+  for (name in setdiff(names(dots), "")) args[name] <- list(dots[[name]])
   if (!is.null(favors_left) && nzchar(favors_left)) {
     args$label.left <- favors_left
   }
@@ -223,10 +225,11 @@ plot_rare_sensitivity_forest <- function(x,
   if (peto_note && is.null(args$text.addline1)) {
     args$text.addline1 <- .rare_peto_note_text()
   }
-  if (!is.null(args$text.addline1) && is.null(args$addrows.below.overall)) {
-    args$addrows.below.overall <- .auto_addrow_below(
+  if (!is.null(args$text.addline1)) {
+    args$addrows.below.overall <- .resolve_addrow_below(
+      args$addrows.below.overall,
       has_favors = .nzchar1(favors_left) || .nzchar1(favors_right),
-      has_xlab   = FALSE
+      has_xlab   = .nzchar1(args$xlab)
     )
   }
 

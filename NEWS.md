@@ -1,3 +1,72 @@
+# pmatools 0.12.1
+
+## Bug fixes
+
+* **Forest plots no longer print text on top of the x-axis.** Two causes, both
+  fixed at the root in the new `R/forest_layout.R`, which every forest now
+  shares (`plot_forest()` and its delegates, `plot_forest_pubias_subgroup()`,
+  `plot_trimfill_forest()`, `plot_rare_sensitivity_forest()`):
+  * `{meta}` sizes forest rows in `spacing` device lines but places the
+    "Favors ..." labels 2.5 lines *of fs.lr* below the lowest row. With
+    `spacing = 0.9` on a 12 pt device and the 12 pt default fs.lr the two
+    disagreed, and the Favors row climbed onto the tick labels by the gap
+    times the number of rows under the forest. `spacing` is now derived so
+    that one row is exactly one label line, which removes the drift.
+  * `addrow_below` was honoured literally, so the Shiny panel's default of `0`
+    drew the heterogeneity and subgroup-test lines straight under the axis,
+    on the tick labels. It is now floor-clamped at `.auto_addrow_below()`,
+    computed from the band's geometry (2 rows, 3 with Favors labels, 4 with an
+    xlab as well); a larger value still adds space.
+* **One font size across a forest.** Study, heading and pooled rows, the axis
+  and the Favors labels are all 10 pt (pooled rows stay bold); the statistics
+  lines are 9 pt. Pooled rows used to be set at {meta}'s 12 pt default beside
+  9 pt study rows, and their CI text collided with the diamond.
+* **Pooled diamonds are kept on the axis, within reason.** `{meta}` draws an
+  arrow for a study CI that leaves the axis but clips a diamond flat with no
+  mark. The x-range, automatic or typed, is now always widened to contain the
+  overall pooled CI, and each subgroup's pooled CI too when that keeps the
+  axis within 3x its width (log width for a ratio measure); a wider subgroup
+  CI -- a two-study stratum under Hartung-Knapp can run from 1e-8 to 2e8 -- is
+  left clipped as {meta} draws it rather than collapsing every study to a dot.
+  `.snap_log_xlim()` clamps limits into its 0.001-1000 ladder before snapping
+  and no longer warns. On a log axis the tick ladder is thinned past six ticks
+  so labels such as `0.2 0.5 1 2 5 10 20 50` no longer run together.
+
+## New internals
+
+* `.forest_alt_text()`, `.forest_study_table()` and
+  `.rare_sensitivity_alt_text()` (`R/forest_accessibility.R`) render a forest
+  as text, for alt text and a study-level table; `.rob_subgroup_meta()` returns
+  the object `plot_forest_rob()` draws; `.forest_xlim_note()` says when a
+  typed x-range was widened. The Shiny app (3.10.1) uses them, and renders
+  its plots at 2x pixel density (1x for very tall canvases or k > 80).
+
+## Shiny app (3.11.0)
+
+No rating changes; display only (`shiny/SPEC.md` §3.4.13a).
+
+* **Verdict first on every domain tab.** Each of the five tabs opens on a
+  card with the judgment chip, one plain-language reason sentence (a fixed
+  sentence for the branch the flowchart took, with its numbers, e.g. "High
+  risk of bias studies carry 16% of the weight and agree with the rest: not
+  rated down."; or the reviewer's own rationale when an override is in
+  force), an **Auto / Manual** badge naming the reviewer inputs in force on
+  the route actually taken, and the reviewed state. Publication bias reads
+  "Not answered yet" with a grey chip until its questions are worked
+  through, rather than showing the level the package assumes; any domain
+  without a rating shows the same grey chip. The reference line, threshold
+  block, facts list and flowchart moved, unchanged, into a collapsed "Why?
+  Show the reasoning" panel whose open state survives re-ratings and step
+  changes; the evaluation's own verdict line, which repeated the card, is
+  gone. Inputs the reviewer acts on stay visible.
+* **Live certainty summary panel.** A sticky panel on every Step 3 tab shows
+  the running certainty (circles and level), the starting level, the analysis
+  set, `n/6 reviewed` with a provisional flag, and one clickable row per
+  domain (chip, Auto / Manual, reviewed tick) that opens that tab. A
+  right-hand column from 1200px wide, a compact bar above the card below
+  that, and below 768px a single line (certainty and reviewed count) with a
+  Details toggle.
+
 # pmatools 0.12.0
 
 ## Breaking changes / Behaviour changes

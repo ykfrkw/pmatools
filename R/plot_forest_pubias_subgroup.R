@@ -86,10 +86,11 @@
 #'   column.
 #' @param show_events Logical, fallback-only (see \code{show_n}).
 #' @param addrow_above,addrow_below Number of blank rows above/below the
-#'   overall pooled effect line. \code{addrow_below = NULL} (default) is
-#'   computed from the drawn content so the bottom heterogeneity/test text
-#'   clears the x-axis band and any \code{label.left}/\code{label.right}
-#'   row (see \code{.auto_addrow_below()}). The two-subgroup view draws no
+#'   overall pooled effect line. \code{addrow_below} is never allowed below
+#'   the count that keeps the bottom heterogeneity/test text clear of the
+#'   x-axis band and any \code{label.left}/\code{label.right} row (see
+#'   \code{.auto_addrow_below()}); \code{NULL} (default) is that minimum. The
+#'   two-subgroup view draws no
 #'   overall summary (the Available-results pool is the only diamond), so
 #'   \code{addrow_below} matters there only if \code{overall = TRUE} is
 #'   passed through \code{...}.
@@ -148,7 +149,6 @@ plot_forest_pubias_subgroup <- function(meta_obj, missing_df = NULL,
     rlang::abort("plot_forest_pubias_subgroup: meta_obj has no TE rows.")
   }
   sm       <- .sm_of(meta_obj) %||% ""
-  is_ratio <- nzchar(sm) && sm %in% c("OR", "RR", "HR", "RoM", "IRR")
 
   rows <- .pubias_subgroup_rows(meta_obj, missing_df, auto_detect)
   full_missing_df <- rows$missing_rows
@@ -197,13 +197,12 @@ plot_forest_pubias_subgroup <- function(meta_obj, missing_df = NULL,
   # plus the blank rows reserved for them, were those lines. Dropping them
   # restores the full gap; no separate offset is needed.
   dots <- list(...)
-  if (is.null(addrow_below)) {
-    addrow_below <- .auto_addrow_below(
-      has_favors = .nzchar1(favors_left) || .nzchar1(favors_right) ||
-                   .nzchar1(dots$label.left) || .nzchar1(dots$label.right),
-      has_xlab   = .nzchar1(dots$xlab)
-    )
-  }
+  addrow_below <- .resolve_addrow_below(
+    addrow_below,
+    has_favors = .nzchar1(favors_left) || .nzchar1(favors_right) ||
+                 .nzchar1(dots$label.left) || .nzchar1(dots$label.right),
+    has_xlab   = .nzchar1(dots$xlab)
+  )
 
   # Same header as plot_forest(). {meta}'s effect.ci prints nothing for the
   # missing rows, whose TE is NA, so their effect cell stays blank.
@@ -239,23 +238,23 @@ plot_forest_pubias_subgroup <- function(meta_obj, missing_df = NULL,
     overall.hetstat  = FALSE,
     test.overall     = FALSE,
     test.subgroup    = FALSE,
-    spacing   = 0.9,
     addrow.overall        = addrow_above > 0,
     addrows.below.overall = addrow_below
   )
+  # Same type sizes and row height as plot_forest(); see R/forest_layout.R.
+  args <- c(args, .forest_style_args(
+    long_labels = .forest_has_long_labels(m_combined)))
   if (!is.null(label_e)      && nzchar(label_e))      args$label.e     <- label_e
   if (!is.null(label_c)      && nzchar(label_c))      args$label.c     <- label_c
   if (!is.null(favors_left)  && nzchar(favors_left))  args$label.left  <- favors_left
   if (!is.null(favors_right) && nzchar(favors_right)) args$label.right <- favors_right
   if (!is.null(xlim) && length(xlim) == 2L && all(is.finite(xlim)) && xlim[1] < xlim[2]) {
-    if (is_ratio) {
-      snapped <- .snap_log_xlim(xlim)
-      args$xlim <- snapped
-      args$at   <- .nice_log_ticks(snapped)
-    } else {
-      args$xlim <- xlim
-      args$at   <- .nice_lin_ticks(xlim)
-    }
+    # The Available pool is a subgroup diamond here (no overall is drawn), so
+    # it is kept whole within the same 3x bound as any other; see
+    # .forest_resolve_xlim().
+    resolved <- .forest_resolve_xlim(xlim, m_combined, auto_layout = TRUE)
+    args$xlim <- resolved$xlim
+    if (!is.null(resolved$at)) args$at <- resolved$at
   }
   args[names(dots)] <- dots
 
