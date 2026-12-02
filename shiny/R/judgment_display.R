@@ -423,12 +423,21 @@ pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
   ids <- on_ids
   ids <- ids[!is.na(ids) & nzchar(ids)]
   htmltools::tagList(
+    # Styles for the clickable decision nodes and their popover, linked once
+    # in <head> however many charts render (R/flowchart_nodes.R).
+    pma_ux_dependency(),
     htmltools::div(
       class = "pma-flowchart",
       # www/flowchart.js reads this and adds pma-fc-on to the named elements.
       # Empty when nothing is highlighted, which is a valid state, not a bug.
       `data-pma-path` = paste(ids, collapse = " "),
-      htmltools::HTML(svg)
+      # Which nodes answer an existing Step 3 input (R/flowchart_nodes.R);
+      # www/flowchart.js makes exactly those clickable. "" for none.
+      `data-pma-nodes` = pma_flowchart_nodes_json(figkey),
+      # The <title> tooltip is removed here, not in the package figure:
+      # see pma_flowchart_a11y_svg().
+      htmltools::HTML(pma_flowchart_a11y_svg(svg)),
+      pma_flowchart_edit_hint(figkey)
     ),
     if (!is.null(caption)) {
       htmltools::p(class = "pma-card-subtitle", caption)

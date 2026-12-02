@@ -1,0 +1,121 @@
+/* pma-ux.css — clickable flowchart decision nodes, their popover, and the
+ * session save / load controls.
+ *
+ * Kept out of shadcn.css on purpose: that sheet holds the design tokens and is
+ * owned by the app shell. Everything here READS those tokens (--ring,
+ * --border, --card, --foreground, --muted-foreground, --primary, --radius) and
+ * defines none, so a token change or a dark theme reaches these controls with
+ * no edit here. Every flowchart selector carries `.pma-flowchart`, for the
+ * reason shadcn.css gives: the figures ship their own <style> and the app's
+ * rules have to out-specify it.
+ *
+ * Linked once, in <head>, by pma_ux_dependency() (R/flowchart_nodes.R), which
+ * pma_flowchart() and the session controls (R/session_server.R) both attach.
+ */
+
+.pma-sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+
+/* ----- Editable decision nodes ------------------------------------------ */
+.pma-flowchart { position: relative; }
+
+.pma-flowchart .pma-fc-editable { cursor: pointer; outline: none; }
+.pma-flowchart .pma-fc-editable rect {
+  stroke-dasharray: 5 3;
+}
+.pma-flowchart .pma-fc-editable:hover rect,
+.pma-flowchart .pma-fc-editable:focus-visible rect,
+.pma-flowchart .pma-fc-editable.pma-fc-open rect {
+  stroke: hsl(var(--ring));
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+.pma-flowchart .pma-fc-editable:focus-visible rect {
+  /* A second, offset outline: the focus ring must not read as the route
+     highlight, which is also a thick dark stroke. */
+  filter: drop-shadow(0 0 3px hsl(var(--ring) / 0.55));
+}
+.pma-flowchart .pma-fc-edit-mark {
+  fill: hsl(var(--muted-foreground));
+  font-size: 13px;
+  pointer-events: none;
+}
+.pma-flowchart .pma-fc-editable.pma-fc-manual .pma-fc-edit-mark {
+  fill: hsl(var(--foreground));
+  font-weight: 700;
+}
+
+/* ----- The popover ------------------------------------------------------ */
+.pma-fc-popover {
+  position: absolute;
+  z-index: 20;
+  max-width: min(22rem, calc(100% - 1rem));
+  padding: 0.75rem 0.85rem;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius, 0.5rem);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  font-size: 0.875rem;
+}
+.pma-fc-popover-question { font-weight: 600; margin: 0 0 0.35rem; }
+.pma-fc-popover-meta {
+  color: hsl(var(--muted-foreground));
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+}
+.pma-fc-popover-buttons { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.pma-fc-popover-buttons button {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius, 0.5rem) - 2px);
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  cursor: pointer;
+}
+.pma-fc-popover-buttons button[aria-pressed="true"] {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-color: hsl(var(--primary));
+}
+.pma-fc-popover-buttons button:focus-visible,
+.pma-fc-popover-close:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.pma-fc-popover-close {
+  position: absolute; top: 0.25rem; right: 0.35rem;
+  border: 0; background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.pma-fc-popover-note {
+  margin: 0.5rem 0 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+}
+
+/* ----- Session save / load --------------------------------------------- */
+.pma-session-controls { display: flex; gap: 0.5rem; flex-wrap: wrap;
+  align-items: flex-start; }
+.pma-session-controls .form-group { margin-bottom: 0; }
+.pma-session-controls .shiny-input-container { width: auto; }
+.pma-session-menu summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius, 0.5rem);
+  font-size: 0.875rem;
+}
+.pma-session-menu summary::-webkit-details-marker { display: none; }
+.pma-session-menu[open] .pma-session-controls {
+  margin-top: 0.5rem;
+}
+.pma-session-summary ul { margin: 0.25rem 0 0.75rem 1.1rem; padding: 0; }

@@ -2562,6 +2562,72 @@ outright in 0.5.1 (§3.4.11), so nothing carries the remaining two caveats into
 the table any more; they are recorded in `README.md`'s "Limitations and future
 work" instead.
 
+#### 3.5.7 Save session / Load session [unreleased]
+
+A **Session** card on Step 4 (`pma_session_controls_ui()`, `R/session_server.R`)
+holds two controls: *Save session* (`downloadHandler` `session_save`) and *Load
+session...* (`fileInput` `session_load`). `pma_session_menu_ui()` is the same pair
+as a compact `<details>` menu for the header (`session_save_header`,
+`session_load_header`); both copies are wired by `pma_session_server()`, which
+`step4_server()` calls. **Nothing is kept on the server** — a shinyapps.io instance
+is ephemeral, so the downloaded file is the saved session.
+
+**The file** (`R/session_io.R`) is JSON with `schema = "pmatools-session"` and an
+integer `schema_version` (1). It carries the pmatools version
+(`.pmatools_version()`, falling back to `pma_pmatools_version()`), the save time,
+`state$data`, `state$rob_table`, the state fields Step 2 / Step 3 mirror
+(`PMA_SESSION_STATE_FIELDS`), the Step 2 inputs (`PMA_SESSION_STEP2_INPUT_IDS`), the
+Step 3 inputs (`pma_session_step3_input_ids()`: the review-wide four, then
+`pma_restorable_input_ids()`, the publication-bias wizard's answers last and in the
+order it asks them), and every banked outcome. Values go through a tagged,
+**data-only** codec (`R/session_codec.R`): atomic vectors, factors, data frames and
+lists. Functions, environments, calls and formulas are refused on save and on load,
+and nothing read from a file is evaluated — which is why R's `serialize()` is not
+used for an uploaded file.
+
+**Banked outcomes are re-rated, not stored.** A rated object embeds whole `{meta}`
+fits and calls. Each row is saved as its data and arm labels, the `run_ma()`
+settings read off its fit, its `pma_outcome_grade_args()` and recorded specs, its
+display attribute (without the rare-event suite) and its judgment fields
+(`domain_assessments`, `certainty`, `certainty_score`, `other_text`,
+`other_downgrade`). On load `pma_session_rebuild_outcome()` (`R/session_rebuild.R`)
+re-runs `run_ma()` and `grade_meta()` — the path the exported `analysis.R` takes —
+and lays the saved judgment fields back on top, so the Summary of Findings row
+reads as it did; a domain the re-run judged differently is named in the summary.
+Not-reported rows are rebuilt with `not_reported_outcome()`. **Rows rated with the
+rare-event workflow are not re-run** and are reported as not restored.
+
+**Load** validates first (`pma_session_parse()`): not JSON, the wrong schema, a
+schema newer than the app, or no data are refused with a notification. Unknown
+input ids are dropped and listed; a different pmatools version is a warning. A
+confirmation modal says what will be replaced. The restore then runs in phases,
+each acknowledged by the browser (`www/session.js`,
+`input$pma_session_phase_done`, a per-phase token):
+
+1. server: data (`state$data` **and** `state$data_edits`, so Step 1 cannot
+   re-commit its previous load), per-study table, mirrored state, rebuilt bank;
+   `state$outcome_sig` cleared so app.R's provenance guard reads the restored
+   analysis as the first of a fresh outcome; `state$outcome_gen` moved past every
+   saved uid so no answer remembered from before the load can be put back; then
+   Step 2;
+2. browser: Step 2 values set through each widget's own Shiny binding, in rounds
+   that retry until the widget exists and holds the value (the arm selects are
+   rebuilt from the treatment column), then *Run analysis* is pressed;
+3. server: waits for `state$ma` (20 s), then Step 3;
+4. browser: the Step 3 answers, the same way (the threshold boxes re-render after
+   the clinical question; the wizard shows one question at a time);
+5. server: a summary modal — data rows, outcomes restored, Step 2 / Step 3 values
+   restored out of saved, the ids that would not take, and any notes.
+
+**Domain confirmations are not saved or restored**, for the reason in
+`pma_restorable_input_ids()`: a confirmation says "I have looked at what is on
+screen". The summary tells the reviewer to re-confirm. Forest / funnel display
+preferences are not saved either.
+
+Tests: `tests/testthat/test-session-io.R` (codec, build/parse/validate, bank
+rebuild on the sample dataset) and `test-session-roundtrip.R` (save → load under
+`shiny::testServer()` reproduces `grade_obj()`'s rating).
+
 ### 3.4.12 Domain flowcharts (v0.5.1)
 
 Each of the five domains — Risk of Bias, Inconsistency, Indirectness, Imprecision,
@@ -2628,6 +2694,48 @@ app shows **only** the Guide's flowchart: it has no `rob_direction_check` contro
 its own, and no **default** caption mentions the five legacy direction rules or a
 two-level rule 5 — `tests/testthat/test-flowchart-ui.R` pins both. The legacy check is
 reached only through the 0.5.x rule set (§3.4.12b), which recaptions the chart.
+
+#### Answering a decision node from the chart, and no hover tooltip [unreleased]
+
+A decision node whose question an **existing** Step 3 input answers is operable
+from the chart. `pma_flowchart_node_inputs()` (`R/flowchart_nodes.R`) is the table:
+
+| node | input | choices |
+|---|---|---|
+| `pma-rob-node-dominance` | `rob_dominated_answer` | Auto / Yes / No |
+| `pma-rob-node-magnitude` | `rob_substantial_answer` | Auto / Yes / No |
+| `pma-impre-node-large` | `large_effect` | Auto / Yes (`implausible`) / No (`plausible`) |
+| `pma-incon-node-step3` | `subgroup_explained` | Yes / No |
+| `pma-pubias-node-q1` | `pubias_small_industry` | Yes / No |
+| `pma-pubias-node-registry` | `pubias_registry_complete` | Yes / No |
+| `pma-pubias-node-q3` | `pubias_funnel_asymmetry` | Auto (Egger) / Yes / No |
+| `pma-pubias-node-q4` | `pubias_unpublished` | Yes / No |
+
+Each row also names the node's Yes / No edges (whose lit state is the route's
+current answer), the output carrying the computed answer where there is one, and
+the rationale box a non-Auto answer needs. Nodes the package computes with no
+reviewer input (publication bias Q0, Inconsistency steps 1–2) and the Indirectness
+branches (four-way answers) are not in the table and stay plain.
+`pma_flowchart()` writes the rows of its figure as `data-pma-nodes`;
+`www/flowchart.js` turns each such node into a button (`role="button"`,
+`tabindex="0"`, an `aria-label` with the question, the current answer and the
+route, a dashed outline, a pencil mark, a hover / focus ring) **only while its
+input is on the page and not in a hidden conditional panel** — so a
+publication-bias question is operable while the wizard stands on it. Click, Enter
+or Space opens a popover with the question, the computed answer, the route and
+the choice buttons; a choice is set through the input's own Shiny binding, exactly
+as a click on the radio would be, and a non-Auto answer that needs a rationale
+moves focus to that box (opening its `<details>` if shut). Escape or a click
+outside closes it. Styling is `www/pma-ux.css`, which reads the shell's tokens and
+defines none. `tests/testthat/test-flowchart-nodes-map.R` pins every node, edge,
+input, rationale and choice value against the figures and the Step 3 source.
+
+**The `<title>` tooltip is removed in the app.** Browsers show an SVG's `<title>`
+as a hover tooltip, and on these charts it covered the first node.
+`pma_flowchart_a11y_svg()` drops the element and moves its text to the `<svg>`'s
+`aria-label`, with the `<desc>` as `aria-describedby`; a visually hidden sentence
+(`.pma-sr-only`) explains the editable nodes. The package figures keep their
+`<title>`, which is right for a standalone file.
 
 ### 3.4.12b Rule set — the Core GRADE Guide or the pmatools 0.5.x rules [3.7.0]
 

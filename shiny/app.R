@@ -64,6 +64,7 @@ local_files <- c(
   "R/step3_verdict.R",
   "R/step3_summary_panel.R",
   "R/step3_grade.R",
+  "R/flowchart_nodes.R", "R/session_codec.R", "R/session_io.R", "R/session_rebuild.R", "R/session_server.R",
   "R/step4_export.R"
 )
 for (f in local_files) source(f, local = TRUE)
