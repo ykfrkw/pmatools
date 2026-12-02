@@ -164,6 +164,83 @@ test_that("every other forest is drawn with the same fonts and row height", {
   expect_gte(trimfill$addrows.below.overall, .auto_addrow_below())
 })
 
+# ---- A subgroup diamond may not wreck the axis (review D2) ------------------
+# A two-study high-RoB stratum under Hartung-Knapp has a CI of about 1e-8 to
+# 2e8. Covering it took the axis to 0.001-1000, collapsed every study CI to a
+# dot and still clipped the diamond; .snap_log_xlim() warned on the way.
+make_hk_two_study_stratum <- function() {
+  meta::metabin(
+    event.e = c(18, 14, 22, 20, 30, 5), n.e = c(60, 45, 80, 70, 60, 60),
+    event.c = c(9, 6, 17, 15, 8, 12),   n.c = c(58, 47, 78, 72, 62, 58),
+    studlab = LETTERS[1:6], sm = "OR", common = FALSE,
+    method.tau = "REML", method.random.ci = "HK")
+}
+HK_ROB <- c("low", "low", "low", "low", "high", "high")
+
+test_that("an exploding subgroup CI leaves the ratio axis alone, silently", {
+  m <- make_hk_two_study_stratum()
+  m_sg <- .rob_subgroup_meta(m, HK_ROB, "low")
+  expect_gt(exp(m_sg$upper.random.w[["High risk of bias"]]), 1e4)
+
+  args <- NULL
+  expect_no_warning(args <- capture_forest_args(
+    plot_forest_rob(m, rob = HK_ROB, some_concerns_as = "low")))
+  # The studies' own range sets the axis; the overall diamond is on it.
+  expect_lte(diff(log(args$xlim)), log(1000))
+  expect_lte(args$xlim[1], exp(m_sg$lower.random))
+  expect_gte(args$xlim[2], exp(m_sg$upper.random))
+})
+
+test_that("an exploding subgroup CI leaves a linear axis near the studies", {
+  m <- meta::metacont(
+    n.e = rep(30, 6), mean.e = c(10, 11, 9, 12, 8, 14), sd.e = rep(4, 6),
+    n.c = rep(30, 6), mean.c = c(12, 12, 13, 12.5, 13, 11), sd.c = rep(4, 6),
+    studlab = paste0("S", 1:6), sm = "MD", common = FALSE,
+    method.random.ci = "HK")
+  m_sg <- .rob_subgroup_meta(m, HK_ROB, "low")
+  expect_gt(m_sg$upper.random.w[["High risk of bias"]], 40)
+
+  args <- capture_forest_args(plot_forest_rob(m, rob = HK_ROB,
+                                              some_concerns_as = "low"))
+  study_range <- range(c(m$lower, m$upper))
+  expect_lte(diff(args$xlim), 3 * diff(study_range))
+  expect_lte(args$xlim[1], m_sg$lower.random)
+  expect_gte(args$xlim[2], m_sg$upper.random)
+})
+
+test_that(".cover_summary_xlim always covers the overall diamond", {
+  m <- make_repro_meta()
+  covered <- .cover_summary_xlim(c(2, 2.1), m, is_ratio = TRUE)
+  expect_lte(covered[1], exp(m$lower.random))
+  expect_gte(covered[2], exp(m$upper.random))
+})
+
+test_that(".snap_log_xlim clamps to the ladder without warning", {
+  expect_no_warning(snapped <- .snap_log_xlim(c(0.0004, 7873)))
+  expect_identical(snapped, c(0.001, 1000))
+  expect_no_warning(high <- .snap_log_xlim(c(2000, 5000)))
+  expect_identical(high, c(500, 1000))
+  expect_no_warning(low <- .snap_log_xlim(c(1e-6, 1e-5)))
+  expect_identical(low, c(0.001, 0.002))
+})
+
+test_that(".forest_xlim_note speaks only when a typed range widened", {
+  m <- make_repro_meta()
+  expect_null(.forest_xlim_note(m, c(0.1, 10)))
+  expect_null(.forest_xlim_note(m, NULL))
+  note <- .forest_xlim_note(m, c(1.5, 2))
+  expect_match(note, "widened from 1.5 to 2", fixed = TRUE)
+  expect_match(note, "pooled estimate is not clipped", fixed = TRUE)
+})
+
+test_that("the forest files share one list of ratio measures", {
+  expect_true(.forest_is_ratio("OR"))
+  expect_true(.forest_is_ratio("RoM"))
+  expect_false(.forest_is_ratio("MD"))
+  expect_false(.forest_is_ratio(NULL))
+  expect_false(.forest_is_ratio(NA_character_))
+})
+
 test_that("a pass-through argument replaces the default instead of duplicating it", {
   args <- capture_forest_args(plot_forest(make_repro_meta(), spacing = 1.3,
                                           fs.study = 8))

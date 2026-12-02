@@ -588,6 +588,7 @@ step3_ui <- function(state = NULL) {
               shiny::imageOutput("incon_forest", height = "auto"),
               type = 4, color = "#0f172a", size = 0.6,
               proxy.height = "320px")),
+          shiny::uiOutput("incon_forest_xlim_note"),
           pma_forest_display_panel("incon"),
           .override_details(
             shiny::selectInput("incon_override", NULL,
@@ -4025,6 +4026,7 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 200 + 80 * (full$k %||% 0L) + 400,
+      k      = full$k,
       alt    = .forest_alt_text(full, title = paste0(
         "All studies - ", pma_rob_sensitivity_label())),
       plot_fn = function() {
@@ -4318,6 +4320,7 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 400 + 80 * (obj$k %||% 0L) + 600,
+      k      = obj$k,
       alt    = .forest_alt_text(.rob_forest_described() %||% obj,
                                 title = da$title),
       plot_fn = function() {
@@ -4352,7 +4355,9 @@ step3_server <- function(input, output, session, state) {
   output$rob_forest_table <- shiny::renderUI({
     described <- .rob_forest_described() %||% state$ma
     if (is.null(described)) return(NULL)
-    pma_forest_a11y_table(described)
+    htmltools::tagList(
+      pma_forest_xlim_note(described, .display_args("rob")$xlim),
+      pma_forest_a11y_table(described))
   })
 
   .has_indir_forest_input <- function() {
@@ -4394,6 +4399,7 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 400 + 80 * (obj$k %||% 0L) + 600,
+      k      = obj$k,
       alt    = paste(.forest_alt_text(obj, title = da$title),
                      "Studies are grouped by indirectness."),
       plot_fn = function() {
@@ -4402,6 +4408,12 @@ step3_server <- function(input, output, session, state) {
       }
     )
   }, deleteFile = TRUE)
+
+  output$incon_forest_xlim_note <- shiny::renderUI({
+    obj <- presented_ma()
+    if (is.null(obj)) return(NULL)
+    pma_forest_xlim_note(obj, .display_args("incon")$xlim)
+  })
 
   # ----- Inconsistency forest plot (render generous, trim, display) -----
   output$incon_forest <- shiny::renderImage({
@@ -4415,6 +4427,7 @@ step3_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 200 + 80 * (obj$k %||% 0L) + 400,
+      k      = obj$k,
       alt    = .forest_alt_text(obj, title = da$title),
       plot_fn = function() {
         do.call(plot_forest,

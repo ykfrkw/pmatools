@@ -61,6 +61,11 @@ test_that("a continuous outcome tabulates mean (SD), N per arm", {
   expect_match(.forest_alt_text(m), "mean difference (MD)", fixed = TRUE)
 })
 
+test_that("a p-value below 0.001 is written as p < 0.001", {
+  expect_identical(.a11y_p(0.00001), "p < 0.001")
+  expect_identical(.a11y_p(0.0979), "p = 0.098")
+})
+
 test_that("a non-meta object degrades to a bare description", {
   expect_identical(.forest_alt_text(list()), "Forest plot.")
   expect_identical(nrow(.forest_study_table(list())), 0L)

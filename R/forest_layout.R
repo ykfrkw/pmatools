@@ -13,8 +13,9 @@
 # size through grid, and it hands back plain values: a named list of
 # meta::forest() arguments, a row count, an x-range. Nothing here draws.
 # R/plot_forest.R owns the x-axis derivation (.auto_xlim(), the snapping and
-# tick helpers) and calls .cover_summary_xlim() from here last, so a range it
-# derived or a caller typed still shows every pooled diamond in full.
+# tick helpers) and calls .forest_resolve_xlim() from here last, so a range it
+# derived or a caller typed still shows the pooled diamonds in full (within
+# the bound described at .cover_summary_xlim()).
 #
 # Why the geometry is computed rather than tuned. {meta} lays the forest out on
 # a grid of rows each `spacing` lines of the DEVICE font tall, but it places
@@ -95,6 +96,11 @@ PMA_FOREST_CLEARANCE_LINES  <- 0.25
 
 # The meta::forest() arguments every pmatools forest is drawn with. `long_labels`
 # shrinks the study rows only; the pooled rows keep the common size.
+#
+# Side effect: reading the device font (.forest_device_font() ->
+# grid::get.gpar()) opens the default device when none is open, as any grid
+# call does. Call it with the target device already open -- every forest here
+# does, since it runs just before meta::forest() draws.
 .forest_style_args <- function(long_labels = FALSE) {
   study_size <- PMA_FOREST_FONTSIZE *
     if (isTRUE(long_labels)) PMA_FOREST_LONG_LABEL_SCALE else 1
@@ -165,21 +171,40 @@ PMA_FOREST_CLEARANCE_LINES  <- 0.25
 }
 
 # --------------------------------------------------------------------------
-# An x-range that shows every pooled diamond whole
+# An x-range that shows the pooled diamonds whole -- within reason
 # --------------------------------------------------------------------------
 # {meta} draws a study CI that runs past the axis with an arrow, but it clips a
 # summary diamond flat at the axis end with no mark at all, so a reader cannot
-# tell a clipped pooled CI from a short one. The diamonds are therefore always
-# kept on the axis: overall and per-subgroup, for whichever of the common and
-# random models the object draws. Prediction intervals are not included --
-# they are routinely wide and would squeeze the study rows into dots.
+# tell a clipped pooled CI from a short one. The OVERALL diamond is therefore
+# always kept on the axis, for whichever of the common and random models the
+# object draws.
+#
+# A subgroup diamond is kept on only when that costs at most
+# PMA_FOREST_MAX_SUBGROUP_WIDENING times the axis width (log width for a ratio
+# measure). A two-study stratum under Hartung-Knapp can have a CI of 0.0004 to
+# 7873; covering it took the axis to 0.001-1000, collapsed every study CI to a
+# dot and still clipped the diamond at the end of the tick ladder. Past the
+# bound the subgroup diamond is left clipped, as {meta} draws it, and the
+# studies stay readable. Prediction intervals are never covered -- they are
+# routinely wide and {meta} draws arrows on them.
+PMA_FOREST_MAX_SUBGROUP_WIDENING <- 3
 
-# Range (TE scale) of every summary diamond the object draws, or NULL.
-.forest_summary_span <- function(meta_obj) {
+# The ratio measures, pooled on the log scale and drawn on a log axis. Every
+# forest file reads this one list.
+PMA_FOREST_RATIO_SM <- c("OR", "RR", "HR", "RoM", "IRR")
+
+.forest_is_ratio <- function(sm) {
+  !is.null(sm) && length(sm) >= 1L && !is.na(sm[1]) &&
+    as.character(sm[1]) %in% PMA_FOREST_RATIO_SM
+}
+
+# Summary-diamond CIs on the TE scale: `overall`, a length-2 range or NULL,
+# and `subgroups`, a list of length-2 ranges (one per stratum with a finite
+# CI).
+.forest_summary_spans <- function(meta_obj) {
   read_finite <- function(name) {
     if (!name %in% names(meta_obj)) return(numeric(0))
-    values <- suppressWarnings(as.numeric(meta_obj[[name]]))
-    values[is.finite(values)]
+    suppressWarnings(as.numeric(meta_obj[[name]]))
   }
   draws <- function(flag) {
     value <- meta_obj[[flag]]
@@ -188,30 +213,85 @@ PMA_FOREST_CLEARANCE_LINES  <- 0.25
   models <- c(if (draws("random")) "random", if (draws("common")) "common")
   if (!length(models)) models <- c("random", "common")
 
-  values <- unlist(lapply(models, function(model) {
-    c(read_finite(paste0("lower.", model)), read_finite(paste0("upper.", model)),
-      read_finite(paste0("lower.", model, ".w")),
-      read_finite(paste0("upper.", model, ".w")))
+  overall <- unlist(lapply(models, function(model) {
+    c(read_finite(paste0("lower.", model)), read_finite(paste0("upper.", model)))
   }), use.names = FALSE)
-  if (!length(values)) return(NULL)
-  range(values)
+  overall <- overall[is.finite(overall)]
+
+  subgroups <- list()
+  for (model in models) {
+    lower <- read_finite(paste0("lower.", model, ".w"))
+    upper <- read_finite(paste0("upper.", model, ".w"))
+    if (!length(lower) || length(lower) != length(upper)) next
+    for (i in seq_along(lower)) {
+      if (is.finite(lower[i]) && is.finite(upper[i])) {
+        subgroups[[length(subgroups) + 1L]] <- c(lower[i], upper[i])
+      }
+    }
+  }
+  list(overall = if (length(overall)) range(overall) else NULL,
+       subgroups = subgroups)
 }
 
-# Widen `xlim` (on the plotted scale: exp() of TE for a ratio measure) so it
-# covers .forest_summary_span(). Returns the widened limits with attribute
-# "widened" = TRUE when anything moved, so a caller can re-snap the ends.
+# Widen `xlim` (on the plotted scale: exp() of TE for a ratio measure) to cover
+# the overall diamond, then each subgroup diamond whose cover keeps the axis
+# within PMA_FOREST_MAX_SUBGROUP_WIDENING times the width it had after the
+# overall cover. Attribute "widened" is TRUE when anything moved, so a caller
+# can re-snap the ends and tell the reader.
 .cover_summary_xlim <- function(xlim, meta_obj, is_ratio = FALSE) {
   if (is.null(xlim) || length(xlim) != 2L || !all(is.finite(xlim)) ||
-      xlim[1] >= xlim[2]) {
+      xlim[1] >= xlim[2] || (isTRUE(is_ratio) && xlim[1] <= 0)) {
     return(xlim)
   }
-  span <- .forest_summary_span(meta_obj)
-  if (is.null(span)) return(xlim)
-  if (isTRUE(is_ratio)) span <- exp(span)
-  span <- span[is.finite(span)]
-  if (length(span) != 2L) return(xlim)
+  spans <- .forest_summary_spans(meta_obj)
+  to_plot <- function(span) if (isTRUE(is_ratio)) exp(span) else span
+  width <- function(limits) {
+    if (isTRUE(is_ratio)) diff(log(limits)) else diff(limits)
+  }
+  usable <- function(span) {
+    length(span) == 2L && all(is.finite(span)) && (!isTRUE(is_ratio) ||
+                                                      all(span > 0))
+  }
+  cover <- function(limits, span) {
+    c(min(limits[1], span[1]), max(limits[2], span[2]))
+  }
 
-  covered <- c(min(xlim[1], span[1]), max(xlim[2], span[2]))
-  attr(covered, "widened") <- !isTRUE(all.equal(covered, as.numeric(xlim)))
+  covered <- as.numeric(xlim)
+  if (!is.null(spans$overall)) {
+    overall <- to_plot(spans$overall)
+    if (usable(overall)) covered <- cover(covered, overall)
+  }
+  max_width <- PMA_FOREST_MAX_SUBGROUP_WIDENING * width(covered)
+  for (span in spans$subgroups) {
+    span <- to_plot(span)
+    if (!usable(span)) next
+    candidate <- cover(covered, span)
+    if (width(candidate) <= max_width) covered <- candidate
+  }
+  attr(covered, "widened") <- !isTRUE(all.equal(as.numeric(covered),
+                                                as.numeric(xlim)))
   covered
+}
+
+# The x-range and ticks plot_forest() hands meta::forest(), from the range it
+# derived or the caller typed: summary diamonds covered (above), then snapped
+# -- to the log tick ladder for a ratio measure, to round steps for a linear
+# range that had to widen. Attribute "widened" says whether the cover moved
+# the range; the Shiny app reads it to tell the reader a typed range changed.
+# Returns list(xlim, at, widened); `xlim` NULL passes through.
+.forest_resolve_xlim <- function(xlim, meta_obj, auto_layout = TRUE) {
+  if (is.null(xlim)) return(list(xlim = NULL, at = NULL, widened = FALSE))
+  is_ratio <- .forest_is_ratio(.sm_of(meta_obj))
+  covered <- .cover_summary_xlim(xlim, meta_obj, is_ratio = is_ratio)
+  widened <- isTRUE(attr(covered, "widened"))
+  covered <- as.numeric(covered)
+  if (widened && !is_ratio) covered <- .snap_lin_xlim(covered)
+
+  if (isTRUE(auto_layout) && is_ratio) {
+    snapped <- .snap_log_xlim(covered)
+    return(list(xlim = snapped, at = .nice_log_ticks(snapped),
+                widened = widened))
+  }
+  at <- if (isTRUE(auto_layout) && !is_ratio) .nice_lin_ticks(covered) else NULL
+  list(xlim = covered, at = at, widened = widened)
 }

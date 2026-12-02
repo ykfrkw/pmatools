@@ -50,6 +50,43 @@ test_that("pma_render_trimmed renders at 2x and carries the alt text", {
   expect_lte(png_width, (300 + 2 * PMA_PLOT_BORDER_PX) * PMA_PLOT_PIXEL_RATIO)
 })
 
+test_that("pma_plot_pixel_ratio falls back to 1x for huge canvases or k", {
+  expect_identical(pma_plot_pixel_ratio(2000), PMA_PLOT_PIXEL_RATIO)
+  expect_identical(pma_plot_pixel_ratio(2000, k = 17), PMA_PLOT_PIXEL_RATIO)
+  expect_identical(pma_plot_pixel_ratio(PMA_PLOT_MAX_2X_HEIGHT_PX), 1L)
+  expect_identical(pma_plot_pixel_ratio(2000, k = PMA_PLOT_MAX_2X_STUDIES + 1),
+                   1L)
+  expect_identical(pma_plot_pixel_ratio(NA), 1L)
+})
+
+test_that("pma_render_trimmed survives a device that cannot open", {
+  # A negative size makes png() itself error; the output must still be a
+  # renderImage list, with no device left open.
+  devices_before <- grDevices::dev.list()
+  out <- suppressWarnings(pma_render_trimmed(function() graphics::plot(1),
+                                             width = -10, height = 100,
+                                             alt = "x"))
+  on.exit(unlink(out$src), add = TRUE)
+  expect_identical(out$contentType, "image/png")
+  expect_identical(out$alt, "x")
+  expect_identical(grDevices::dev.list(), devices_before)
+})
+
+test_that("the x-range note appears only when a typed range was widened", {
+  skip_if_not_installed("meta")
+  m <- make_a11y_meta()
+  expect_null(pma_forest_xlim_note(m, c(0.1, 10)))
+  expect_null(pma_forest_xlim_note(m, NULL))
+  html <- as.character(pma_forest_xlim_note(m, c(1.5, 2)))
+  expect_match(html, "so the pooled estimate is not clipped", fixed = TRUE)
+})
+
+test_that("the forest display panel says a typed range can be widened", {
+  html <- as.character(pma_forest_display_panel(NULL))
+  expect_match(html, "Widened automatically if it would clip the pooled",
+               fixed = TRUE)
+})
+
 test_that("pma_render_trimmed leaves alt off when none is given", {
   out <- pma_render_trimmed(function() graphics::plot(1), width = 100,
                             height = 100, res = 72)

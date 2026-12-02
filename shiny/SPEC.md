@@ -537,9 +537,14 @@ spinners and the per-arm column checkbox.
   need be to keep the pooled diamond on the plot, and rounded outward to round
   numbers that the ticks then land on. A number typed into either field is used
   as typed — nothing clamps or rounds a caller's limits — with one exception
-  (pmatools 0.12.1): the range is widened as far as it must be to show every
-  pooled diamond whole, because {meta} clips a diamond at the axis end without
-  an arrow and a clipped diamond reads as a narrower CI.
+  (pmatools 0.12.1): the range is widened as far as it must be to keep the
+  overall pooled diamond whole (and a subgroup diamond, within a 3x bound),
+  because {meta} clips a diamond at the axis end without an arrow and a
+  clipped diamond reads as a narrower CI. The panel says so under the two
+  fields ("Widened automatically if it would clip the pooled estimate."), and
+  when it actually happens a one-line note under the Step 2, RoB-stratified
+  and Inconsistency forests gives the typed and the drawn range
+  (`pma_forest_xlim_note()`, from the package's `.forest_xlim_note()`).
 
 - **`digits_mean` / `digits_sd` both default to 1**, matching
   `plot_forest()`'s own defaults (SPEC.md §4.3) rather than `{meta}`'s 2 and 4.
@@ -603,6 +608,11 @@ Every plot the app shows is a PNG from `pma_render_trimmed()`
 (2) — the drawing keeps its size in inches, so its layout and on-screen size
 are unchanged, and only the pixel density doubles, which keeps text and
 hairlines sharp on a retina display. The magick trim border scales with it.
+The ratio comes from `pma_plot_pixel_ratio(height, k)`, which falls back to 1x
+when the 2x canvas would exceed `PMA_PLOT_MAX_2X_HEIGHT_PX` (30000) or the
+forest shows more than `PMA_PLOT_MAX_2X_STUDIES` (80) studies; forest call
+sites pass `k`. Opening the PNG device is inside the same `tryCatch` as the
+drawing, so a canvas the device refuses costs the image, not the output.
 
 `pma_render_trimmed(alt = )` sets the image's alt text. Every forest passes one
 built by the package's `.forest_alt_text()` (SPEC.md §4.3b) from the object it

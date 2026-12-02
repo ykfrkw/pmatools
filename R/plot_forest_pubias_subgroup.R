@@ -149,7 +149,6 @@ plot_forest_pubias_subgroup <- function(meta_obj, missing_df = NULL,
     rlang::abort("plot_forest_pubias_subgroup: meta_obj has no TE rows.")
   }
   sm       <- .sm_of(meta_obj) %||% ""
-  is_ratio <- nzchar(sm) && sm %in% c("OR", "RR", "HR", "RoM", "IRR")
 
   rows <- .pubias_subgroup_rows(meta_obj, missing_df, auto_detect)
   full_missing_df <- rows$missing_rows
@@ -250,18 +249,12 @@ plot_forest_pubias_subgroup <- function(meta_obj, missing_df = NULL,
   if (!is.null(favors_left)  && nzchar(favors_left))  args$label.left  <- favors_left
   if (!is.null(favors_right) && nzchar(favors_right)) args$label.right <- favors_right
   if (!is.null(xlim) && length(xlim) == 2L && all(is.finite(xlim)) && xlim[1] < xlim[2]) {
-    # The Available pool stays whole on the axis; see .cover_summary_xlim().
-    xlim <- .cover_summary_xlim(xlim, m_combined, is_ratio = is_ratio)
-    if (isTRUE(attr(xlim, "widened")) && !is_ratio) xlim <- .snap_lin_xlim(xlim)
-    xlim <- as.numeric(xlim)
-    if (is_ratio) {
-      snapped <- .snap_log_xlim(xlim)
-      args$xlim <- snapped
-      args$at   <- .nice_log_ticks(snapped)
-    } else {
-      args$xlim <- xlim
-      args$at   <- .nice_lin_ticks(xlim)
-    }
+    # The Available pool is a subgroup diamond here (no overall is drawn), so
+    # it is kept whole within the same 3x bound as any other; see
+    # .forest_resolve_xlim().
+    resolved <- .forest_resolve_xlim(xlim, m_combined, auto_layout = TRUE)
+    args$xlim <- resolved$xlim
+    if (!is.null(resolved$at)) args$at <- resolved$at
   }
   args[names(dots)] <- dots
 

@@ -42,9 +42,10 @@
 #' @param label_c Label for the control arm.
 #' @param xlim Optional numeric vector of length 2; if NULL and
 #'   \code{auto_layout = TRUE}, computed from the data. Either way the range
-#'   is widened, if it has to be, to show every pooled diamond (overall and
-#'   per subgroup) whole: \code{\link[meta]{forest}} draws an arrow for a
-#'   study CI that leaves the axis but clips a diamond without one.
+#'   is widened, if it has to be, to show the overall pooled diamond whole,
+#'   and each subgroup diamond too unless that would make the axis more than
+#'   three times wider: \code{\link[meta]{forest}} draws an arrow for a study
+#'   CI that leaves the axis but clips a diamond without one.
 #' @param prediction Show 95 percent prediction interval (default TRUE if available).
 #' @param auto_layout Apply automatic margin/x-axis/cex tweaks (default TRUE).
 #' @param threshold_lines Optional numeric scalar on the TE scale (log scale
@@ -155,7 +156,7 @@ plot_forest <- function(meta_obj,
 
   k  <- meta_obj$k
   sm <- .sm_of(meta_obj)
-  is_ratio <- !is.null(sm) && sm %in% c("OR", "RR", "HR", "RoM", "IRR")
+  is_ratio <- .forest_is_ratio(sm)
 
   # Resolve arm labels (see .resolve_arm_labels() for the "Experimental"
   # default that {meta} bakes into the pooled object).
@@ -258,29 +259,13 @@ plot_forest <- function(meta_obj,
   if (!is.null(favors_left)  && nzchar(favors_left))  args$label.left  <- favors_left
   if (!is.null(favors_right) && nzchar(favors_right)) args$label.right <- favors_right
 
-  # Every pooled diamond stays on the axis, caller limits included: {meta}
+  # The overall diamond stays on the axis, caller limits included, and a
+  # subgroup diamond too when that costs the axis at most 3x its width: {meta}
   # clips a diamond flat at the axis end with no arrow, which reads as a
-  # shorter CI (see .cover_summary_xlim()). A linear range that had to widen is
-  # re-snapped so its ends stay round; a log range is snapped below anyway.
-  if (!is.null(xlim)) {
-    xlim <- .cover_summary_xlim(xlim, meta_obj, is_ratio = is_ratio)
-    if (isTRUE(attr(xlim, "widened")) && !is_ratio) {
-      xlim <- .snap_lin_xlim(xlim)
-    }
-    xlim <- as.numeric(xlim)
-  }
-
-  # Snap xlim to nice log ticks for ratio measures
-  if (isTRUE(auto_layout) && is_ratio && !is.null(xlim)) {
-    snapped <- .snap_log_xlim(xlim)
-    args$xlim <- snapped
-    args$at   <- .nice_log_ticks(snapped)
-  } else if (!is.null(xlim)) {
-    args$xlim <- xlim
-    if (isTRUE(auto_layout) && !is_ratio) {
-      args$at <- .nice_lin_ticks(xlim)
-    }
-  }
+  # shorter CI. Then the ends are snapped. See .forest_resolve_xlim().
+  resolved <- .forest_resolve_xlim(xlim, meta_obj, auto_layout = auto_layout)
+  if (!is.null(resolved$xlim)) args$xlim <- resolved$xlim
+  if (!is.null(resolved$at))   args$at   <- resolved$at
 
   # Try meta-native xline first if threshold_lines provided
   if (!is.null(threshold_lines) && is.numeric(threshold_lines) &&
@@ -533,7 +518,7 @@ PMA_FOREST_STEP_TOLERANCE <- 1e-8
     return(NULL)
   }
 
-  if (!is.null(sm) && sm %in% c("OR", "RR", "HR", "RoM", "IRR")) {
+  if (.forest_is_ratio(sm)) {
     lo_e <- exp(lo); hi_e <- exp(hi)
     finite_vals <- c(lo_e[is.finite(lo_e) & lo_e > 0],
                      hi_e[is.finite(hi_e) & hi_e > 0])
@@ -675,7 +660,10 @@ PMA_FOREST_STEP_TOLERANCE <- 1e-8
   round(value, digits)
 }
 
-# Snap (lo, hi) outward to the nearest standard log ticks
+# Snap (lo, hi) outward to the nearest standard log ticks. Both ends are
+# clamped into the ladder first: a limit past 0.001 or 1000 (a covered
+# subgroup CI of 0.0004 can get here) has no ladder step beyond it, and
+# max()/min() of the empty selection used to warn and return -Inf/Inf.
 .snap_log_xlim <- function(xlim) {
   std <- c(0.001, 0.002, 0.005, 0.01, 0.02, 0.05,
            0.1, 0.2, 0.5, 1, 2, 5,
@@ -683,10 +671,17 @@ PMA_FOREST_STEP_TOLERANCE <- 1e-8
   lo <- xlim[1]; hi <- xlim[2]
   if (!is.finite(lo) || lo <= 0) lo <- min(std)
   if (!is.finite(hi) || hi <= lo) hi <- max(lo * 10, 1)
-  xmin <- max(std[std <= lo], na.rm = TRUE)
-  xmax <- min(std[std >= hi], na.rm = TRUE)
-  if (!is.finite(xmin)) xmin <- min(std)
-  if (!is.finite(xmax)) xmax <- max(std)
+  lo <- min(max(lo, min(std)), max(std))
+  hi <- min(max(hi, min(std)), max(std))
+  xmin <- max(std[std <= lo])
+  xmax <- min(std[std >= hi])
+  if (xmin >= xmax) {
+    # Both ends collapsed onto one ladder step (clamped at an end of it):
+    # take its neighbour so the axis keeps a width.
+    position <- match(xmin, std)
+    if (position < length(std)) xmax <- std[position + 1L]
+    else xmin <- std[position - 1L]
+  }
   c(xmin, xmax)
 }
 

@@ -22,8 +22,6 @@
 # R/plot_forest.R; deciding what a pooled number is belongs in
 # R/meta_quantities.R.
 
-# Ratio measures are pooled on the log scale and shown back-transformed.
-PMA_FOREST_A11Y_RATIO_SM <- c("OR", "RR", "HR", "RoM", "IRR")
 PMA_FOREST_A11Y_DIGITS <- 2L
 
 # Spelled-out names for the measures a reader may not know by abbreviation.
@@ -63,6 +61,11 @@ PMA_FOREST_A11Y_SM_NAMES <- c(
   if (is.null(random) || isTRUE(as.logical(random)[1])) "random" else "common"
 }
 
+# "p = 0.406", or "p < 0.001" where three decimals would print zero.
+.a11y_p <- function(p) {
+  if (p < 0.001) "p < 0.001" else paste0("p = ", formatC(p, format = "f", digits = 3))
+}
+
 .a11y_read <- function(meta_obj, name) {
   if (!name %in% names(meta_obj)) return(NA_real_)
   suppressWarnings(as.numeric(meta_obj[[name]]))
@@ -72,7 +75,7 @@ PMA_FOREST_A11Y_SM_NAMES <- c(
 .forest_alt_text <- function(meta_obj, title = NULL) {
   if (!inherits(meta_obj, "meta")) return("Forest plot.")
   sm <- .sm_of(meta_obj) %||% ""
-  is_ratio <- sm %in% PMA_FOREST_A11Y_RATIO_SM
+  is_ratio <- .forest_is_ratio(sm)
   sm_label <- if (nzchar(sm)) sm else "effect"
   measure  <- if (sm %in% names(PMA_FOREST_A11Y_SM_NAMES)) {
     paste0(PMA_FOREST_A11Y_SM_NAMES[[sm]], " (", sm, ")")
@@ -106,7 +109,7 @@ PMA_FOREST_A11Y_SM_NAMES <- c(
     }
     p_q <- .a11y_read(meta_obj, "pval.Q")
     if (is.finite(p_q[1])) {
-      het <- paste0(het, ", p = ", formatC(p_q[1], format = "f", digits = 3))
+      het <- paste0(het, ", ", .a11y_p(p_q[1]))
     }
     sentences <- c(sentences, paste0(het, "."))
   }
@@ -147,8 +150,8 @@ PMA_FOREST_A11Y_SM_NAMES <- c(
   out <- paste0("Subgroups by ", name, ": ", paste(parts, collapse = "; "), ".")
   p_between <- .a11y_read(meta_obj, paste0("pval.Q.b.", model))
   if (is.finite(p_between[1])) {
-    out <- paste0(out, " Test for subgroup differences p = ",
-                  formatC(p_between[1], format = "f", digits = 3), ".")
+    out <- paste0(out, " Test for subgroup differences ",
+                  .a11y_p(p_between[1]), ".")
   }
   out
 }
@@ -174,13 +177,32 @@ PMA_FOREST_A11Y_SM_NAMES <- c(
          nrow(table), " methods. ", paste(rows, collapse = "; "), ".")
 }
 
+# One sentence telling the reader that a typed x-range was widened to keep a
+# pooled diamond whole (.forest_resolve_xlim() in R/forest_layout.R), or NULL
+# when it was used as typed. Without it a reviewer who typed 0.3 to 10 sees an
+# axis to 20 and no reason.
+.forest_xlim_note <- function(meta_obj, xlim) {
+  if (!inherits(meta_obj, "meta") || is.null(xlim) || length(xlim) != 2L ||
+      !all(is.finite(xlim)) || xlim[1] >= xlim[2]) {
+    return(NULL)
+  }
+  resolved <- tryCatch(.forest_resolve_xlim(xlim, meta_obj),
+                       error = function(e) NULL)
+  if (is.null(resolved) || !isTRUE(resolved$widened)) return(NULL)
+  shown <- function(x) format(signif(x, 3), trim = TRUE)
+  paste0("The x-axis was widened from ", shown(xlim[1]), " to ",
+         shown(xlim[2]), " to ", shown(resolved$xlim[1]), " to ",
+         shown(resolved$xlim[2]),
+         " so the pooled estimate is not clipped.")
+}
+
 # One row per study: label, optional subgroup, per-arm data, effect with its
 # CI, and the percentage weight in the pooled model. Every column is character,
 # formatted the way the forest prints it, so the table reads like the plot.
 .forest_study_table <- function(meta_obj) {
   if (!inherits(meta_obj, "meta")) return(data.frame())
   sm <- .sm_of(meta_obj) %||% ""
-  is_ratio <- sm %in% PMA_FOREST_A11Y_RATIO_SM
+  is_ratio <- .forest_is_ratio(sm)
   arms <- .resolve_arm_labels(NULL, NULL, meta_obj)
   n_studies <- length(meta_obj$studlab)
   column <- function(name) {

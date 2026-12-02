@@ -49,8 +49,7 @@ plot_trimfill_forest <- function(x, ...) {
   k_filled <- if (!is.null(tf$k0)) tf$k0 else 0L
   te_orig  <- meta_obj$TE.random
   te_adj   <- tf$TE.random
-  is_ratio <- !is.null(.sm_of(meta_obj)) &&
-              .sm_of(meta_obj) %in% c("OR", "RR", "HR", "RoM", "IRR")
+  is_ratio <- .forest_is_ratio(.sm_of(meta_obj))
   fmt_te <- function(v) {
     if (is.null(v) || is.na(v)) return("NA")
     if (is_ratio) sprintf("%.3f", exp(v)) else sprintf("%.3f", v)

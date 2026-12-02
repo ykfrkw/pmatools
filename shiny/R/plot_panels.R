@@ -44,12 +44,28 @@ PMA_FUNNEL_DEFAULT_PX <- 700L
 PMA_PLOT_PIXEL_RATIO <- 2L
 # White border, in CSS pixels, left around the trimmed plot.
 PMA_PLOT_BORDER_PX <- 30L
+# Past either bound the plot renders at 1x: a 2x canvas taller than this many
+# pixels, or a forest of more studies than this, costs more memory in {magick}
+# than the sharpness is worth on a small shinyapps.io instance.
+PMA_PLOT_MAX_2X_HEIGHT_PX <- 30000L
+PMA_PLOT_MAX_2X_STUDIES   <- 80L
+
+# Pixel ratio for a canvas `height` px tall (at 1x) showing `k` studies.
+pma_plot_pixel_ratio <- function(height, k = NULL) {
+  ratio <- PMA_PLOT_PIXEL_RATIO
+  height <- suppressWarnings(as.numeric(height)[1])
+  k <- suppressWarnings(as.numeric(k %||% 0)[1])
+  if (is.na(height) || height * ratio > PMA_PLOT_MAX_2X_HEIGHT_PX) return(1L)
+  if (!is.na(k) && k > PMA_PLOT_MAX_2X_STUDIES) return(1L)
+  ratio
+}
 
 # Render a base R plot to a temp PNG and trim white margins via {magick}.
 # Returns a list compatible with shiny::renderImage(). `width`, `height` and
 # `res` are given at 1x; `pixel_ratio` multiplies all three, so the drawing's
-# layout is unchanged and only its pixel density grows. `alt` is the image's
-# alt text (see .forest_alt_text() for a forest).
+# layout is unchanged and only its pixel density grows. It defaults to
+# pma_plot_pixel_ratio(height, k), so pass a forest's study count as `k`.
+# `alt` is the image's alt text (see .forest_alt_text() for a forest).
 pma_render_trimmed <- function(plot_fn,
                                width       = 1400,
                                height      = 2400,
@@ -57,14 +73,24 @@ pma_render_trimmed <- function(plot_fn,
                                fuzz        = 3,
                                bg          = "white",
                                alt         = NULL,
-                               pixel_ratio = PMA_PLOT_PIXEL_RATIO) {
+                               k           = NULL,
+                               pixel_ratio = pma_plot_pixel_ratio(height, k)) {
   png_path <- tempfile(fileext = ".png")
-  grDevices::png(png_path, width = width * pixel_ratio,
-                 height = height * pixel_ratio,
-                 res = res * pixel_ratio, bg = bg)
-  ok <- tryCatch({ plot_fn(); TRUE },
-                 error = function(e) FALSE)
-  grDevices::dev.off()
+  # Opening the device is inside the tryCatch too: a canvas too large for the
+  # device must cost the image, not the whole output.
+  # The device is closed on either path, and only if it was opened.
+  device <- NULL
+  ok <- tryCatch({
+    grDevices::png(png_path, width = width * pixel_ratio,
+                   height = height * pixel_ratio,
+                   res = res * pixel_ratio, bg = bg)
+    device <- grDevices::dev.cur()
+    plot_fn()
+    TRUE
+  }, error = function(e) FALSE)
+  if (!is.null(device) && device %in% grDevices::dev.list()) {
+    grDevices::dev.off(device)
+  }
 
   result <- list(src = png_path, contentType = "image/png", width = "100%")
   if (!is.null(alt) && length(alt) == 1L && !is.na(alt)) result$alt <- alt
@@ -92,6 +118,14 @@ pma_render_trimmed <- function(plot_fn,
 # they describe the same meta object the forest was drawn from. This helper
 # only turns the rows into a collapsed <details> block placed under the image.
 # ---------------------------------------------------------------------------
+
+# A one-line note under a forest whose typed x-range was widened to keep the
+# pooled estimate whole (.forest_xlim_note()), or NULL when it was not.
+pma_forest_xlim_note <- function(meta_obj, xlim) {
+  note <- tryCatch(.forest_xlim_note(meta_obj, xlim), error = function(e) NULL)
+  if (is.null(note)) return(NULL)
+  htmltools::p(class = "pma-card-subtitle pma-forest-xlim-note", note)
+}
 
 # A collapsed "Show data as table" block for a forest drawn from `meta_obj`,
 # or NULL when there is nothing to tabulate. `caption` names the table for a
@@ -270,6 +304,8 @@ pma_forest_display_panel <- function(prefix = NULL) {
         shiny::numericInput(.id("xlim_lo"), "x-min", value = NA, width = "100%")),
       htmltools::div(class = "pma-span-2",
         shiny::numericInput(.id("xlim_hi"), "x-max", value = NA, width = "100%")),
+      htmltools::p(class = "pma-card-subtitle pma-span-4",
+        "Widened automatically if it would clip the pooled estimate."),
 
       # Blank rows around the pooled result. Always visible: they matter most
       # once the per-arm columns are hidden (that is when the heterogeneity

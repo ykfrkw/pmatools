@@ -1399,6 +1399,7 @@ step2_server <- function(input, output, session, state) {
     pma_render_trimmed(
       width  = 1400,
       height = 200 + 80 * (obj$k %||% 0L) + 400,  # generous; trimmed afterwards
+      k      = obj$k,
       alt    = .forest_alt_text(obj, title = title),
       plot_fn = function() {
         plot_forest(
@@ -1421,10 +1422,16 @@ step2_server <- function(input, output, session, state) {
     )
   }, deleteFile = TRUE)
 
+  # Under the forest: a note when a typed x-range had to widen, then the
+  # collapsed data table.
   output$forest_plot_table <- shiny::renderUI({
     obj <- state$ma
     if (is.null(obj)) return(NULL)
-    pma_forest_a11y_table(obj)
+    lo <- input$xlim_lo; hi <- input$xlim_hi
+    xlim <- if (!is.null(lo) && !is.null(hi) && !is.na(lo) && !is.na(hi) &&
+                lo < hi) c(lo, hi)
+    htmltools::tagList(pma_forest_xlim_note(obj, xlim),
+                       pma_forest_a11y_table(obj))
   })
 
   # Mirror Forest plot display options into state for export

@@ -21,20 +21,25 @@
   and the Favors labels are all 10 pt (pooled rows stay bold); the statistics
   lines are 9 pt. Pooled rows used to be set at {meta}'s 12 pt default beside
   9 pt study rows, and their CI text collided with the diamond.
-* **Pooled diamonds are never clipped.** `{meta}` draws an arrow for a study CI
-  that leaves the axis but clips a diamond flat with no mark. The x-range,
-  automatic or typed, is widened to contain the overall and every subgroup's
-  pooled CI (the RoB-stratified repro: an axis ending at 10 under a
-  `2.62 [0.45; 15.11]` diamond). On a log axis the tick ladder is thinned past
-  six ticks so labels such as `0.2 0.5 1 2 5 10 20 50` no longer run together.
+* **Pooled diamonds are kept on the axis, within reason.** `{meta}` draws an
+  arrow for a study CI that leaves the axis but clips a diamond flat with no
+  mark. The x-range, automatic or typed, is now always widened to contain the
+  overall pooled CI, and each subgroup's pooled CI too when that keeps the
+  axis within 3x its width (log width for a ratio measure); a wider subgroup
+  CI -- a two-study stratum under Hartung-Knapp can run from 1e-8 to 2e8 -- is
+  left clipped as {meta} draws it rather than collapsing every study to a dot.
+  `.snap_log_xlim()` clamps limits into its 0.001-1000 ladder before snapping
+  and no longer warns. On a log axis the tick ladder is thinned past six ticks
+  so labels such as `0.2 0.5 1 2 5 10 20 50` no longer run together.
 
 ## New internals
 
 * `.forest_alt_text()`, `.forest_study_table()` and
   `.rare_sensitivity_alt_text()` (`R/forest_accessibility.R`) render a forest
   as text, for alt text and a study-level table; `.rob_subgroup_meta()` returns
-  the object `plot_forest_rob()` draws. The Shiny app (3.10.1) uses them, and
-  also renders its plots at 2x pixel density.
+  the object `plot_forest_rob()` draws; `.forest_xlim_note()` says when a
+  typed x-range was widened. The Shiny app (3.10.1) uses them, and renders
+  its plots at 2x pixel density (1x for very tall canvases or k > 80).
 
 # pmatools 0.12.0
 

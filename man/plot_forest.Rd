@@ -42,9 +42,10 @@ see \code{.draw_forest_title()}.}
 
 \item{xlim}{Optional numeric vector of length 2; if NULL and
 \code{auto_layout = TRUE}, computed from the data. Either way the range
-is widened, if it has to be, to show every pooled diamond (overall and
-per subgroup) whole: \code{\link[meta]{forest}} draws an arrow for a
-study CI that leaves the axis but clips a diamond without one.}
+is widened, if it has to be, to show the overall pooled diamond whole,
+and each subgroup diamond too unless that would make the axis more than
+three times wider: \code{\link[meta]{forest}} draws an arrow for a study
+CI that leaves the axis but clips a diamond without one.}
 
 \item{prediction}{Show 95 percent prediction interval (default TRUE if available).}
 
