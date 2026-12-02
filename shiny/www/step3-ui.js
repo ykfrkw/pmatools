@@ -1,12 +1,12 @@
 /* step3-ui.js — the certainty summary panel's row clicks, and the open state
- * of each domain tab's "Why? Show the reasoning" <details>.
+ * of each domain page's remembered <details> (plots, flowchart, notes).
  *
  * Reads: `.pma-sum-row[data-key]` buttons rendered by
  * step3_summary_rows_ui() (R/step3_summary_panel.R), and
- * `details[data-pma-persist]` shells placed by step3_why_details()
- * (R/step3_verdict.R). Produces: input$grade_summary_jump (the domain key,
+ * `details[data-pma-persist]` shells placed by step3_collapsible()
+ * (R/step3_domain_page.R). Produces: input$grade_summary_jump (the domain key,
  * as an event) for step3_server() to switch tabs on, a sessionStorage
- * record of which Why? panels the reviewer opened, aria-current on the row
+ * record of which of those the reviewer opened, aria-current on the row
  * of the selected tab (moved here, not by a server re-render, so keyboard
  * focus survives a row click), and the open/closed state of the panel's
  * one-line form below 768px (`.pma-sum-toggle`).
@@ -44,7 +44,10 @@
     var all = document.querySelectorAll('details[data-pma-persist]');
     for (var i = 0; i < all.length; i++) {
       var id = all[i].getAttribute('data-pma-persist');
+      // Both ways: a panel that starts open (the Inconsistency forest) must
+      // stay shut after a rebuild if the reviewer shut it.
       if (map[id] === true) all[i].open = true;
+      else if (map[id] === false) all[i].open = false;
     }
   }
 

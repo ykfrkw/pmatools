@@ -2,9 +2,9 @@
 #
 # Every domain tab opens on a verdict card - the judgment chip, ONE
 # plain-language reason (R/step3_reason.R), an Auto / Manual badge and the
-# reviewed state - with the rest of the reasoning moved, unchanged, into a
-# "Why? Show the reasoning" <details> under it. This file owns the card and
-# <details> shells, the pills, and the Auto / Manual decision.
+# reviewed state. The rest of the page follows the domain page template
+# (R/step3_domain_page.R). This file owns the card shell, the pills, and the
+# Auto / Manual decision.
 #
 # What it reads: the raw values of the override / manual-answer widgets named
 # by STEP3_MODE_INPUT_IDS, the worst case of the Indirectness PICO answers,
@@ -20,7 +20,6 @@
 # R/column_roles.R (pma_rob_flowchart_args()), R/step3_imprecision.R
 # (step3_large_effect_args()) and R/step3_threshold.R
 # (step3_indir_rationale_required(), STEP3_PUBIAS_USE_EGGER).
-# www/step3-ui.js keeps each Why? panel's open state.
 #
 # THE RULE FOR A NEW HELPER: it belongs here when it puts one domain's state
 # on the card. Words about WHY a branch was taken belong in R/step3_reason.R;
@@ -218,16 +217,3 @@ step3_verdict_card <- function(key, badge_id, chip_id) {
       shiny::uiOutput(paste0("verdict_review_", key), inline = TRUE)),
     shiny::uiOutput(paste0("verdict_reason_", key)))
 }
-
-# Everything that explains the verdict, collapsed. Static, so a re-rating
-# refills the outputs inside without closing it; www/step3-ui.js also keeps
-# its open state across a rebuild of the whole Step 3 body.
-step3_why_details <- function(key, ...) {
-  id <- paste0("why_", key)
-  htmltools::tags$details(
-    class = "pma-why", id = id, `data-pma-persist` = id,
-    htmltools::tags$summary(class = "pma-why-summary",
-                            "Why? Show the reasoning"),
-    htmltools::div(class = "pma-why-body", ...))
-}
-

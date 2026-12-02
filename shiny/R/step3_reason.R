@@ -2,7 +2,7 @@
 #
 # The verdict card (R/step3_verdict.R) says WHY in words a reviewer can read
 # without the package's vocabulary. The package's own notes and facts are
-# written for the record and stay, verbatim, under the collapsed Why?. Here
+# written for the record and stay, verbatim, in the Decision section. Here
 # each domain is classified by the branch it took - its `flow_path` leaf, or
 # for Indirectness the PICO answer the fold landed on - and the branch picks a
 # fixed sentence, with numbers interpolated from the facts.
@@ -21,7 +21,7 @@
 # THE RULE FOR A NEW HELPER: it belongs here when it turns one recorded
 # decision into words. NOTHING here may decide a level - every sentence names a
 # branch the package already took. A branch with no sentence falls back to the
-# judgment label and a pointer to Why?, never to the package's prose. Pure,
+# judgment label and a pointer to Decision, never to the package's prose. Pure,
 # so tests/testthat/test-step3-reason.R calls it without Shiny.
 
 # Past this a reviewer's own rationale is cut on the card; the whole of it is
@@ -295,6 +295,6 @@ step3_domain_reason <- function(domain, judgment, facts = NULL, notes = NULL,
     "Indirectness"     = .step3_reason_indirectness(indir_subdomains),
     "")
   if (nzchar(.step3_text(out))) return(out)
-  sprintf("%s. The reasoning is under Why? below.",
+  sprintf("%s. The reasoning is under Decision below.",
           pma_judgment_label(judgment))
 }

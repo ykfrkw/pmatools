@@ -250,3 +250,29 @@ step3_ois_threshold_fallback_note <- function(info) {
     "ois_rrr = %.2f instead."),
     info$how, info$p1, info$p0, STEP3_OIS_RRR_DEFAULT)
 }
+
+# Which OIS-target settings depart from their defaults, by name. The settings
+# sit in a closed "Adjust the OIS target" block, so a loaded session with,
+# say, a 25% reduction would otherwise rate on a value nobody can see; the
+# block's summary prints a marker whenever this is non-empty.
+step3_ois_settings_changed <- function(ois_rrr = NULL, ci_ratio_shortcut = NULL,
+                                       ci_ratio_scale = NULL,
+                                       ois_events_override = NULL,
+                                       ois_n_override = NULL) {
+  differs <- function(value, default) {
+    !is.null(value) && length(value) == 1L && !is.na(value) &&
+      !identical(as.character(value), default)
+  }
+  is_set <- function(value) {
+    !is.null(value) && length(value) == 1L && is.finite(suppressWarnings(
+      as.numeric(value)))
+  }
+  changed <- c(
+    "relative risk reduction" =
+      differs(ois_rrr, sprintf("%.2f", STEP3_OIS_RRR_DEFAULT)),
+    "CI-ratio rule" = differs(ci_ratio_shortcut, STEP3_RULE_SET_DEFAULT_CHOICE),
+    "CI-ratio scale" = differs(ci_ratio_scale, STEP3_RULE_SET_DEFAULT_CHOICE),
+    "target events" = is_set(ois_events_override),
+    "target N" = is_set(ois_n_override))
+  names(changed)[changed]
+}

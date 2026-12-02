@@ -51,7 +51,7 @@ test_that("a branch with no sentence falls back to the label, not the notes", {
   out <- step3_domain_reason("Inconsistency", "serious",
                              facts = .facts(path = "pma-incon-leaf-new"),
                              notes = "AUTO Step 1: I2 > 30% -> next")
-  expect_identical(out, "Serious. The reasoning is under Why? below.")
+  expect_identical(out, "Serious. The reasoning is under Decision below.")
 })
 
 # ----- Risk of bias (Fig 7-2) -------------------------------------------------

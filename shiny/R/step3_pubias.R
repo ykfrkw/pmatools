@@ -52,11 +52,13 @@
 # fragment in this app has the same four leading arguments, and a fragment
 # that quietly drops one is a trap for the next reactive that needs it.
 #
-# Returns list(reopen, node). `reopen` is pubias_reopen, the one piece of
-# stored state, so that state$step3_reset() can clear it when the reviewer
-# moves to another outcome. `node` is the pubias_node() reactive, read by the
-# verdict card and the summary panel to show the domain as pending until the
-# wizard reaches its result.
+# Returns list(reopen, node, k, egger, trimfill, flow_ids). `reopen` is
+# pubias_reopen, the one piece of stored state, so that state$step3_reset()
+# can clear it when the reviewer moves to another outcome. `node` is the
+# pubias_node() reactive, read by the verdict card and the summary panel to
+# show the domain as pending until the wizard reaches its result. `k`,
+# `egger`, `trimfill` and `flow_ids` (the route so far, as figure ids) are
+# its reactives, read by the evidence tiles of section 2.
 step3_pubias_server <- function(input, output, session, state,
                                 threshold_abs_state,
                                 threshold_baseline_state,
@@ -80,6 +82,12 @@ step3_pubias_server <- function(input, output, session, state,
     function() presented_ma() %||% state$ma
   } else {
     function() state$ma
+  }
+  # The rule set the rating was made under, else the dropdown's.
+  .pubias_rule_set <- function() {
+    g <- state$grade
+    g[["rule_set", exact = TRUE]] %||% state$rule_set %||%
+      STEP3_RULE_SET_DEFAULT
   }
 
   # ----- Publication bias: Figure 9-1 as a wizard ------------------------
@@ -113,7 +121,7 @@ step3_pubias_server <- function(input, output, session, state,
   # every small meta-analysis.
   pubias_egger <- shiny::reactive({
     obj <- .pub_ma()
-    if (is.null(obj) || .effective_pubias_k(obj) < 10) {
+    if (is.null(obj) || .effective_pubias_k(obj) < STEP3_PUBIAS_MIN_K) {
       return(list(feasible = FALSE, p = NA_real_, asymmetric = NA))
     }
     res <- tryCatch(
@@ -200,27 +208,36 @@ step3_pubias_server <- function(input, output, session, state,
   # rated the domain, which is exactly when a progress indicator is of no
   # further use. step3_pubias_flow_ids() (R/step3_threshold.R, pure and
   # unit-tested) does the wizard-key -> figure-id translation.
+  # The route so far, as figure ids. Also returned: the evidence tiles read it
+  # to tell "not asked on this route" from "not answered yet".
+  pubias_flow_ids <- shiny::reactive({
+    step3_pubias_flow_ids(
+      important_effect  = pubias_q0()$answer,
+      small_industry    = input$pubias_small_industry,
+      registry_complete = input$pubias_registry_complete,
+      funnel_asymmetry  = input$pubias_funnel_asymmetry,
+      unpublished       = input$pubias_unpublished,
+      k                 = pubias_k(),
+      # Accepting the automated test is an ANSWER, so the chart has to be
+      # able to light the leaf it reaches. The sentinel is still not
+      # forwarded to grade_meta() (see grade_obj()): "egger" means "let
+      # assess_pubias() decide", and lighting the chart is a display
+      # concern that must not change what is rated.
+      egger_asymmetric  = pubias_egger()$asymmetric,
+      rare_flow         = .rare_active())
+  })
   output$pubias_flowchart <- shiny::renderUI({
     if (is.null(state$ma)) return(NULL)
     htmltools::tagList(
       pma_flowchart(
         PMA_FLOWCHART_FIGS[["Publication bias"]]$fig,
-        on_ids = step3_pubias_flow_ids(
-          important_effect  = pubias_q0()$answer,
-          small_industry    = input$pubias_small_industry,
-          registry_complete = input$pubias_registry_complete,
-          funnel_asymmetry  = input$pubias_funnel_asymmetry,
-          unpublished       = input$pubias_unpublished,
-          k                 = pubias_k(),
-          # Accepting the automated test is an ANSWER, so the chart has to be
-          # able to light the leaf it reaches. The sentinel is still not
-          # forwarded to grade_meta() (see grade_obj()): "egger" means "let
-          # assess_pubias() decide", and lighting the chart is a display
-          # concern that must not change what is rated.
-          egger_asymmetric  = pubias_egger()$asymmetric,
-          rare_flow         = .rare_active()),
-        caption = pma_algorithm_source("Publication bias",
-                                       rule_set = state$rule_set)),
+        on_ids = pubias_flow_ids(),
+        # Under the 0.5.x rules this chart did not decide the judgment, and
+        # that has to be said under it, not only in the closed notes.
+        caption = pma_flowchart_legacy_note("Publication bias",
+                                            .pubias_rule_set())),
+      # The caption naming the implementing function is in the Technical
+      # notes (output$tech_notes_pubias, R/step3_domain_page_server.R).
       # The chart's second node is the k gate, which is computed rather than
       # asked, so the chart can light the branch but cannot print the number
       # it turned on. It used to be a breadcrumb line; it belongs under the
@@ -477,7 +494,7 @@ step3_pubias_server <- function(input, output, session, state,
   # raw seTE.
   output$pubias_trimfill_funnel <- shiny::renderImage({
     obj <- .pub_ma()
-    if (is.null(obj) || .effective_pubias_k(obj) < 10) {
+    if (is.null(obj) || .effective_pubias_k(obj) < STEP3_PUBIAS_MIN_K) {
       return(list(src = "", contentType = "image/png",
                   alt = "Trim-and-fill requires k >= 10.", width = "100%"))
     }
@@ -543,7 +560,7 @@ step3_pubias_server <- function(input, output, session, state,
     # results too, so a dataset with missing-results studies could show the
     # trim-and-fill summary while Q2 said statistical analysis was not
     # feasible (and vice versa).
-    if (is.null(obj) || .effective_pubias_k(obj) < 10) return(NULL)
+    if (is.null(obj) || .effective_pubias_k(obj) < STEP3_PUBIAS_MIN_K) return(NULL)
     tf <- pubias_trimfill_fit()
     if (is.null(tf)) return(NULL)
 
@@ -706,7 +723,7 @@ step3_pubias_server <- function(input, output, session, state,
   output$pubias_missing_forest <- shiny::renderImage({
     obj <- .pub_ma()
     # Effective k, not obj$k: see output$pubias_trimfill_summary.
-    if (is.null(obj) || .effective_pubias_k(obj) < 10) {
+    if (is.null(obj) || .effective_pubias_k(obj) < STEP3_PUBIAS_MIN_K) {
       return(list(src = "", contentType = "image/png",
                   alt = "Missing-results forest requires k >= 10.",
                   width = "100%"))
@@ -854,6 +871,11 @@ step3_pubias_server <- function(input, output, session, state,
 
   # The breadcrumb's stored state, handed back to step3_server() so that
   # state$step3_reset() can clear it, and the node on screen (read-only) for
-  # the verdict card. Nothing else in the wizard escapes.
-  list(reopen = pubias_reopen, node = pubias_node)
+  # the verdict card.
+  # `k`, `egger` and `trimfill` are read-only too: the evidence tiles at the
+  # top of the tab (R/step3_domain_page_server.R) show the numbers the wizard
+  # gates on rather than computing their own.
+  list(reopen = pubias_reopen, node = pubias_node, k = pubias_k,
+       egger = pubias_egger, trimfill = pubias_trimfill_fit,
+       flow_ids = pubias_flow_ids)
 }

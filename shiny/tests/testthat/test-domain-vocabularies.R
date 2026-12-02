@@ -132,7 +132,7 @@ DOMAIN_KEY_ARG_POSITIONS <- c(
   "domain_downgrade"         = 1L,
   "domain_fact_table"        = 1L,
   ".domain_evaluation"       = 1L,
-  "pma_flowchart_details"    = 1L,
+  "pma_flowchart_legacy_note" = 1L,
   "step3_append_domain_note" = 2L
 )
 
@@ -148,7 +148,8 @@ DOMAIN_KEY_ARG_POSITIONS <- c(
 #
 # Keys that arrive through a variable are not collected, because a static scan
 # cannot follow them. Three shapes do that today: `domain_fact_table(domain)`
-# and `pma_flowchart_details(domain, facts)` inside .domain_evaluation(), and
+# inside .domain_evaluation(), `pma_flowchart_legacy_note(domain, rule_set)`
+# inside .domain_flowchart(), and
 # `d$domain == domain` inside step3_append_domain_note() - all three are
 # parameters, and the literals their callers pass in ARE collected, so the
 # guard still covers them. The one genuine gap is

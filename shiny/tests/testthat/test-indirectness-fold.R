@@ -91,14 +91,14 @@ test_that("the Indirectness tab ships the overall rating preselected", {
                      warn = FALSE)
   src <- paste(lines, collapse = "\n")
 
-  at <- grep('radioButtons("indirectness", NULL,', lines, fixed = TRUE)
+  at <- grep('radioButtons("indirectness",', lines, fixed = TRUE)
   expect_length(at, 1L)
-  # The two lines that follow the widget's own: the choices, then what it
-  # ships selected.
+  # The lines that follow the widget's own: its (visually hidden) label,
+  # the choices, then what it ships selected.
   expect_true(any(grepl("selected = STEP3_INDIR_DEFAULT_LEVEL",
-                        lines[at + (1:2)], fixed = TRUE)))
+                        lines[at + (1:4)], fixed = TRUE)))
   expect_false(any(grepl("selected = character(0)",
-                         lines[at + (1:2)], fixed = TRUE)))
+                         lines[at + (1:4)], fixed = TRUE)))
 
   expect_true(grepl('"output.indir_override_active === true"', src,
                     fixed = TRUE))

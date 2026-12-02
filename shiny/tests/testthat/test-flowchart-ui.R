@@ -128,33 +128,17 @@ test_that("the SVGs carry no inline colour, so the app's tokens apply", {
   }
 })
 
-test_that("pma_flowchart_details() renders open, with the chart inside", {
+test_that("a chart is lit from the flow_path fact", {
   skip_if(is.na(.fig_dir), "no figures directory in this checkout")
-  facts <- data.frame(
-    key = "flow_path", label = "Flowchart path",
-    value = "pma-pubias-node-q1 pma-pubias-edge-q1-yes",
-    numeric = NA_real_, stringsAsFactors = FALSE)
-
-  html <- .html(pma_flowchart_details("Publication bias", facts,
-                                      dir = .fig_dir))
-  expect_match(html, "<details", fixed = TRUE)
-  expect_match(html, "pma-flowchart-details")
-  # Open by default: it answers the question the verdict above it raises.
-  expect_match(html, "open", fixed = TRUE)
-  expect_match(html, "Which path did this assessment take\\?")
-  expect_match(html, "assess_pubias\\(\\)")
-  expect_match(html,
-               'data-pma-path="pma-pubias-node-q1 pma-pubias-edge-q1-yes"',
-               fixed = TRUE)
-
   # Indirectness has its chart too, lit from its own flow_path.
   indir <- data.frame(
     key = "flow_path", label = "Flowchart path",
     value = "pma-indirect-node-root pma-indirect-edge-root-outcome",
     numeric = NA_real_, stringsAsFactors = FALSE)
-  html <- .html(pma_flowchart_details("Indirectness", indir, dir = .fig_dir))
+  html <- .html(pma_flowchart(PMA_FLOWCHART_FIGS[["Indirectness"]]$fig,
+                              on_ids = pma_flow_path_ids(indir),
+                              dir = .fig_dir))
   expect_match(html, "<svg", fixed = TRUE)
-  expect_match(html, "assess_indirectness\\(\\)")
   expect_match(html,
                'data-pma-path="pma-indirect-node-root pma-indirect-edge-root-outcome"',
                fixed = TRUE)
@@ -164,13 +148,15 @@ test_that("the Indirectness tab draws Fig 8-2", {
   src <- paste(readLines(file.path(PMA_APP_ROOT, "R", "step3_grade.R"),
                          warn = FALSE), collapse = "\n")
   expect_match(src, 'shiny::uiOutput("indir_flowchart")', fixed = TRUE)
-  expect_match(src, 'pma_flowchart_details("Indirectness"', fixed = TRUE)
+  expect_match(src, '.domain_flowchart("Indirectness")', fixed = TRUE)
 })
 
-# House rule: on every domain tab the chart comes first and the questions the
-# reviewer answers follow it. Checked on source order, which is render order
-# inside each tabPanel.
-test_that("every domain tab places its questions below its flowchart", {
+# House rule since the domain page template: on every domain tab the
+# questions the reviewer answers (section 3) come BEFORE the decision
+# flowchart and the facts (section 4), so the task is never below the
+# reasoning. Checked on source order, which is render order inside each
+# tabPanel.
+test_that("every domain tab places its questions above its flowchart", {
   src <- paste(readLines(file.path(PMA_APP_ROOT, "R", "step3_grade.R"),
                          warn = FALSE), collapse = "\n")
   position_of <- function(pattern) {
@@ -178,16 +164,19 @@ test_that("every domain tab places its questions below its flowchart", {
     expect_gt(position, 0)
     position
   }
-  expect_lt(position_of('shiny::uiOutput("rob_evaluation")'),
-            position_of('shiny::radioButtons("rob_some_concerns"'))
-  expect_lt(position_of('shiny::uiOutput("incon_evaluation")'),
-            position_of('shiny::radioButtons("subgroup_explained"'))
-  # The subgroup question sits directly under the verdict, not under the
-  # forest plot.
+  expect_lt(position_of('shiny::radioButtons("rob_some_concerns"'),
+            position_of('shiny::uiOutput("rob_flowchart")'))
+  expect_lt(position_of('shiny::radioButtons("subgroup_explained"'),
+            position_of('shiny::uiOutput("incon_flowchart")'))
+  # The subgroup question sits above the forest plot, not under it.
   expect_lt(position_of('shiny::radioButtons("subgroup_explained"'),
             position_of('shiny::imageOutput("incon_forest"'))
-  expect_lt(position_of('shiny::uiOutput("indir_flowchart")'),
-            position_of('shiny::radioButtons("indir_population"'))
+  expect_lt(position_of('shiny::radioButtons("indir_population"'),
+            position_of('shiny::uiOutput("indir_flowchart")'))
+  expect_lt(position_of('shiny::radioButtons("large_effect"'),
+            position_of('shiny::uiOutput("impre_flowchart")'))
+  expect_lt(position_of('shiny::uiOutput("pubias_wizard")'),
+            position_of('shiny::uiOutput("pubias_flowchart")'))
 })
 
 test_that("www/flowchart.js is loaded by Step 3 and is idempotent by design", {
@@ -293,8 +282,22 @@ test_that("under the 0.5.x rule set the captions say which rules decided", {
   expect_identical(pma_algorithm_source("Risk of bias", rule_set = "junk"),
                    pma_algorithm_source("Risk of bias"))
 
+  # The legacy note stays under the chart itself, not only in the notes.
+  expect_match(pma_flowchart_legacy_note("Publication bias", legacy),
+               "first node was not asked", fixed = TRUE)
+  expect_null(pma_flowchart_legacy_note("Publication bias"))
+  expect_null(pma_flowchart_legacy_note("Inconsistency", legacy))
+  src <- paste(c(
+    readLines(file.path(PMA_APP_ROOT, "R", "step3_grade.R"), warn = FALSE),
+    readLines(file.path(PMA_APP_ROOT, "R", "step3_pubias.R"), warn = FALSE)),
+    collapse = "\n")
+  expect_match(src, "caption = pma_flowchart_legacy_note(domain,", fixed = TRUE)
+  expect_match(src, "pma_flowchart_legacy_note(\"Publication bias\"",
+               fixed = TRUE)
+
   skip_if(is.na(.fig_dir), "flowchart figures not found")
-  html <- .html(pma_flowchart_details("Publication bias", NULL,
-                                      dir = .fig_dir, rule_set = legacy))
+  html <- .html(pma_flowchart(
+    "pubias", dir = .fig_dir,
+    caption = pma_flowchart_legacy_note("Publication bias", legacy)))
   expect_match(html, "first node was not asked", fixed = TRUE)
 })
