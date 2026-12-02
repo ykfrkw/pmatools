@@ -166,3 +166,24 @@ pma_session_unpack <- function(node, depth = 0L) {
   }
   out
 }
+
+# A restored state field must have the shape the app writes: one string (or
+# one integer for outcome_gen / step); sof_primary is a character vector.
+pma_session_valid_state <- function(state) {
+  ok <- vapply(names(state), function(f) {
+    v <- state[[f]]
+    if (is.null(v)) return(TRUE)
+    if (f == "sof_primary") return(is.character(v) && length(v) <= 500L)
+    if (!is.atomic(v) || length(v) != 1L || is.na(v)) return(FALSE)
+    if (f %in% c("outcome_gen", "step")) {
+      return(is.numeric(v) && v == round(v) && v >= 1 && v <= 1e6)
+    }
+    is.character(v) && nchar(v) <= 2000L
+  }, logical(1))
+  out <- state[ok]
+  for (f in intersect(c("outcome_gen", "step"), names(out))) {
+    out[[f]] <- as.integer(out[[f]])
+  }
+  attr(out, "rejected") <- names(state)[!ok]
+  out
+}

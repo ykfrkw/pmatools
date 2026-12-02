@@ -14,9 +14,11 @@
  *                   choices that input offers, and the two edges whose lit
  *                   state says which way the route goes. Those nodes become
  *                   buttons (role, tabindex, aria-label, a pencil mark) that
- *                   open a small popover; its Auto / Yes / No buttons set the
- *                   same input through its own Shiny binding, exactly as a
- *                   click on the radio would. A node whose input is not on
+ *                   open a small popover (www/flowchart-popover.js, which
+ *                   reads the helpers this file puts on window.pmaFlowchart);
+ *                   its Auto / Yes / No buttons set the same input through its
+ *                   own Shiny binding, exactly as a click on the radio would.
+ *                   A node whose input is not on
  *                   the page (a publication-bias wizard question the wizard is
  *                   not standing on, a hidden conditional panel) is left
  *                   plain. Nothing here decides an answer.
@@ -197,120 +199,15 @@
     for (var i = 0; i < wraps.length; i++) paintOne(wraps[i]);
   }
 
-  // ----- The popover ------------------------------------------------------
-  var openState = null;   // { pop, wrap, nodeId }
 
-  function closePopover(returnFocus) {
-    if (!openState) return;
-    var st = openState;
-    openState = null;
-    if (st.pop.parentNode) st.pop.parentNode.removeChild(st.pop);
-    var g = byId(st.wrap, st.nodeId);
-    if (g) {
-      g.classList.remove('pma-fc-open');
-      g.setAttribute('aria-expanded', 'false');
-      if (returnFocus && document.contains(g)) g.focus();
-    }
-  }
-
-  function focusRationale(id) {
-    var tries = 0;
-    (function poll() {
-      var box = pageEl(id);
-      if (box) {
-        for (var d = box.parentElement; d; d = d.parentElement) {
-          if (d.tagName === 'DETAILS' && !d.open) d.open = true;
-        }
-      }
-      if (box && box.offsetParent !== null) {
-        if (!(box.value || '').trim()) {
-          box.scrollIntoView({ block: 'center' });
-          box.focus();
-        }
-        return;
-      }
-      if (++tries < 20) setTimeout(poll, 100);
-    })();
-  }
-
-  function openPopover(wrap, g) {
-    var nodeId = g.getAttribute('id');
-    var spec = specOf(wrap)[nodeId];
-    if (!spec) return;
-    closePopover(false);
-    if (!available(spec.input)) { paintOne(wrap); return; }
-
-    var value = currentValue(spec.input);
-    var pop = document.createElement('div');
-    var qid = 'pma-fc-pop-q-' + nodeId;
-    pop.className = 'pma-fc-popover';
-    pop.setAttribute('role', 'dialog');
-    pop.setAttribute('aria-labelledby', qid);
-
-    var close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'pma-fc-popover-close';
-    close.setAttribute('aria-label', 'Close');
-    close.textContent = '×';
-    close.addEventListener('click', function () { closePopover(true); });
-    pop.appendChild(close);
-
-    var q = document.createElement('p');
-    q.id = qid;
-    q.className = 'pma-fc-popover-question';
-    q.textContent = spec.question;
-    pop.appendChild(q);
-
-    var meta = document.createElement('p');
-    meta.className = 'pma-fc-popover-meta';
-    var computed = computedText(spec);
-    meta.textContent = (computed ? computed + ' · ' : '') +
-      'Route on the chart: ' + routeWord(wrap, spec) +
-      ' · Answer: ' + choiceLabel(spec, value);
-    pop.appendChild(meta);
-
-    var row = document.createElement('div');
-    row.className = 'pma-fc-popover-buttons';
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', 'Answer');
-    var pressed = null;
-    spec.choices.forEach(function (ch) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = ch.label;
-      b.setAttribute('aria-pressed', ch.value === value ? 'true' : 'false');
-      if (ch.value === value) pressed = b;
-      b.addEventListener('click', function () {
-        setValue(spec.input, ch.value);
-        var needsReason = spec.rationale && ch.value !== spec.auto &&
-          spec.auto !== undefined;
-        closePopover(!needsReason);
-        if (needsReason) focusRationale(spec.rationale);
-      });
-      row.appendChild(b);
-    });
-    pop.appendChild(row);
-
-    if (spec.rationale && spec.auto !== undefined) {
-      var note = document.createElement('p');
-      note.className = 'pma-fc-popover-note';
-      note.textContent = 'An answer other than Auto needs a written ' +
-        'rationale; the box on this tab takes focus.';
-      pop.appendChild(note);
-    }
-
-    wrap.appendChild(pop);
-    var wr = wrap.getBoundingClientRect(), r = g.getBoundingClientRect();
-    var left = Math.max(0, Math.min(r.left - wr.left,
-                                    wr.width - pop.offsetWidth - 4));
-    pop.style.left = left + 'px';
-    pop.style.top = (r.bottom - wr.top + 6) + 'px';
-
-    g.classList.add('pma-fc-open');
-    g.setAttribute('aria-expanded', 'true');
-    openState = { pop: pop, wrap: wrap, nodeId: nodeId };
-    (pressed || row.querySelector('button')).focus();
-  }
+  // The popover (www/flowchart-popover.js) works through these. Reassigned
+  // on every execution, so it always reaches the current definitions.
+  window.pmaFlowchart = {
+    EDITABLE: EDITABLE, specOf: specOf, byId: byId, pageEl: pageEl,
+    available: available, currentValue: currentValue, setValue: setValue,
+    routeWord: routeWord, choiceLabel: choiceLabel,
+    computedText: computedText, paintOne: paintOne
+  };
 
   paintAll();
 
@@ -331,32 +228,5 @@
       jq(document).on('shiny:value shiny:inputchanged shiny:conditional',
                       repaint);
     }
-
-    document.addEventListener('click', function (ev) {
-      var g = ev.target.closest && ev.target.closest('.pma-flowchart .' + EDITABLE);
-      if (g) {
-        var wrap = g.closest('.pma-flowchart');
-        if (openState && openState.nodeId === g.getAttribute('id')) {
-          closePopover(true);
-        } else {
-          openPopover(wrap, g);
-        }
-        return;
-      }
-      if (openState && !openState.pop.contains(ev.target)) closePopover(false);
-    });
-
-    document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && openState) {
-        ev.preventDefault();
-        closePopover(true);
-        return;
-      }
-      if (ev.key !== 'Enter' && ev.key !== ' ') return;
-      var g = ev.target.closest && ev.target.closest('.pma-flowchart .' + EDITABLE);
-      if (!g || ev.target !== g) return;
-      ev.preventDefault();
-      openPopover(g.closest('.pma-flowchart'), g);
-    });
   }
 })();

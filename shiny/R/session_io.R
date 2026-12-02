@@ -1,18 +1,13 @@
 # session_io.R - what a saved session IS: the schema, the inputs and state it
-# carries, how it is built, read back and checked, and how a banked outcome is
-# rebuilt from it
+# carries, and how it is built, read back and checked
 #
 # A session file is JSON with a schema name and an integer schema version. It
-# carries the loaded data, the per-study risk-of-bias / indirectness table, the
-# Step 2 and Step 3 inputs, the few state fields Step 2 mirrors, and every
-# banked outcome - each as the material needed to RE-RATE it (its data, its
-# run_ma() settings and its grade_meta() arguments) plus the judgments it was
-# banked with. No rated object is stored: a pmatools object embeds whole
-# {meta} fits and calls, and the codec (R/session_codec.R) refuses anything
-# that is not plain data. R/session_rebuild.R re-runs the package's own
-# reproducibility path - the same one the exported analysis.R takes - and lays
-# the banked judgments back on top, reporting any domain where the re-run
-# disagrees.
+# carries the data, the per-study risk-of-bias / indirectness table, the Step 2
+# and Step 3 inputs, the state fields those steps mirror, and every banked
+# outcome as the material to RE-RATE it plus the judgments it was banked with
+# (no rated object: those embed {meta} fits and calls, and the codec in
+# R/session_codec.R refuses anything but plain data). R/session_rebuild.R does
+# the re-rating.
 #
 # Reads: input values, `state` fields, the outcome bank (R/outcome_bank.R:
 # pma_outcomes_list(), pma_outcome_grade_args(), the attribute names) and the
@@ -34,14 +29,15 @@ PMA_SESSION_MAX_ROWS       <- 100000L
 
 # In the order they are applied: identity, then the columns (the treatment
 # column before the arm values chosen from it), then the model. auto_rerun is
-# deliberately absent - the restore presses Run analysis itself.
+# saved but applied specially: off first, so no analysis runs on half-restored
+# settings, and its saved value last (R/session_server.R).
 PMA_SESSION_STEP2_INPUT_IDS <- c(
   "outcome_name", "small_values", "outcome_type", "outcome_follow_up",
   "outcome_unit", "col_studlab", "col_treat", "experimental_label",
   "control_label", "col_n", "col_event", "col_mean", "col_sd",
   "col_score_type", "use_rare_workflow", "rare_primary_method", "sm_bin",
   "sm_cont", "model", "method", "method_tau", "random_ci", "incr",
-  "subgroup_col", "subgroup_order")
+  "subgroup_col", "subgroup_order", "auto_rerun")
 
 # Review-wide Step 3 settings that are not in the per-outcome registry.
 PMA_SESSION_STEP3_REVIEW_IDS <- c("rule_set", "rob_some_concerns", "per",
@@ -68,6 +64,26 @@ PMA_SESSION_STATE_FIELDS <- c(
   "outcome_name", "small_values", "outcome_type", "outcome_follow_up",
   "outcome_unit", "arm_e", "arm_c", "rob_some_concerns", "rule_set",
   "sof_primary", "outcome_uid", "outcome_gen", "step")
+
+# Widgets that exist for one outcome type only. Shiny keeps the last value of
+# a torn-down widget, so after a binary -> continuous switch the binary boxes
+# still report numbers; saving them would restore values for widgets the
+# outcome never shows, and count them as failures.
+PMA_SESSION_TYPE_ONLY_IDS <- list(
+  binary = c("col_event", "sm_bin", "method", "incr", "threshold_mode",
+             "threshold_abs", "threshold_ratio", "threshold_baseline_input",
+             "threshold_baseline_rationale"),
+  continuous = c("col_mean", "col_sd", "col_score_type", "sm_cont",
+                 "outcome_unit", "threshold_cont", "sof_presentation",
+                 "baseline_risk_chinn", "responder_p0_rationale"))
+
+# The ids a session of this outcome type saves and restores.
+pma_session_relevant_ids <- function(ids, outcome_type) {
+  other <- setdiff(names(PMA_SESSION_TYPE_ONLY_IDS), outcome_type)
+  if (length(outcome_type) != 1L || !outcome_type %in%
+      names(PMA_SESSION_TYPE_ONLY_IDS)) return(ids)
+  setdiff(ids, unlist(PMA_SESSION_TYPE_ONLY_IDS[other], use.names = FALSE))
+}
 
 # The fields of a rated object that carry the JUDGMENT rather than the
 # computation, laid back over a re-run rating. Plain data by construction.
@@ -127,11 +143,16 @@ pma_session_encode_outcome <- function(name, g) {
                                            names(g))]))
 }
 
+# `pubias_missing` is the publication-bias missing-results table of the
+# outcome being rated (state$pubias_missing); NULL when there is none.
 pma_session_build <- function(inputs, state_values, data, rob_table = NULL,
-                              outcomes = NULL, saved_at = Sys.time()) {
+                              outcomes = NULL, pubias_missing = NULL,
+                              saved_at = Sys.time()) {
   state_values <- state_values[intersect(names(state_values),
                                          PMA_SESSION_STATE_FIELDS)]
   outs <- pma_outcomes_list(outcomes)
+  type <- inputs[["outcome_type"]] %||% state_values[["outcome_type"]]
+  missing_table <- if (is.data.frame(pubias_missing)) pubias_missing
   list(
     schema = PMA_SESSION_SCHEMA,
     schema_version = PMA_SESSION_SCHEMA_VERSION,
@@ -140,11 +161,13 @@ pma_session_build <- function(inputs, state_values, data, rob_table = NULL,
     data = pma_session_pack(data),
     rob_table = pma_session_pack(rob_table),
     state = pma_session_pack(state_values),
+    pubias_missing = pma_session_pack(missing_table),
     inputs = list(
       step2 = pma_session_pack(pma_session_pick_inputs(
-        inputs, PMA_SESSION_STEP2_INPUT_IDS)),
+        inputs, pma_session_relevant_ids(PMA_SESSION_STEP2_INPUT_IDS, type))),
       step3 = pma_session_pack(pma_session_pick_inputs(
-        inputs, pma_session_step3_input_ids()))),
+        inputs, pma_session_relevant_ids(pma_session_step3_input_ids(),
+                                         type)))),
     outcomes = unname(Map(pma_session_encode_outcome, names(outs), outs))
   )
 }
@@ -177,7 +200,8 @@ pma_session_parse <- function(text, current_version = NULL) {
       ver, PMA_SESSION_SCHEMA_VERSION)))
   }
   warnings <- character(0)
-  saved_pkg <- raw$versions$pmatools %||% "unknown"
+  saved_pkg <- .pma_session_chr1(raw$versions$pmatools)
+  if (is.na(saved_pkg)) saved_pkg <- "unknown"
   current_version <- current_version %||% pma_session_versions()$pmatools
   if (!identical(saved_pkg, current_version)) {
     warnings <- c(warnings, sprintf(paste0("Saved with pmatools %s; this app ",
@@ -197,7 +221,20 @@ pma_session_parse <- function(text, current_version = NULL) {
       stop("the per-study ratings are not a table", call. = FALSE)
     }
     state <- pma_session_unpack(raw$state %||% list(t = "null")) %||% list()
-    state <- state[intersect(names(state), PMA_SESSION_STATE_FIELDS)]
+    if (!is.list(state)) stop("the saved state is not a list", call. = FALSE)
+    state <- pma_session_valid_state(
+      state[intersect(names(state), PMA_SESSION_STATE_FIELDS)])
+    pubias_missing <- pma_session_unpack(raw$pubias_missing %||%
+                                           list(t = "null"))
+    if (!is.null(pubias_missing) && (!is.data.frame(pubias_missing) ||
+        nrow(pubias_missing) > PMA_SESSION_MAX_ROWS)) {
+      stop("the missing-results table is not a valid table", call. = FALSE)
+    }
+    outcomes <- if (is.list(raw$outcomes)) raw$outcomes else list()
+    if (length(outcomes) > PMA_SESSION_MAX_OUTCOMES) {
+      stop(sprintf("the session has more than %d saved outcomes",
+                   PMA_SESSION_MAX_OUTCOMES), call. = FALSE)
+    }
     inputs <- list(
       step2 = .pma_session_keep_inputs(
         pma_session_unpack(raw$inputs$step2 %||% list(t = "null")),
@@ -206,13 +243,20 @@ pma_session_parse <- function(text, current_version = NULL) {
         pma_session_unpack(raw$inputs$step3 %||% list(t = "null")),
         pma_session_step3_input_ids()))
     list(data = data, rob_table = rob_table, state = state, inputs = inputs,
-         outcomes = if (is.list(raw$outcomes)) raw$outcomes else list(),
-         versions = raw$versions, saved_at = raw$saved_at)
+         pubias_missing = pubias_missing, outcomes = outcomes,
+         versions = list(pmatools = saved_pkg),
+         saved_at = .pma_session_chr1(raw$saved_at))
   }, error = function(e) conditionMessage(e))
   if (is.character(out)) return(fail(paste0("The session file could not be ",
                                             "read: ", out, ".")))
   ignored <- c(attr(out$inputs$step2, "ignored"),
                attr(out$inputs$step3, "ignored"))
+  bad_state <- attr(out$state, "rejected")
+  if (length(bad_state)) {
+    warnings <- c(warnings, paste0("Skipped saved settings with an invalid ",
+                                   "value: ", paste(bad_state, collapse = ", "),
+                                   "."))
+  }
   if (length(ignored)) {
     warnings <- c(warnings, paste0("Ignored fields this app does not have: ",
                                    paste(ignored, collapse = ", "), "."))

@@ -157,16 +157,22 @@ pma_flowchart_a11y_svg <- function(svg) {
   svg
 }
 
-# The stylesheet for the editable nodes, popover and session controls (and,
-# for the session controls, www/session.js), as an HTML dependency so Shiny
-# puts it in <head> once however many charts a renderUI emits. `href = "."`
-# keeps the URL relative, which is what lets it resolve under shinyapps.io's
-# /pmatools/ prefix.
+# The stylesheet for the editable nodes, popover and session controls, plus
+# optionally one script (www/flowchart-popover.js for the charts,
+# www/session.js for the session controls), as HTML dependencies so Shiny puts
+# each in <head> once however many charts a renderUI emits. The stylesheet is
+# a dependency of its own so two callers never link it twice. `href = "."`
+# keeps the URLs relative, which is what lets them resolve under
+# shinyapps.io's /pmatools/ prefix.
 pma_ux_dependency <- function(script = NULL) {
-  htmltools::htmlDependency(
-    name = if (is.null(script)) "pma-ux" else "pma-ux-session",
-    version = "1.0.0", src = c(href = "."),
-    stylesheet = "pma-ux.css", script = script)
+  css <- htmltools::htmlDependency(
+    name = "pma-ux", version = "1.0.0", src = c(href = "."),
+    stylesheet = "pma-ux.css")
+  if (is.null(script)) return(htmltools::tagList(css))
+  js <- htmltools::htmlDependency(
+    name = paste0("pma-ux-", sub("[.]js$", "", script)), version = "1.0.0",
+    src = c(href = "."), script = script)
+  htmltools::tagList(css, js)
 }
 
 # The visually hidden sentence that tells a screen-reader user what the

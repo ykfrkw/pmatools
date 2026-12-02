@@ -64,7 +64,9 @@ local_files <- c(
   "R/step3_verdict.R",
   "R/step3_summary_panel.R",
   "R/step3_grade.R",
-  "R/flowchart_nodes.R", "R/session_codec.R", "R/session_io.R", "R/session_rebuild.R", "R/session_server.R",
+  "R/flowchart_nodes.R",
+  "R/session_codec.R", "R/session_io.R", "R/session_rebuild.R",
+  "R/session_summary.R", "R/session_server.R",
   "R/step4_export.R"
 )
 for (f in local_files) source(f, local = TRUE)
@@ -200,6 +202,9 @@ server <- function(input, output, session) {
     # previous outcome can be told apart from one given for this one.
     outcome_sig    = NULL,
     outcome_gen    = 1L,
+    # TRUE while Load session is putting a saved session back
+    # (R/session_server.R); the guard below then records, never voids.
+    restoring      = FALSE,
     # Stable identity of the outcome being rated, stamped onto the row it is
     # banked as (pma_upsert_outcome(), ui_helpers.R). It is what lets a rename
     # in Step 2 RELABEL the saved row instead of adding a second one. Derived
@@ -366,11 +371,13 @@ server <- function(input, output, session) {
 
   shiny::observeEvent(outcome_signature(), {
     sig <- outcome_signature()
-    if (is.na(sig)) return()
-    if (identical(state$outcome_sig, sig)) return()
-    changed <- !is.null(state$outcome_sig)
+    # pma_outcome_guard_action() (R/session_server.R): while a saved session
+    # is being restored, an intermediate analysis is recorded, never voided.
+    action <- pma_outcome_guard_action(state$outcome_sig, sig,
+                                       restoring = state$restoring)
+    if (identical(action, "ignore")) return()
     state$outcome_sig <- sig
-    if (!changed) return()   # first analysis of a fresh outcome, nothing to void
+    if (identical(action, "record")) return()
     begin_new_outcome(identity = FALSE)
     shiny::showNotification(
       paste0("This is a different outcome from the one Step 3 was answered ",

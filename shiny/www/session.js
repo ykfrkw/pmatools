@@ -13,8 +13,13 @@
  * question at a time. Each round applies every value whose widget exists and
  * does not hold it yet, waits for the server to settle, and checks again.
  * Rounds stop when everything holds or nothing changes. Then, if asked, it
- * presses one button (Run analysis) and replies with
+ * presses one button (Run analysis), applies the `after` values (Step 2's
+ * auto-rerun switch, held off until the button) and replies with
  * `input$pma_session_phase_done = {token, phase, unresolved}`.
+ *
+ * A value counts as restored if its widget holds it OR the server received it
+ * (a `shiny:inputchanged` event carrying it): a wizard question that took
+ * effect and was then replaced by the next question did its job.
  *
  * Loaded with the session controls (pma_session_controls_ui()); bound once,
  * behind a flag on `window`, because a rebuilt Step 4 re-executes it.
@@ -86,9 +91,33 @@
     }
   }
 
+  // id -> last value Shiny sent to the server during the current apply().
+  var received = null;
+  if (window.jQuery) {
+    window.jQuery(document).on('shiny:inputchanged', function (event) {
+      if (received && event.name) received[event.name] = event.value;
+    });
+  }
+
+  function holds(it) {
+    var el = inputEl(it.id);
+    if (el && same(binding(el).getValue(el), it.value)) return true;
+    return !!received && Object.prototype.hasOwnProperty.call(received, it.id) &&
+      same(received[it.id], it.value);
+  }
+
+  async function applyItems(items) {
+    items.forEach(function (it) {
+      var el = inputEl(it.id);
+      if (el) binding(el).receiveMessage(el, { value: it.value });
+    });
+    if (items.length) await settle();
+  }
+
   async function apply(msg) {
     var items = (msg.inputs || []).slice();
     var reasons = {};
+    received = {};
     await waitForAny(items, 8000);
 
     var pending = items;
@@ -106,8 +135,7 @@
       });
       await settle();
       pending = pending.filter(function (it) {
-        var el = inputEl(it.id);
-        if (el && same(binding(el).getValue(el), it.value)) {
+        if (holds(it)) {
           delete reasons[it.id];
           return false;
         }
@@ -123,6 +151,8 @@
       var btn = document.getElementById(msg.click);
       if (btn) { btn.click(); await settle(); }
     }
+    await applyItems(msg.after || []);
+    received = null;
 
     var unresolved = pending.map(function (it) {
       return it.id + ' (' + (reasons[it.id] || 'not restored') + ')';

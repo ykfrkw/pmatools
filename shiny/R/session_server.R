@@ -37,6 +37,7 @@
 
 PMA_SESSION_SUFFIXES <- c("", "_header")
 PMA_SESSION_MA_WAIT_MS <- 20000
+PMA_SESSION_RESTORE_TIMEOUT_MS <- 180000
 
 # The two buttons. `suffix` keeps the ids of the Step 4 copy and the header
 # copy apart; both are wired by pma_session_server().
@@ -63,6 +64,21 @@ pma_session_menu_ui <- function() {
     pma_session_controls_ui("_header"))
 }
 
+
+# What app.R's provenance guard does with a new analysis signature: "ignore"
+# it (none yet, or unchanged), "record" it (the first analysis of an outcome,
+# or any analysis while a session is being restored - Step 2 can run on its
+# default arm values before the saved ones land, and that intermediate
+# analysis is not a change of outcome), or "void" the assessment. Pure, so
+# that "a normal session behaves exactly as before" is a test.
+pma_outcome_guard_action <- function(previous_sig, sig, restoring = FALSE) {
+  if (length(sig) != 1L || is.na(sig) || identical(previous_sig, sig)) {
+    return("ignore")
+  }
+  if (is.null(previous_sig) || isTRUE(restoring)) return("record")
+  "void"
+}
+
 pma_session_server <- function(input, output, session, state) {
   restore <- shiny::reactiveVal(NULL)
 
@@ -72,7 +88,7 @@ pma_session_server <- function(input, output, session, state) {
       state_values = lapply(stats::setNames(nm = PMA_SESSION_STATE_FIELDS),
                             function(f) state[[f]]),
       data = state$data, rob_table = state$rob_table,
-      outcomes = state$outcomes))
+      outcomes = state$outcomes, pubias_missing = state$pubias_missing))
   }
 
   for (suffix in PMA_SESSION_SUFFIXES) local({
@@ -97,39 +113,38 @@ pma_session_server <- function(input, output, session, state) {
         return()
       }
       restore(list(parsed = parsed, token = NULL))
-      shiny::showModal(shiny::modalDialog(
-        title = "Load this session?",
-        htmltools::p(sprintf(paste0("Saved %s: %d data rows, %d saved ",
-                                    "outcome(s)."),
-                             parsed$session$saved_at %||% "(unknown time)",
-                             nrow(parsed$session$data),
-                             length(parsed$session$outcomes))),
-        htmltools::p(paste0("Loading replaces the data, the Step 2 and Step 3 ",
-                            "answers and the saved outcomes in this window. ",
-                            "Save the current session first if you need it.")),
-        if (length(parsed$warnings)) {
-          htmltools::tags$ul(lapply(parsed$warnings, htmltools::tags$li))
-        },
-        footer = htmltools::tagList(
-          shiny::modalButton("Cancel"),
-          shiny::actionButton("session_load_confirm", "Load session",
-                              class = "btn-primary"))))
+      shiny::showModal(pma_session_confirm_modal(parsed))
     }, ignoreInit = TRUE)
   })
 
   # The token ties the browser's acknowledgement to this restore, so a late
-  # reply from an abandoned one cannot advance a newer one.
-  send_phase <- function(phase, inputs, click = NULL) shiny::isolate({
-    token <- paste0(phase, "-", format(as.numeric(Sys.time()) * 1000,
-                                       digits = 15))
-    r <- restore()
-    r$token <- token
-    restore(r)
-    items <- lapply(names(inputs), function(id) {
-      list(id = id, value = inputs[[id]])
+  # reply from an abandoned one cannot advance a newer one. `after` is applied
+  # once the button has been pressed.
+  send_phase <- function(phase, inputs, click = NULL, after = list()) {
+    shiny::isolate({
+      token <- paste0(phase, "-", format(as.numeric(Sys.time()) * 1000,
+                                         digits = 15))
+      r <- restore()
+      r$token <- token
+      restore(r)
+      as_items <- function(x) lapply(names(x), function(id) {
+        list(id = id, value = x[[id]])
+      })
+      session$sendCustomMessage("pma-session-apply", list(
+        token = token, phase = phase, inputs = as_items(inputs),
+        click = click, after = as_items(after)))
     })
-    session$sendCustomMessage("pma-session-apply", list(
-      token = token, phase = phase, inputs = items, click = click))
+  }
+
+  finish <- function(ma_ran) shiny::isolate({
+    r <- restore()
+    state$restoring <- FALSE
+    waiting_since(NULL)
+    restore(NULL)
+    if (is.null(r)) return(invisible(NULL))
+    r$pubias_missing_ok <- identical(state$pubias_missing,
+                                     r$parsed$session$pubias_missing)
+    shiny::showModal(pma_session_summary_modal(r, ma_ran))
   })
 
   shiny::observeEvent(input$session_load_confirm, {
@@ -139,9 +154,16 @@ pma_session_server <- function(input, output, session, state) {
     s <- r$parsed$session
     rebuilt <- pma_session_rebuild_outcomes(s$outcomes)
     r$bank <- rebuilt$results
+    r$started <- Sys.time()
     restore(r)
     .pma_session_apply_state(state, s, rebuilt$outcomes, session)
-    send_phase("step2", s$inputs$step2, click = "run_ma")
+    # Auto-rerun off first, so Step 2 does not analyse half-restored
+    # settings; the saved value goes back after Run analysis.
+    step2 <- s$inputs$step2
+    auto <- step2$auto_rerun
+    step2$auto_rerun <- NULL
+    send_phase("step2", c(list(auto_rerun = FALSE), step2), click = "run_ma",
+               after = list(auto_rerun = if (is.logical(auto)) auto else TRUE))
   }, ignoreInit = TRUE)
 
   waiting_since <- shiny::reactiveVal(NULL)
@@ -150,50 +172,70 @@ pma_session_server <- function(input, output, session, state) {
     done <- input$pma_session_phase_done
     r <- restore()
     if (is.null(r) || !identical(done$token, r$token)) return()
-    r[[paste0("unresolved_", done$phase)]] <- unlist(done$unresolved)
+    r[[paste0("unresolved_", done$phase)]] <- as.character(unlist(
+      done$unresolved))
     restore(r)
-    if (identical(done$phase, "step2")) {
-      waiting_since(Sys.time())
-    } else {
-      .pma_session_finish(r, ma_ran = TRUE)
-      restore(NULL)
-    }
+    if (identical(done$phase, "step2")) waiting_since(Sys.time())
+    else finish(ma_ran = TRUE)
   }, ignoreInit = TRUE)
 
   # Phase 2: Step 3 needs the analysis Step 2 has just been asked to run.
+  # state$restoring stays on until the summary: the guard must keep recording
+  # rather than voiding until every value has landed.
   shiny::observe({
     since <- waiting_since()
     if (is.null(since)) return()
     if (!is.null(state$ma)) {
       waiting_since(NULL)
+      s <- shiny::isolate(restore())$parsed$session
+      # Re-asserted: the uid ties this outcome to its banked row, and the
+      # missing-results table is the outcome's own.
+      if (!is.null(s$state$outcome_uid)) state$outcome_uid <- s$state$outcome_uid
+      state$pubias_missing <- s$pubias_missing
       state$step <- 3L
-      send_phase("step3", shiny::isolate(restore())$parsed$session$inputs$step3)
+      send_phase("step3", s$inputs$step3)
       return()
     }
     if (difftime(Sys.time(), since, units = "secs") * 1000 >
         PMA_SESSION_MA_WAIT_MS) {
-      waiting_since(NULL)
-      .pma_session_finish(shiny::isolate(restore()), ma_ran = FALSE)
-      restore(NULL)
+      finish(ma_ran = FALSE)
       return()
     }
     shiny::invalidateLater(300)
   })
+
+  # A restore the browser never acknowledges must not leave the provenance
+  # guard switched off for the rest of the session.
+  shiny::observe({
+    r <- restore()
+    if (is.null(r$started)) return()
+    if (difftime(Sys.time(), r$started, units = "secs") * 1000 >
+        PMA_SESSION_RESTORE_TIMEOUT_MS) {
+      finish(ma_ran = !is.null(shiny::isolate(state$ma)))
+      return()
+    }
+    shiny::invalidateLater(2000)
+  })
 }
 
-# Phase 0. Everything that is state rather than an input, in one place.
+# Phase 0. Everything that is state rather than an input, in one place. It
+# clears what begin_new_outcome(identity = TRUE) in app.R clears, then writes
+# the saved values.
 .pma_session_apply_state <- function(state, s, outcomes, session) {
   saved <- s$state
-  # Clearing the signature first makes the restored analysis read as the
-  # FIRST analysis of a fresh outcome to app.R's provenance guard, so it does
-  # not void the answers about to be restored.
+  state$restoring <- TRUE
   state$outcome_sig <- NULL
-  state$ma <- NULL
-  state$ma_blocked <- NULL
-  state$regular_ma <- NULL
-  state$rare <- NULL
-  state$grade <- NULL
-  state$domain_confirmed <- NULL
+  for (f in c("ma", "ma_blocked", "regular_ma", "rare", "rare_diagnostics",
+              "rare_primary_method", "grade", "domain_confirmed",
+              "pubias_missing")) {
+    state[[f]] <- NULL
+  }
+  state$rare_mode_active <- FALSE
+  for (f in c("threshold_label", "baseline_risk", "follow_up", "unit")) {
+    state$display[[f]] <- NULL
+  }
+  state$display$convert <- FALSE
+  state$display$chinn_invert <- FALSE
   uid_numbers <- suppressWarnings(as.integer(sub("^outcome-", "",
     c(saved$outcome_uid, vapply(outcomes, pma_outcome_uid, character(1))))))
   gen <- max(c(shiny::isolate(state$outcome_gen), saved$outcome_gen,
@@ -217,47 +259,8 @@ pma_session_server <- function(input, output, session, state) {
   state$outcomes <- outcomes
   if (is.function(state$step2_reset)) state$step2_reset()
   if (is.function(state$step3_reset)) state$step3_reset()
+  state$pubias_missing <- s$pubias_missing
   pma_clear_outcome_confirmations(session)
   state$step <- 2L
   invisible(NULL)
-}
-
-# Phase 4. The modal that says what came back.
-.pma_session_finish <- function(r, ma_ran) {
-  s <- r$parsed$session
-  li <- htmltools::tags$li
-  bank_lines <- lapply(r$bank %||% list(), function(b) {
-    if (isTRUE(b$ok) && is.null(b$note)) return(NULL)
-    li(sprintf("Saved outcome \"%s\": %s", b$name,
-               if (isTRUE(b$ok)) b$note else paste("not restored -", b$note)))
-  })
-  n_bank <- sum(vapply(r$bank %||% list(), function(b) isTRUE(b$ok), logical(1)))
-  missing <- c(r$unresolved_step2, r$unresolved_step3)
-  shiny::showModal(shiny::modalDialog(
-    title = if (ma_ran) "Session loaded" else "Session partly loaded",
-    htmltools::div(class = "pma-session-summary",
-      htmltools::tags$ul(
-        li(sprintf("Data: %d rows.", nrow(s$data))),
-        li(sprintf("Saved outcomes: %d of %d restored.", n_bank,
-                   length(r$bank %||% list()))),
-        li(sprintf("Step 2 settings: %d of %d restored.",
-                   length(s$inputs$step2) - length(r$unresolved_step2),
-                   length(s$inputs$step2))),
-        if (ma_ran) {
-          li(sprintf("Step 3 answers: %d of %d restored.",
-                     length(s$inputs$step3) - length(r$unresolved_step3),
-                     length(s$inputs$step3)))
-        } else {
-          li(paste0("The analysis did not run, so the Step 3 answers were ",
-                    "not restored. Check the Step 2 settings and run it."))
-        },
-        li(paste0("Domain confirmations are not restored: re-confirm each ",
-                  "domain in Step 3."))),
-      if (length(missing)) htmltools::tagList(
-        htmltools::p("Could not be restored:"),
-        htmltools::tags$ul(lapply(missing, li))),
-      if (length(bank_lines) || length(r$parsed$warnings)) htmltools::tagList(
-        htmltools::p("Notes:"),
-        htmltools::tags$ul(bank_lines, lapply(r$parsed$warnings, li)))),
-    easyClose = TRUE, footer = shiny::modalButton("OK")))
 }
