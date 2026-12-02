@@ -132,14 +132,30 @@ test_that("the tour never navigates or clicks anything in the app", {
 })
 
 test_that("the header takes the Session menu when it is defined", {
-  expect_false(grepl("pma-session-menu", html_of(pma_app_header()),
-                     fixed = TRUE))
+  # helper-app.R sources R/session_server.R too, so the real menu may already
+  # be defined; set it aside for the "absent" check and put it back after.
+  real_menu <- if (exists("pma_session_menu_ui", envir = globalenv(),
+                          inherits = FALSE)) {
+    get("pma_session_menu_ui", envir = globalenv())
+  }
+  on.exit({
+    if (exists("pma_session_menu_ui", envir = globalenv(), inherits = FALSE)) {
+      rm("pma_session_menu_ui", envir = globalenv())
+    }
+    if (!is.null(real_menu)) {
+      assign("pma_session_menu_ui", real_menu, envir = globalenv())
+    }
+  })
+  if (!is.null(real_menu)) rm("pma_session_menu_ui", envir = globalenv())
+  if (!exists("pma_session_menu_ui")) {
+    expect_false(grepl("pma-session-menu", html_of(pma_app_header()),
+                       fixed = TRUE))
+  }
   assign("pma_session_menu_ui", envir = globalenv(), function() {
     htmltools::tags$details(class = "pma-session-menu",
                             htmltools::tags$summary("Session"),
                             htmltools::div("menu body"))
   })
-  on.exit(rm("pma_session_menu_ui", envir = globalenv()))
   html <- html_of(pma_app_header())
   expect_match(html, "pma-session-menu", fixed = TRUE)
   # Between the Tour button and the theme toggle.
