@@ -174,13 +174,14 @@ test_that("a step header carries a title and nothing else", {
   expect_identical(names(formals(pma_step_header)), "title")
 })
 
-test_that("the once-per-session intro modal carries the SR&MA caveat", {
+test_that("the Step 1 intro banner carries the SR&MA caveat", {
   # Formerly EDU_COPY$steps$step1$why, and restated verbatim in the Step 4
-  # "How to cite" card. It is the one claim in the app about the work AROUND
-  # the analysis, so it is now stated once, from app.R, as a modal.
-  intro <- EDU_COPY$intro_modal
-  expect_setequal(names(intro), c("title", "body", "dismiss"))
-  for (field in c("title", "dismiss")) {
+  # "How to cite" card; then a blocking modal. It is the one claim in the app
+  # about the work AROUND the analysis, now an inline, dismissible banner.
+  expect_null(EDU_COPY$intro_modal)
+  intro <- EDU_COPY$intro_banner
+  expect_setequal(names(intro), c("title", "body", "dismiss", "tour"))
+  for (field in c("title", "dismiss", "tour")) {
     expect_true(nzchar(intro[[field]]), info = field)
   }
   body <- as.character(intro$body)

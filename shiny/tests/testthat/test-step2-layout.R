@@ -1,17 +1,21 @@
-# The Step 2 sidebar layout, asserted on the HTML step2_ui() renders.
+# The Step 2 sidebar layout, asserted on the HTML step2_ui() renders and on
+# the stylesheet that lays it out (www/data-input.css).
 #
-# There is no browser driver here, so the overflow itself cannot be measured.
-# What CAN be pinned is the pair of CSS declarations that caused it: a sidebar
-# that refuses to shrink (`flex: 0 0 <basis>`) and a right pane with a flat
-# `min-width: 480px` that refuses to narrow below it, so on a 375px viewport
-# the row was 492px wide and the whole document scrolled sideways. Both are
-# one-token edits away from coming back, which is exactly what this catches.
-#
-# The sidebar's grow factor is 0 so that a wide screen spends its spare pixels
-# on the forest plot rather than on the controls; the shrink factor is what the
-# phone guarantee rests on, and the two are one character apart.
+# There is no browser driver here, so widths cannot be measured. What CAN be
+# pinned is the shape behind each past failure. The old flex row broke two
+# ways: a sidebar that refused to shrink (`flex: 0 0 <basis>`) beside a right
+# pane with a flat `min-width: 480px` made a 375px phone scroll sideways; and
+# a sidebar that DID shrink was squeezed to ~180px at 1400px whenever the
+# forest image's min-content width pushed back. The grid that replaced both
+# gives the configuration a fixed track only from 992px up and the results a
+# minmax(0, 1fr) track, which can always give width back.
 
 step2_html <- function(state = NULL) as.character(step2_ui(state))
+
+step2_css <- function() {
+  paste(readLines(file.path(PMA_APP_ROOT, "www", "data-input.css"),
+                  warn = FALSE), collapse = "\n")
+}
 
 # Each accordion item opens with data-value="<panel>" and carries its state on
 # the .accordion-collapse div below it, as "collapse" or "collapse show".
@@ -25,23 +29,42 @@ step2_open_panels <- function(html) {
   unname(values[is_open])
 }
 
-test_that("neither Step 2 column can force the document wider than a phone", {
+test_that("Step 2 is a grid whose results track can always give width back", {
   html <- step2_html()
-  expect_true(grepl("flex: 0 1 300px", html, fixed = TRUE))
-  expect_true(grepl("min-width: min(480px, 100%)", html, fixed = TRUE))
-  # The declarations that produced the 492px document. Any basis with a 0
-  # shrink factor brings it back, so the whole shape is rejected, not one size.
+  expect_match(html, 'class="pma-step2-layout"', fixed = TRUE)
+  expect_match(html, 'class="pma-step2-results"', fixed = TRUE)
+  # The inline flex declarations are gone, not merely overridden.
   expect_false(grepl("flex: 0 0 ", html, fixed = TRUE))
-  expect_false(grepl("flex: 1 0 ", html, fixed = TRUE))
+  expect_false(grepl("flex: 0 1 300px", html, fixed = TRUE))
   expect_false(grepl("min-width: 480px", html, fixed = TRUE))
+
+  css <- step2_css()
+  # One column by default (phones), so nothing is wider than the viewport.
+  expect_match(css, "grid-template-columns: minmax(0, 1fr);", fixed = TRUE)
+  # The fixed configuration track exists only from 992px up, and the results
+  # track beside it is always minmax(0, 1fr).
+  wide <- sub("^.*@media \\(min-width: 992px\\) \\{", "", css)
+  expect_match(wide, "^\\s*\\.pma-step2-layout \\{ grid-template-columns: 320px minmax\\(0, 1fr\\); \\}")
+  expect_no_match(css, "grid-template-columns: [0-9.]+(px|rem) [0-9.]+(px|rem)")
 })
 
-test_that("the Step 2 sidebar does not take the width the forest plot wants", {
-  # Grow factor 0: on a wide screen the spare pixels belong to the right pane,
-  # which is what holds the plots. `flex: 1 1 300px` renders identically on a
-  # phone and is the edit this guards against.
+test_that("the configuration panel collapses, and says so to assistive tech", {
   html <- step2_html()
-  expect_false(grepl("flex: 1 1 ", html, fixed = TRUE))
+  expect_match(html, paste0('<aside class="pma-step2-config" id="pma_step2_config" ',
+                            'aria-label="Model configuration">'), fixed = TRUE)
+  expect_match(html, 'data-collapsed="false"', fixed = TRUE)
+  # Both toggles name the body they hide and start expanded.
+  toggles <- regmatches(html, gregexpr('<button[^>]*pma-config-toggle[^>]*>',
+                                       html))[[1]]
+  expect_length(toggles, 2)
+  for (toggle in toggles) {
+    expect_match(toggle, 'aria-controls="pma_step2_config_body"', fixed = TRUE)
+    expect_match(toggle, 'aria-expanded="true"', fixed = TRUE)
+  }
+  expect_match(html, 'id="pma_step2_config_body"', fixed = TRUE)
+  # The rail's Run button presses the real one rather than being a 2nd input.
+  expect_match(html, 'data-pma-click="run_ma"', fixed = TRUE)
+  expect_equal(lengths(regmatches(html, gregexpr('id="run_ma"', html))), 1L)
 })
 
 test_that("every Step 2 input id survives the accordion restructure", {

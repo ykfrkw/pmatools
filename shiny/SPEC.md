@@ -4,7 +4,7 @@
 
 **Public URL:** https://yuki-furukawa.shinyapps.io/pmatools/
 **Deployment:** shinyapps.io (account: `yuki-furukawa`, appId: `17697029`)
-**App version:** 3.11.0 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.10.1 → 3.11.0 makes every Step 3 domain tab verdict-first (a card with the judgment, one reason sentence, Auto / Manual and the reviewed state, the reasoning in a collapsed *Why?*) and adds a sticky live certainty summary panel (§3.4.13a); no rating changes; 3.10.0 → 3.10.1 carries pmatools 0.12.1 (forest layout: no text on the tick labels, one font size, pooled diamonds kept on the axis) and renders plots at 2x pixel density, gives every forest alt text, and adds a "Show data as table" block under the Step 2 and RoB-stratified forests (§3.3.4a); 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
+**App version:** 3.12.0 — the `Version:` field of `shiny/DESCRIPTION`, which is the app's own and tracks separately from the package version in `../DESCRIPTION` (§9). 3.11.0 → 3.12.0 is the second round of UI/UX work, with no rating changes: a Step 1 drop zone, column mapping and live paste check, and a wider collapsible Step 2 panel (§3.2, §3.3); a cold-start splash, an inline "Before you start" banner with a keyboard-operable tour, design tokens with dark mode, and an accessibility pass (§3.1, §4.1a); flowchart decision nodes answerable from the chart, no tooltip over the first node, and Save / Load session (§3.4.12, §3.5.7); 3.10.1 → 3.11.0 makes every Step 3 domain tab verdict-first (a card with the judgment, one reason sentence, Auto / Manual and the reviewed state, the reasoning in a collapsed *Why?*) and adds a sticky live certainty summary panel (§3.4.13a); no rating changes; 3.10.0 → 3.10.1 carries pmatools 0.12.1 (forest layout: no text on the tick labels, one font size, pooled diamonds kept on the axis) and renders plots at 2x pixel density, gives every forest alt text, and adds a "Show data as table" block under the Step 2 and RoB-stratified forests (§3.3.4a); 3.9.1 → 3.10.0 carries pmatools 0.12.0: Fig 7-2's substantial-differences node now also needs the test for subgroup differences, the Risk of Bias tab lets the reviewer answer both nodes with a rationale, and after a low-RoB refit every post-RoB display presents the refit with all studies only as a labelled sensitivity analysis (§3.4.3b); 3.9.0 → 3.9.1 carries pmatools 0.11.1: a *Match the threshold* OIS whose alternative rate leaves (0, 1) no longer aborts the whole rating; the outcome is re-rated at the 20 percent modest RRR and the Imprecision tab says so inline (§3.4.7a); 3.8.3 → 3.9.0 carries pmatools 0.11.0 and exposes its Imprecision arguments on the Imprecision tab: the reviewer's answer at Fig 4's "large effect?" node with its required reason, `ois_rrr = "threshold"`, and the CI-ratio rule's two settings (§3.4.7a); 3.8.2 → 3.8.3 carries pmatools 0.10.0, whose RoB-ME available-vs-missing forest draws the analysis' own pooled estimate, CI and 95% prediction interval and prints effect [95% CI] numbers on the study, pooled and prediction-interval rows, with the missing rows' status in its own "Results known" column (package SPEC §4.12); 3.8.1 → 3.8.2 passes k and I² to the trim-and-fill dot and line, which add a caution note when studies are few or heterogeneity is substantial (pmatools 0.9.2; the RoB-ME gate ignoring `Not measured` rows and the subgroup forest's single diamond arrive with the package sources, §3.4.8a); 3.7.0 → 3.8.0 is the Indirectness reason box for a "very close" surrogate and the per-answer Core GRADE examples (§3.4.12a); 3.6.1 → 3.7.0 is the Rule set dropdown, which re-runs a review under the pmatools 0.5.x rules (§3.4.12b); 3.6.0 → 3.6.1 corrects the Configuration tab's outcome-direction sentence, which still said it set the bias direction Risk of Bias checks; 3.5.0 → 3.6.0 is the Indirectness flowchart (Core GRADE Guide Fig 8-2, §3.4.12a); 3.4.0 → 3.5.0 is the Core GRADE Guide flowcharts (risk of bias Fig 7-2, publication bias Fig 9-1 and its computed first node, §3.4.12); 3.3.0 → 3.4.0 is the optional Score type mapping (§3.3.3); 3.2.0 → 3.3.0 is the four clinical questions (§3.4.10b)
 
 ---
 
@@ -87,6 +87,7 @@ shiny/
 │   ├── step3_summary_panel.R      # live certainty summary panel model + UI (§3.4.13a)
 │   ├── step4_export.R             # export/download module
 │   ├── ui_helpers.R               # shadcn-style chrome only (card, banner, stepper)
+│   ├── app_shell.R                # page shell: splash, busy bar, header, theme toggle, intro banner, tour stops (§3.1)
 │   ├── outcome_bank.R             # multi-outcome bank: uid, upsert, export set, modals
 │   ├── outcome_provenance.R       # signatures, staleness, per-outcome input registry
 │   ├── judgment_display.R         # certainty badges, verdicts, Core GRADE flowcharts
@@ -97,9 +98,16 @@ shiny/
 │   └── _pmatools/                 # GENERATED: staged copy of ../R, plus VERSION
 ├── _pmatools_inst/                # GENERATED: staged copy of ../inst
 ├── www/
-│   ├── shadcn.css                 # design tokens + component CSS
+│   ├── shadcn.css                 # design tokens (light) + component CSS
+│   ├── theme.css                  # dark-theme tokens + widget overrides; focus, target size, reduced motion (§4.1a)
+│   ├── shell.css                  # splash, busy bar, header, intro banner, tour, tab-strip fades (§3.1)
+│   ├── shell.js                   # theme toggle, splash hide, busy bar, banner dismissal, tab strip
+│   ├── tour.js                    # the guided tour (§3.1.2)
 │   ├── required-fields.js         # the two-tier required-field marking (§3.3.6)
 │   ├── flowchart.js               # lights up the branch each domain took
+│   ├── flowchart-popover.js       # the Auto / Yes / No popover of a clickable node (§3.4.12)
+│   ├── session.js                 # browser half of Load session (§3.5.7)
+│   ├── pma-ux.css                 # editable nodes, popover, session controls
 │   ├── step3-ui.js                # summary-panel rows, aria-current, phone toggle; Why? state (§3.4.13a)
 │   └── embed-height.js            # posts document height to the WordPress embed
 ├── tests/
@@ -205,15 +213,51 @@ Four Step 3 outputs read it, all through the pure helpers in `R/step3_threshold.
 
 ### 3.1 Top-level chrome
 
-- **Header**: app title "pmatools — pairwise meta-analysis with GRADE", small nav with link to docs (pmatools README on GitHub) and shinyapps.io status.
+Built by `R/app_shell.R`; behaviour in `www/shell.js` and `www/tour.js`, styles
+in `www/shell.css` and `www/theme.css`.
+
+- **Skip link**: "Skip to content", the first focusable element, jumps to
+  `<main id="pma-main">`, which holds the stepper and the step body.
+- **Cold-start splash** (`pma_splash()`): static HTML in the UI, so it is in the
+  first response and visible while the websocket connects ("Starting the
+  analysis server — this can take up to 30 seconds on first visit" over an
+  animated skeleton). `shell.js` adds `pma-connected` to `<html>` on
+  `shiny:connected`; the splash fades out on that class and never comes back.
+  It is `position: fixed`, so it takes no room in the layout embed-height.js
+  measures. It cannot cover the time before shinyapps.io serves the app's
+  HTML at all — that wait shows shinyapps.io's own page. If the websocket has
+  not connected after `PMA_SPLASH_SLOW_MS` (45 s), `pma-splash-slow` reveals
+  "Still starting… This is taking longer than usual" and a **Reload** button.
+- **Lost connection** (`pma_disconnect_notice()`): a static, `hidden`
+  `role="alert"` notice that `shell.js` un-hides on `shiny:disconnected` —
+  only after the app had connected — saying the connection was lost and
+  offering **Reload**. Fixed, above Shiny's own grey overlay.
+- **Busy bar** (`pma_busy_bar()`): a 3px indeterminate line along the top edge,
+  shown 250ms after `shiny:busy` and hidden on `shiny:idle`. It replaces
+  Shiny's own "pulse" (`useBusyIndicators(pulse = FALSE)`); the per-output
+  spinners stay. Static (not animated) under `prefers-reduced-motion`.
+- **Header**: "pmatools" and the tagline, then a **Tour** button, the
+  **Session** menu when `pma_session_menu_ui()` exists (guarded by
+  `exists()`; built in `R/session_server.R`), and the theme toggle
+  (**Auto / Light / Dark**, `aria-pressed` buttons; §4.1a). The Session menu is
+  a `<details>`: `shell.css` styles its summary like the Tour button and floats
+  its content as a right-aligned dropdown panel (left-aligned below 576px)
+  instead of letting it push the header taller; `shell.js` closes any open
+  header `<details>` on Esc (focus back to its summary) and on a click outside.
 - **Stepper**: horizontal 4-step indicator under the header. Steps shown as: `1 Data — 2 Meta-analysis — 3 GRADE — 4 Export`. Current step bold + filled circle; completed steps green check; future steps muted.
 - **Footer**: small print "Powered by yukifurukawa.jp/pmatools/", followed by the running pmatools version from `pma_pmatools_version()` (`R/ui_helpers.R`). The version is footer chrome because it belongs to the whole session, not to one step; it was previously reachable only by opening Step 2's "Text results" tab, which is no place to look for the version of the tool you are about to cite.
 
-#### 3.1.1 Orientation modal
+**embed-height.js skips fixed-position children of `<body>`** when it measures
+the content: the splash, the busy bar, the tour backdrop, Shiny's notification
+panel and modal backdrops are viewport-sized, and counting them pins the
+WordPress iframe to its own height.
 
-`EDU_COPY$intro_modal` (title / body / dismiss) is shown from `app.R`'s server
-body with `showModal(modalDialog(...))`, **once per session**, before the
-reviewer touches anything.
+#### 3.1.1 "Before you start" banner
+
+`EDU_COPY$intro_banner` (title / body / dismiss / tour) is rendered by
+`pma_intro_banner()` at the top of Step 1, above `step1_ui()`, from `app.R`'s
+`step_body` switch. It replaced a blocking modal: the modal stood between a
+first-time visitor and a page they had not yet seen, and was dismissed unread.
 
 It carries the one claim in the app that is about the work *around* the
 analysis: statistical pooling is a small part of a systematic review and
@@ -223,32 +267,58 @@ and risk-of-bias assessment, all completed before the analysis.
 
 **The first sentence names the whole activity, then abbreviates it.** It reads
 "a systematic review and meta-analysis (SR&MA)", not "a systematic review":
-the modal is the one place the app says what the reviewer is doing, and the
+the banner is the one place the app says what the reviewer is doing, and the
 sentences after it already use `SR&MA`, so the expansion has to come first or
 the abbreviation arrives undefined.
 
-Two rules:
+Rules:
 
-- **Session-scoped guard, never client storage.** A `reactiveVal(FALSE)` in the
-  server body. No `localStorage`, no cookie: a returning reviewer is a new
-  session rating a new review, not someone who has already been told today.
-- **It must not re-appear on a step change.** The guard is set before the modal
-  is shown, and the observer that shows it takes no reactive dependency on
-  `state$step`.
+- **Dismissal is remembered per browser**, in `localStorage`
+  (`pma-intro-dismissed`), every access in try/catch. The boot script in
+  `<head>` puts `pma-intro-dismissed` on `<html>` before first paint, and CSS
+  hides the banner on that class — so a dismissed banner never flashes, and
+  the server never needs to know. With storage blocked the banner simply shows.
+- It is a `<section>` labelled by its heading; the dismiss button is named
+  "Dismiss: Before you start" and hands focus to the Step 1 heading.
+- It carries a **"Take a 60-second tour"** button (§3.1.2).
 
 The text was formerly `EDU_COPY$steps$step1$why`, rendered as body copy at the
 top of Step 1 and restated verbatim in Step 4's "How to cite" card. Both copies
 are gone.
 
+#### 3.1.2 Guided tour
+
+Started from the banner or the header's Tour button. `pma_tour_steps()` emits
+the stops as a hidden `<ol id="pma-tour-steps">`: copy from `EDU_COPY$tour`,
+targets from `PMA_TOUR_TARGETS` (step 1–4, a CSS selector list, and an
+optional fallback selector). Seven stops: Load data → the stepper → Run
+analysis → the Step 3 tab strip → the certainty summary panel → a Why? block
+→ Download ZIP.
+
+- **The tour never changes step and never clicks anything in the app.**
+  Leaving Step 3 rebuilds it, and its domain confirmations are deliberately
+  not restored on rebuild (§3.4.10a), so a tour that walked the stepper would
+  turn "Certainty 6/6" into 0/6 and re-lock the Step 4 export. A stop whose
+  element is on screen is spotlit; a stop on another step spotlights that
+  step's stepper link with "This is on Step N (Name)…". It does not open a
+  Step 3 tab for the Why? stop either (that marks the tab visited); on
+  Configuration that stop falls back to the tab strip. `test-app-shell.R`
+  asserts `tour.js` contains no `.click()`.
+- Closing returns focus to the opener.
+- The dialog is `role="dialog"`, `aria-modal`, with its text in an
+  `aria-live="polite"` region. Esc closes, ←/→ move, Tab is trapped.
+- Spotlight and dialog are positioned in document coordinates (not fixed):
+  inside the WordPress iframe the frame is as tall as the content.
+
 ### 3.2 Step 1 — Data
 
 #### 3.2.1 Layout
 
-Single column (`bslib::page_fluid`), 3 cards stacked:
+Single column (`bslib::page_fluid`), 2 cards stacked:
 
-1. **Load data** — input source selection
-2. **Column mapping** — visible after data is loaded
-3. **Preview & edit** — `DT::DTOutput` with editable cells
+1. **Load data** — input source selection; for Upload / Paste also the column
+   mapping table and the live check, directly above Load data
+2. **Preview & edit** — `DT::DTOutput` with editable cells
 
 Below: the step header, and a **Next →** button (disabled until `state$data` is non-NULL and validates).
 
@@ -260,7 +330,7 @@ The title, and nothing else — `pma_step_header(EDU_COPY$steps$step1$title)`.
 open with a `$what` paragraph describing the step and, on Step 1, a `$why`
 note; all five fields are deleted. The paragraphs were re-read on every visit
 to the step, pushed the first control below the fold, and said much the same
-thing four times. What was genuinely once-per-session became §3.1.1's modal;
+thing four times. What was genuinely once-per-session became §3.1.1's banner;
 what described a single control now sits beside that control.
 
 #### 3.2.3 Inputs
@@ -269,15 +339,94 @@ what described a single control now sits beside that control.
 
 - `radioButtons("input_method", label, choices = c("Upload file" = "file", "Paste from Excel" = "paste", "Use sample dataset" = "sample"), selected = "sample")`
 - If `input_method == "file"`: `fileInput("data_file", accept = c(".csv", ".tsv", ".xlsx"))`
-- If `input_method == "paste"`: `textAreaInput("data_paste", rows = 8, placeholder = "Paste tab- or comma-separated data here...")`
+  wrapped in a **drop zone** (`pma_file_dropzone()`, `#data_file_dropzone`).
+  A file dropped anywhere on the zone is handed to that input and a `change`
+  event fired, which is what Shiny's binding uploads on; a drop on Shiny's own
+  `.input-group` is left to Shiny, so nothing uploads twice. Clicking the
+  zone's empty area opens the chooser; keyboard users tab to the Browse
+  button, whose focus ring is drawn by proxy (`:focus-within`). Under it: the
+  accepted types and the 10 MB limit, and once a file is chosen its name and
+  size (`output$data_file_meta`, `role="status"`).
+- If `input_method == "paste"`: `textAreaInput("data_paste", rows = 8, placeholder = "Paste tab- or comma-separated data here...")`,
+  `aria-describedby="data_paste_hint data_check_summary"`. Parsed by
+  `pma_parse_pasted_table()`: delimiter sniffed over the whole block (tabs win
+  ties), only `"` quotes and nothing comments, so `O'Brien` and `Trial #2`
+  survive. The cost: a cell wrapped in single quotes that contains a comma
+  splits into two cells. read.table's errors for a row whose cell count
+  differs from the header's ("duplicate 'row.names' are not allowed", "line N
+  did not have M elements") are replaced by "Some rows do not have as many
+  cells as the header row (line N). Use double quotes around cells that
+  contain commas or tabs".
 - If `input_method == "sample"`: read `system.file("extdata/cbti_depression.csv", package = "pmatools")`
-- `radioButtons("data_format", "Data format", c("Auto-detect" = "auto", "Long" = "long", "Wide" = "wide"), selected = "auto")`
+- Long format only; there is no format selector.
 
-**Card "Column mapping":**
+**Column mapping table** (Upload and Paste only; `output$column_mapping_ui`,
+built by `R/step1_input_ui.R`, rules in `R/step1_input.R`).
 
-Shown only after data is loaded. For each canonical column required by pmatools (studlab, treat, n, event/mean/sd, rob, indirectness, subgroup), render a `selectInput()` whose choices are the column names of the loaded data. Pre-fill with best-guess matches (`studlab` ← `study|study_id|trial`, etc.).
+Shown as soon as a table has been read, before Load data. One row per
+mappable role — `studlab`, `treat`, `n` (required), `event`, `mean`, `sd`,
+`rob`, `indirectness` — "Field → your column (select) → status". Each select
+is a native `<select id="map_<role>">` labelled by a `<label for>` in the row
+header and described (`aria-describedby`) by its status cell and, when there
+is one, its problem message.
 
-For wide format, mapping prompts for `studlab, n_e, n_c, event_e, event_c` (binary) or `n_e, n_c, mean_e, mean_c, sd_e, sd_c` (continuous).
+`pma_guess_column_mapping()` fills the defaults in two passes. First
+`detect_column_roles()` — the package's own alias list, so status
+**Recognised** means `ingest_data()` would have found it unaided. Then header
+rules (`PMA_GUESS_RULES`, roles resolved most- to least-specific) over the
+unclaimed columns, status **Guessed - please check**. Matching is on whole
+tokens of the normalised header, never substrings: a whole-header match
+scores 3, a token (or a run such as `risk_of_bias`) 2, a stem
+(`responders`) 1, and a veto token disqualifies the column (`sample_id`,
+`std_err`, `publication_bias`, `study_year` are never guessed as n, SD, RoB
+or study). The highest score wins; **a tie leaves the role unset**, status
+**Several columns fit - please choose**. Count/mean/SD roles only take a
+column whose non-blank cells are ≥ 80% numeric, and once the package has
+recognised an outcome measure the other type's measure columns are not
+guessed (a binary table's `age_mean` is not the outcome mean). A changed
+select reads **Your choice**; a blank required one **Not found**.
+
+The table is open (with a one-line instruction) when any required role or
+every outcome measure was not recognised by the package, and collapsed — a
+`<details>` confirming "all required columns recognised" — otherwise. It
+also stays open once the reviewer has changed a field, since it re-renders on
+every choice (focus is put back on the changed select by
+`www/data-input.js`). A column chosen for two fields is reported against both
+(`pma_mapping_problems()`), marks both `aria-invalid`, and blocks the load.
+
+Choices are server-side state keyed to the table's column names: editing
+cells, a momentarily unparseable paste, a detour through the sample dataset
+or a rebuilt Step 1 body keep them; a table with different column names
+starts from a fresh guess. Only a select whose value changed is applied,
+because an input value outlives its widget.
+
+On Load data, `pma_apply_column_mapping()` renames the chosen columns onto
+their roles before `ingest_data(format = "long")`. A column already carrying
+a role's name that was mapped elsewhere is kept as `<role>_unmapped`. The
+mapping is part of `current_signature()`, so changing it after a load
+invalidates that load like any other change of source.
+
+**Live check** (Upload and Paste; `output$data_check_ui`, rules in
+`R/step1_table_check.R`). `pma_check_study_table()` runs on the mapped table
+as it is pasted or uploaded and lists every problem at once, each with its
+spreadsheet address (header = row 1, e.g. `C4`): missing required columns;
+no outcome measure (warning); blank study / arm / sample size; non-numeric
+`n` / `event` / `mean` / `sd` cells; negative `n` / `event` / `sd`; events
+above the sample size; a study unit (study, or study × outcome) without
+exactly two arms. Duplicate study × arm rows are a **warning**, not an
+error: `ingest_data()` combines them (Cochrane Handbook 6.5.2.10). Blank
+event / mean / SD cells are allowed — unreported studies stay in.
+
+The summary line (`#data_check_summary`, `role="status"`) says "N problems to
+fix and M warnings" or "No problems found. Ready to load."; below it the list,
+tagged **Fix** / **Note** in words rather than colour, and the first six rows
+with the reviewer's own headers, the field each now fills, and offending cells
+outlined, their message repeated in visually hidden text. The list shows the
+first 200 problems (`PMA_CHECK_MAX_LISTED`) and a "+N more" line; the summary
+counts all. The check is vectorised (one batch per rule, one data frame at
+the end) because it re-runs on every paste debounce: a 10,000-row table with
+two bad columns checks in well under 0.5 s. The check never disables Load
+data; `ingest_data()` stays the gate.
 
 **Card "Preview & edit":**
 
@@ -324,29 +473,52 @@ When the user clicks **Next →**:
 
 #### 3.2.5 Why this matters
 
-Not a screen. The Step 1 "why this matters" copy is §3.1.1's once-per-session modal.
+Not a screen. The Step 1 "why this matters" copy is §3.1.1's banner.
 
 ### 3.3 Step 2 — Meta-analysis
 
 #### 3.3.1 Layout
 
-Two columns in one flex row: left sidebar with model controls, right pane with tabbed plots and result text.
+A CSS grid, `.pma-step2-layout` (`www/data-input.css`): an
+`<aside id="pma_step2_config">` holding the "Model configuration" card, and a
+`.pma-step2-results` pane with the tabbed plots and result text.
 
-The sidebar is `flex: 0 1 300px` and the right pane
-`flex: 1; min-width: min(480px, 100%)`. Two independent rules meet here:
+| viewport | columns |
+|---|---|
+| < 992px | one: `minmax(0, 1fr)`; configuration stacked above results |
+| 992–1199px | `320px minmax(0, 1fr)` |
+| ≥ 1200px | `340px minmax(0, 1fr)`; the container widens to 1480px, as Step 3's does |
 
-- **Both columns must be able to shrink.** A fixed `flex: 0 0` basis and a flat
-  `min-width: 480px` floor were what made a 375px viewport render a 492px
-  document and scroll the whole page sideways; the rule the app has to satisfy
-  is `document.scrollWidth <= document.clientWidth` at 375px. The sidebar's
-  shrink factor therefore stays `1` at any basis.
-- **Only the right pane grows.** With the sidebar on `flex: 1 1 320px` it took
-  its share of every spare pixel, so on a wide screen a column of short selects
-  grew past 500px while the forest plot beside it stayed small. Grow factor `0`
-  sends the spare width to the pane that holds the plots.
+Three rules meet here:
 
-`tests/testthat/test-step2-layout.R` pins both — there is no browser driver
-here, so what is asserted is the CSS, not the measurement.
+- **The configuration column is a fixed track.** The flex row it replaced
+  (`flex: 0 1 300px`) let the forest image's min-content width squeeze the
+  sidebar to ~180px at 1400px, truncating labels and selects.
+- **The results track can always shrink.** `minmax(0, 1fr)` rather than a
+  min-width floor: a flat `min-width: 480px` once made a 375px viewport render
+  a 492px document. The rule the app has to satisfy is
+  `document.scrollWidth <= document.clientWidth` at 375px.
+- **Only the results grow.** Spare width on a wide screen goes to the plots.
+
+**Collapse.** The card header carries a collapse button
+(`.pma-config-collapse`, `aria-controls="pma_step2_config_body"`,
+`aria-expanded`). At ≥ 992px collapsing hides the card and shows a 2.75rem
+icon rail (`.pma-step2-rail`) with an expand button and a Run analysis button
+that clicks `#run_ma` — there is still exactly one `run_ma` input. Below
+992px there is no rail; collapsing folds the card to its header, accordion
+style. `www/data-input.js` flips `data-collapsed` on the layout, keeps every
+toggle's `aria-expanded` in step, moves focus to whichever toggle is now
+visible, fires a window `resize` so plots re-measure, and remembers the choice
+in `localStorage` (`pma.step2.configCollapsed`; per-browser convenience,
+silently skipped where storage is blocked). Collapsing never reaches the
+server. The chrome is built by `R/step2_layout.R`.
+
+The Run analysis bar (`.pma-step2-actions`) stays sticky at the bottom of the
+card.
+
+`tests/testthat/test-step2-layout.R` pins the grid tracks in the stylesheet and
+the collapse wiring in the HTML — there is no browser driver here, so what is
+asserted is the CSS and markup, not the measurement.
 
 #### 3.3.2 Step header
 
@@ -1502,7 +1674,7 @@ under a control, read while the reviewer decides that control; past one desktop
 line it stops being read. `EDU_COPY_SUBTITLE_FIELDS` /
 `EDU_COPY_SUBTITLE_WORD_CAP` (`R/educational_copy.R`) name the copy-deck strings
 that render as one and pin the cap; `test-edu-copy.R` asserts it. Step headers
-and the intro modal are deliberately outside the registry, and the comment
+and the intro banner are deliberately outside the registry, and the comment
 there says why. The `multi_outcome` strings joined it in 0.5.1, when the
 press-to-save model they described was deleted (§3.4.14) — they were exempted
 as "a later phase owns them", and that phase has now happened. There were four;
@@ -2562,6 +2734,109 @@ outright in 0.5.1 (§3.4.11), so nothing carries the remaining two caveats into
 the table any more; they are recorded in `README.md`'s "Limitations and future
 work" instead.
 
+#### 3.5.7 Save session / Load session [unreleased]
+
+A **Session** card on Step 4 (`pma_session_controls_ui()`, `R/session_server.R`)
+holds two controls: *Save session* (`downloadHandler` `session_save`) and *Load
+session...* (`fileInput` `session_load`). `pma_session_menu_ui()` is the same pair
+as a compact `<details>` menu for the header (`session_save_header`,
+`session_load_header`); both copies are wired by `pma_session_server()`, which
+`step4_server()` calls. **Nothing is kept on the server** — a shinyapps.io instance
+is ephemeral, so the downloaded file is the saved session.
+
+**The file** (`R/session_io.R`) is JSON with `schema = "pmatools-session"` and an
+integer `schema_version` (1). It carries the pmatools version
+(`.pmatools_version()`, falling back to `pma_pmatools_version()`), the save time,
+`state$data`, `state$rob_table`, the state fields Step 2 / Step 3 mirror
+(`PMA_SESSION_STATE_FIELDS`), the Step 2 inputs (`PMA_SESSION_STEP2_INPUT_IDS`), the
+Step 3 inputs (`pma_session_step3_input_ids()`: the review-wide four, then
+`pma_restorable_input_ids()`, the publication-bias wizard's answers last and in the
+order it asks them), the publication-bias missing-results table
+(`state$pubias_missing`), and every banked outcome. **Inputs of the other outcome
+type are not saved** (`PMA_SESSION_TYPE_ONLY_IDS`, `pma_session_relevant_ids()`):
+Shiny keeps the last value of a torn-down widget, and saving it would make the
+"N of M restored" count dishonest. Values go through a tagged,
+**data-only** codec (`R/session_codec.R`): atomic vectors, factors, data frames and
+lists. Functions, environments, calls and formulas are refused on save and on load,
+and nothing read from a file is evaluated — which is why R's `serialize()` is not
+used for an uploaded file.
+
+**Banked outcomes are re-rated, not stored.** A rated object embeds whole `{meta}`
+fits and calls. Each row is saved as its data and arm labels, the `run_ma()`
+settings read off its fit, its `pma_outcome_grade_args()` and recorded specs, its
+display attribute (without the rare-event suite) and its judgment fields
+(`domain_assessments`, `certainty`, `certainty_score`, `other_text`,
+`other_downgrade`). On load `pma_session_rebuild_outcome()` (`R/session_rebuild.R`)
+re-runs `run_ma()` and `grade_meta()` — the path the exported `analysis.R` takes —
+and lays the saved judgment fields back on top, so the Summary of Findings row
+reads as it did; a domain the re-run judged differently is named in the summary.
+Only arguments `grade_meta()` declares are passed to it; `follow_up` and `unit`,
+which `pma_outcome_grade_args()` also recovers, are stamped back on the object
+afterwards.
+Not-reported rows are rebuilt with `not_reported_outcome()`. **Rows rated with the
+rare-event workflow are not re-run** and are reported as not restored.
+
+**Everything in an uploaded file is untrusted.** **Load** validates first
+(`pma_session_parse()`): not JSON, the wrong schema, a schema newer than the app,
+no data, more than `PMA_SESSION_MAX_ROWS` rows (in the data or the missing-results
+table) or more than `PMA_SESSION_MAX_OUTCOMES` (50) banked outcomes are refused
+with a notification. Unknown input ids are dropped and listed; a different pmatools
+version is a warning. Each restored state field must be a length-1 atomic value
+(`sof_primary` a character vector; `outcome_gen` and `step` whole numbers); a field
+that is not is skipped and listed (`pma_session_valid_state()`). Per banked row,
+the name and uid are coerced to one string, the row's own data are capped at
+`PMA_SESSION_MAX_ROWS`, and **only `PMA_SESSION_OVERLAY_FIELDS` are laid back, each
+validated**: `certainty` must be one of the four levels, `certainty_score` 1–4,
+`other_downgrade` 0 to −3, and `domain_assessments` must name the re-run's domains
+in known judgment vocabulary (only its judgment / downgrade / auto / notes columns
+move, with the re-run's column types). A field that fails keeps the re-run value
+and the summary says so. `pma_certainty_badge()` escapes its label regardless. A
+confirmation modal says what will be replaced. The restore then runs in phases,
+each acknowledged by the browser (`www/session.js`,
+`input$pma_session_phase_done`, a per-phase token):
+
+1. server: `state$restoring` set; everything `begin_new_outcome(identity = TRUE)`
+   clears is cleared (the fit, the rating, rare-event state, the missing-results
+   table, the per-outcome display fields); data (`state$data` **and**
+   `state$data_edits`, so Step 1 cannot re-commit its previous load), per-study
+   table, mirrored state, rebuilt bank, the saved missing-results table;
+   `state$outcome_sig` cleared; `state$outcome_gen` moved past every saved uid so
+   no answer remembered from before the load can be put back; then Step 2;
+2. browser: *Auto-rerun* is switched off first, then the Step 2 values are set
+   through each widget's own Shiny binding, in rounds that retry until the widget
+   exists and holds the value (the arm selects are rebuilt from the treatment
+   column); *Run analysis* is pressed; the saved *Auto-rerun* value goes back last;
+3. server: waits for `state$ma` (20 s), re-asserts the saved `outcome_uid` (so the
+   outcome stays tied to its banked row) and the missing-results table, then
+   Step 3;
+4. browser: the Step 3 answers, the same way (the threshold boxes re-render after
+   the clinical question; the wizard shows one question at a time);
+5. server: `state$restoring` cleared; a summary modal — data rows, outcomes
+   restored, Step 2 / Step 3 values restored out of saved, the ids that would not
+   take (and the missing-results table, if it did not survive), and any notes. A
+   value counts as restored if its widget holds it **or the server received it**:
+   a wizard question that took effect and was then replaced by the next one did
+   its job.
+
+**The provenance guard during a restore.** Step 2 can analyse once on default arm
+values before the saved ones land; without care app.R's guard would read the
+second analysis as a different outcome, void the assessment and detach the outcome
+from its banked row. While `state$restoring` is TRUE the guard only *records* a
+new signature (`pma_outcome_guard_action()`, `R/session_server.R`); outside a
+restore its decisions are exactly what they were. A watchdog clears the flag if
+the browser never acknowledges (3 min).
+
+**Domain confirmations are not saved or restored**, for the reason in
+`pma_restorable_input_ids()`: a confirmation says "I have looked at what is on
+screen". The summary tells the reviewer to re-confirm. Forest / funnel display
+preferences are not saved either.
+
+Tests: `tests/testthat/test-session-io.R` (codec, build/parse/validate, bank
+rebuild on the sample dataset), `test-session-hardening.R` (follow-up / unit rows,
+hostile overlays, badge escaping, state validation, caps, type filtering, the
+guard's decision table) and `test-session-roundtrip.R` (save → load under
+`shiny::testServer()` reproduces `grade_obj()`'s rating).
+
 ### 3.4.12 Domain flowcharts (v0.5.1)
 
 Each of the five domains — Risk of Bias, Inconsistency, Indirectness, Imprecision,
@@ -2628,6 +2903,52 @@ app shows **only** the Guide's flowchart: it has no `rob_direction_check` contro
 its own, and no **default** caption mentions the five legacy direction rules or a
 two-level rule 5 — `tests/testthat/test-flowchart-ui.R` pins both. The legacy check is
 reached only through the 0.5.x rule set (§3.4.12b), which recaptions the chart.
+
+#### Answering a decision node from the chart, and no hover tooltip [unreleased]
+
+A decision node whose question an **existing** Step 3 input answers is operable
+from the chart. `pma_flowchart_node_inputs()` (`R/flowchart_nodes.R`) is the table:
+
+| node | input | choices |
+|---|---|---|
+| `pma-rob-node-dominance` | `rob_dominated_answer` | Auto / Yes / No |
+| `pma-rob-node-magnitude` | `rob_substantial_answer` | Auto / Yes / No |
+| `pma-impre-node-large` | `large_effect` | Auto / Yes (`implausible`) / No (`plausible`) |
+| `pma-incon-node-step3` | `subgroup_explained` | Yes / No |
+| `pma-pubias-node-q1` | `pubias_small_industry` | Yes / No |
+| `pma-pubias-node-registry` | `pubias_registry_complete` | Yes / No |
+| `pma-pubias-node-q3` | `pubias_funnel_asymmetry` | Auto (Egger) / Yes / No |
+| `pma-pubias-node-q4` | `pubias_unpublished` | Yes / No |
+
+Each row also names the node's Yes / No edges (whose lit state is the route's
+current answer), the output carrying the computed answer where there is one, and
+the rationale box a non-Auto answer needs. Nodes the package computes with no
+reviewer input (publication bias Q0, Inconsistency steps 1–2) and the Indirectness
+branches (four-way answers) are not in the table and stay plain.
+`pma_flowchart()` writes the rows of its figure as `data-pma-nodes`;
+`www/flowchart.js` turns each such node into a button (`role="button"`,
+`tabindex="0"`, an `aria-label` with the question, the current answer and the
+route, a dashed outline, a pencil mark, a hover / focus ring) **only while its
+input is on the page and not in a hidden conditional panel** — so a
+publication-bias question is operable while the wizard stands on it. Click, Enter
+or Space opens a popover with the question, the computed answer, the route and
+the choice buttons; a choice is set through the input's own Shiny binding, exactly
+as a click on the radio would be, and a non-Auto answer that needs a rationale
+moves focus to that box (opening its `<details>` if shut). Escape or a click
+outside closes it. The popover lives in `www/flowchart-popover.js`, loaded once in
+`<head>` through `pma_ux_dependency("flowchart-popover.js")`; it reads
+`flowchart.js`'s helpers from `window.pmaFlowchart`. A chart re-rendered while a
+popover is open takes the popover with it, and the next click treats it as
+closed. Styling is `www/pma-ux.css`, which reads the shell's tokens and
+defines none. `tests/testthat/test-flowchart-nodes-map.R` pins every node, edge,
+input, rationale and choice value against the figures and the Step 3 source.
+
+**The `<title>` tooltip is removed in the app.** Browsers show an SVG's `<title>`
+as a hover tooltip, and on these charts it covered the first node.
+`pma_flowchart_a11y_svg()` drops the element and moves its text to the `<svg>`'s
+`aria-label`, with the `<desc>` as `aria-describedby`; a visually hidden sentence
+(`.pma-sr-only`) explains the editable nodes. The package figures keep their
+`<title>`, which is right for a standalone file.
 
 ### 3.4.12b Rule set — the Core GRADE Guide or the pmatools 0.5.x rules [3.7.0]
 
@@ -3273,6 +3594,45 @@ rule still bites.
 Note that `www/shadcn.css` is inlined by `htmltools::includeCSS()` when the UI
 object is built, so editing it requires restarting the Shiny process. A browser
 reload alone re-serves the old stylesheet.
+
+### 4.1a Tokens beyond the base palette, and the dark theme [shell]
+
+`shadcn.css` `:root` also declares, for light:
+
+| tokens | use |
+|---|---|
+| `--cert-{high,moderate,low,vlow}-{bg,fg}` | every on-screen certainty badge. Same pastels as `--grade-*`, text darkened to ≥ 6:1 (the `--grade-*-fg` green and amber fail AA on their own pastel). `--grade-*` stays the exported SoF palette; `--aa-*-fg` are aliases. |
+| `--judg-{ns,s,vs}-{bg,fg}` | judgment chips: not serious / serious / very serious |
+| `--accent-{ok,warn,bad}` | status dots, bars, borders (≥ 3:1 on `--card`) |
+| `--success-*`, `--warn-*`, `--info-*` | notice surfaces (banners, rare-events card, Manual pill) |
+| `--focus-ring` | the keyboard focus outline |
+| `--figure-surface`, `--figure-foreground` | the white surface plots and flextable tables sit on |
+| `--space-1..6`, `--radius-sm/-lg/-pill`, `--text-xs..xl`, `--target-min` | scales for new rules |
+
+**Dark theme** (`www/theme.css`) redefines the palette in two identical blocks:
+`@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` for
+Auto, and `:root[data-theme="dark"]` for an explicit Dark. The boot script and
+`shell.js` keep `data-bs-theme` on `<html>` equal to the *effective* theme, so
+Bootstrap 5.3 components follow, and the widget overrides (selectize,
+DataTables, modals, accordions, tabs, notifications, form controls) key on
+`[data-bs-theme="dark"]`. The choice is stored in `localStorage` (`pma-theme`).
+Plot images and `.tabwid` tables keep their own colours and sit on
+`--figure-surface` with padding and a radius, because recolouring them would
+change what is exported. Inline light-background notes in the step modules are
+matched by attribute selector and given `--muted`.
+
+Measured contrast (WCAG 2.x): body text 17.9:1 light / 17.5:1 dark;
+`--muted-foreground` 6.1:1 light, 8.3:1 dark on `--card`; certainty chips
+6.1–9.7:1 light, 8.3–8.9:1 dark; focus ring 6.8:1 / 7.2:1.
+
+**Accessibility rules (both themes)**: `:focus-visible` outlines everywhere;
+small controls (`.btn-sm`, copy button, summary rows, stepper links, DataTables
+pagination, `<summary>`) at least 24px; `prefers-reduced-motion` shortens all
+animation and transition and makes smooth scrolling instant.
+
+**Mobile tab strip**: below 768px the Step 3 tab list snaps tab by tab;
+`shell.js` keeps the active tab centred and adds `pma-fade-left` /
+`pma-fade-right` (mask-image fades) only on a side with hidden tabs.
 
 ### 4.2 bslib theme
 

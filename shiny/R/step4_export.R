@@ -76,6 +76,18 @@ step4_ui <- function() {
       shiny::uiOutput("download_zip_ui")
     ),
 
+    # Save / load the whole review as one JSON file (R/session_server.R).
+    # Beside the ZIP because both are "take this away with you"; the ZIP is
+    # for readers, the session file is for picking the work up again.
+    pma_card(
+      title = "Session",
+      htmltools::p(class = "pma-card-subtitle",
+        paste0("Save the data, every Step 2 and Step 3 answer and the saved ",
+               "outcomes as a .json file, and load it later to carry on. ",
+               "Nothing is kept on the server.")),
+      pma_session_controls_ui()
+    ),
+
     pma_card(
       title = "How to cite",
       # THIS CARD IS THE ONE EXCEPTION TO THE APP'S HOUSE CITATION STYLE, and
@@ -158,7 +170,7 @@ step4_ui <- function() {
       )
       # The "pooling is only a small part of a systematic review" paragraph
       # used to be restated here, verbatim, from the Step 1 header. It is now
-      # EDU_COPY$intro_modal and is shown once at the start of the session.
+      # EDU_COPY$intro_banner, shown at the top of Step 1 until dismissed.
     ),
 
     pma_wizard_nav(current_step = 4)
@@ -166,6 +178,9 @@ step4_ui <- function() {
 }
 
 step4_server <- function(input, output, session, state) {
+
+  # Save / load session, for both the card above and the header menu.
+  pma_session_server(input, output, session, state)
 
   # ----- Multi-outcome Summary of Findings --------------------------------
   # state$outcomes is a named list of pmatools objects, banked automatically

@@ -49,12 +49,14 @@ options(pmatools.vendored_root = normalizePath(getwd(), winslash = "/"))
 local_files <- c(
   "R/educational_copy.R",
   "R/ui_helpers.R",
+  "R/app_shell.R",
   "R/outcome_bank.R",
   "R/outcome_provenance.R",
   "R/judgment_display.R",
   "R/plot_panels.R",
   "R/column_roles.R",
   "R/sof_display.R",
+  "R/step1_input.R", "R/step1_table_check.R", "R/step1_input_ui.R", "R/step2_layout.R",
   "R/step1_data.R",
   "R/step2_ma.R",
   "R/step3_threshold.R",
@@ -64,6 +66,9 @@ local_files <- c(
   "R/step3_verdict.R",
   "R/step3_summary_panel.R",
   "R/step3_grade.R",
+  "R/flowchart_nodes.R",
+  "R/session_codec.R", "R/session_io.R", "R/session_rebuild.R",
+  "R/session_summary.R", "R/session_server.R",
   "R/step4_export.R"
 )
 for (f in local_files) source(f, local = TRUE)
@@ -77,7 +82,12 @@ ui <- bslib::page_fluid(
     primary    = "#0f172a"
   ),
   htmltools::tags$head(
+    # The theme / banner boot script must stay first in <head>; the shell's
+    # stylesheets and scripts follow shadcn.css so they win on source order
+    # (R/app_shell.R).
+    pma_shell_boot(),
     htmltools::includeCSS("www/shadcn.css"),
+    pma_shell_assets(),
     # Tell the embedding parent page (yukifurukawa.jp/pmatools/) how tall the
     # content is. www/ is served from the app's root, so src is a bare filename.
     htmltools::tags$script(src = "embed-height.js"),
@@ -87,7 +97,9 @@ ui <- bslib::page_fluid(
     # pmaNotifyScrollTop() in embed-height.js is for.
     htmltools::tags$script(htmltools::HTML(
       "Shiny.addCustomMessageHandler('scroll_top', function(_msg){
-         window.scrollTo({top:0, behavior:'smooth'});
+         var still = window.matchMedia &&
+           window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+         window.scrollTo({top:0, behavior: still ? 'auto' : 'smooth'});
          if (typeof window.pmaNotifyScrollTop === 'function') { window.pmaNotifyScrollTop(); }
        });
        Shiny.addCustomMessageHandler('copy_to_clipboard', function(text){
@@ -119,22 +131,28 @@ ui <- bslib::page_fluid(
     ))
   ),
 
-  htmltools::div(
-    style = "padding: 1.5rem 0; border-bottom: 1px solid hsl(var(--border)); margin-bottom: 1rem;",
-    htmltools::h1("pmatools",
-                  style = "margin: 0; font-size: 1.5rem; display: inline-block;"),
-    htmltools::span(
-      style = "color: hsl(var(--muted-foreground)); font-size: 0.95rem; margin-left: 0.75rem;",
-      "pairwise meta-analysis with Core GRADE"
-    )
+  # Shiny's own top-of-page "pulse" is replaced by the shell's busy bar
+  # (pma_busy_bar()); the per-output spinners stay.
+  shiny::useBusyIndicators(spinners = TRUE, pulse = FALSE),
+
+  # The page shell (R/app_shell.R). The skip link must stay the first
+  # focusable element; the splash and the busy bar are fixed-position and
+  # take no room in the layout that embed-height.js measures.
+  pma_skip_link(),
+  pma_splash(),
+  pma_disconnect_notice(),
+  pma_busy_bar(),
+  pma_tour_steps(),
+  pma_app_header(),
+
+  htmltools::tags$main(
+    id = PMA_MAIN_ID, tabindex = "-1",
+    shiny::uiOutput("stepper_ui"),
+    shiny::uiOutput("step_body")
   ),
 
-  shiny::uiOutput("stepper_ui"),
-  shiny::uiOutput("step_body"),
-
-  htmltools::hr(),
-  htmltools::div(
-    style = "color: hsl(var(--muted-foreground)); font-size: 0.8rem; padding: 1rem 0;",
+  htmltools::tags$footer(
+    class = "pma-footer",
     htmltools::HTML(
       paste0("Powered by <a href='https://yukifurukawa.jp/pmatools/' ",
              "target='_blank'>yukifurukawa.jp/pmatools/</a>.")
@@ -144,7 +162,7 @@ ui <- bslib::page_fluid(
     # version of the tool you are citing. pma_pmatools_version() is the one
     # supported way to ask -- the app sources pmatools instead of installing
     # it, so utils::packageVersion() errors here.
-    htmltools::span(style = "margin-left: 0.5rem;",
+    htmltools::span(class = "pma-footer-version",
                     paste0("pmatools ", pma_pmatools_version()))
   )
 )
@@ -199,6 +217,9 @@ server <- function(input, output, session) {
     # previous outcome can be told apart from one given for this one.
     outcome_sig    = NULL,
     outcome_gen    = 1L,
+    # TRUE while Load session is putting a saved session back
+    # (R/session_server.R); the guard below then records, never voids.
+    restoring      = FALSE,
     # Stable identity of the outcome being rated, stamped onto the row it is
     # banked as (pma_upsert_outcome(), ui_helpers.R). It is what lets a rename
     # in Step 2 RELABEL the saved row instead of adding a second one. Derived
@@ -260,36 +281,15 @@ server <- function(input, output, session) {
   # Render the current step body
   output$step_body <- shiny::renderUI({
     switch(state$step,
-      `1` = step1_ui(),
+      # The "Before you start" banner heads Step 1 until the reviewer
+      # dismisses it; the dismissal is remembered in the browser, and the
+      # banner is hidden by CSS from then on (R/app_shell.R).
+      `1` = htmltools::tagList(pma_intro_banner(), step1_ui()),
       `2` = step2_ui(state),
       `3` = step3_ui(state),
       `4` = step4_ui(),
-      step1_ui()
+      htmltools::tagList(pma_intro_banner(), step1_ui())
     )
-  })
-
-  # ================== Orientation modal ==================
-  #
-  # Shown once, at the start of the session, and never again. The claim it
-  # carries used to head Step 1 as body copy, where it was reprinted on every
-  # return to the step and read by nobody.
-  #
-  # The guard is a session-scoped reactiveVal on purpose. localStorage or a
-  # cookie would suppress the modal for a returning reviewer, and a returning
-  # reviewer is a new session rating a new review, not someone who has already
-  # been told today. An observe() with no reactive dependency also fires only
-  # once, but the flag says so out loud and keeps that true if this ever gains
-  # a dependency.
-  intro_modal_shown <- shiny::reactiveVal(FALSE)
-  shiny::observe({
-    if (isTRUE(shiny::isolate(intro_modal_shown()))) return()
-    intro_modal_shown(TRUE)
-    shiny::showModal(shiny::modalDialog(
-      title     = EDU_COPY$intro_modal$title,
-      EDU_COPY$intro_modal$body,
-      easyClose = TRUE,
-      footer    = shiny::modalButton(EDU_COPY$intro_modal$dismiss)
-    ))
   })
 
   # Wire up each step's server logic
@@ -365,11 +365,13 @@ server <- function(input, output, session) {
 
   shiny::observeEvent(outcome_signature(), {
     sig <- outcome_signature()
-    if (is.na(sig)) return()
-    if (identical(state$outcome_sig, sig)) return()
-    changed <- !is.null(state$outcome_sig)
+    # pma_outcome_guard_action() (R/session_server.R): while a saved session
+    # is being restored, an intermediate analysis is recorded, never voided.
+    action <- pma_outcome_guard_action(state$outcome_sig, sig,
+                                       restoring = state$restoring)
+    if (identical(action, "ignore")) return()
     state$outcome_sig <- sig
-    if (!changed) return()   # first analysis of a fresh outcome, nothing to void
+    if (identical(action, "record")) return()
     begin_new_outcome(identity = FALSE)
     shiny::showNotification(
       paste0("This is a different outcome from the one Step 3 was answered ",

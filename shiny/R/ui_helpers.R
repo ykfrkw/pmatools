@@ -61,7 +61,7 @@ pma_card <- function(..., title = NULL, subtitle = NULL, id = NULL) {
 
 # Step header: the title, and nothing else. The descriptive paragraph and the
 # Step 1 "why this matters" note that used to render here are gone -- the
-# once-per-session claim is EDU_COPY$intro_modal (shown from app.R), and what
+# once-per-session claim is EDU_COPY$intro_banner (R/app_shell.R), and what
 # described a single control now sits beside that control.
 pma_step_header <- function(title) {
   htmltools::div(

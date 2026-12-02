@@ -145,26 +145,29 @@ step2_ui <- function(state = NULL) {
 
     pma_step_header(s$title),
 
+    pma_data_input_dependency(),
+
+    # Grid, not the old flex row: the columns are set in www/data-input.css
+    # (.pma-step2-layout). A flex sidebar with `shrink 1` was squeezed to
+    # ~180px at 1400px whenever the forest image's min-content width pushed
+    # back; a fixed 320px grid track cannot be, and the results track is
+    # minmax(0, 1fr) so it can never force a 375px phone to scroll sideways.
+    # Below 992px the two stack, configuration first. The collapse state is
+    # data-collapsed, flipped by www/data-input.js.
     htmltools::div(
-      class = "row",
-      style = "display: flex; gap: 1.5rem; flex-wrap: wrap;",
+      class = "pma-step2-layout", id = "pma_step2_layout",
+      `data-collapsed` = "false",
 
-      # Sidebar. `flex: 0 1 300px`, and each of the three numbers is load
-      # bearing:
-      #  * grow 0 - with `1` the sidebar took its share of every spare pixel,
-      #    so on a wide screen a column of short selects grew past 500px while
-      #    the forest plot next to it stayed small. The right pane is the one
-      #    that can use the room.
-      #  * shrink 1 - the sidebar MUST still be able to give width back. A
-      #    fixed `0 0` basis is what once made a 375px phone render a row wider
-      #    than the viewport and scroll the whole document sideways.
-      #  * basis 300px - below the width at which the accordion labels wrap,
-      #    and never above 100% of a phone viewport.
-      htmltools::div(
-        style = "flex: 0 1 300px;",
+      htmltools::tags$aside(
+        class = "pma-step2-config", id = "pma_step2_config",
+        `aria-label` = "Model configuration",
+        pma_step2_config_rail(),
         pma_card(
-          title = "Model configuration",
+          id = "pma_step2_config_card",
+          title = pma_step2_config_header(),
 
+          htmltools::div(
+          id = "pma_step2_config_body", class = "pma-step2-config-body",
           # Four accordion panels rather than one 120-line column of controls.
           # The order is the order the questions arise, and exactly one of them
           # is open at a time (see `open_panels` above).
@@ -333,16 +336,14 @@ step2_ui <- function(state = NULL) {
               "Auto-rerun on change (500ms debounce)",
               value = auto_rerun_default)
           )
+          )
         )
       ),
 
-      # Right pane. `min-width: min(480px, 100%)` rather than a flat 480px:
-      # the flat floor is what pushed the document past a 375px viewport once
-      # the two columns had wrapped onto separate rows. `flex: 1` against the
-      # sidebar's `flex: 0 ...` means every spare pixel on a wide screen lands
-      # here, which is where the forest plot is.
+      # Right pane: the minmax(0, 1fr) track, so every spare pixel on a wide
+      # screen lands here, which is where the forest plot is.
       htmltools::div(
-        style = "flex: 1; min-width: min(480px, 100%);",
+        class = "pma-step2-results",
         shiny::uiOutput("rare_events_panel"),
 
         # Before the first run the Results card is an empty tab strip, which

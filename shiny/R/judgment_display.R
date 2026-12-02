@@ -42,8 +42,11 @@ pma_certainty_badge <- function(label) {
     "Very Low" = htmltools::HTML("&#8853;&#9675;&#9675;&#9675;"),
     htmltools::HTML("")
   )
+  # The label is escaped: it can arrive from a loaded session file
+  # (R/session_rebuild.R validates it too), and only the symbol is markup.
   htmltools::span(class = paste("pma-badge", cls),
-                  htmltools::HTML(paste0(label, " ", as.character(symbol))))
+                  htmltools::HTML(paste0(htmltools::htmlEscape(label), " ",
+                                         as.character(symbol))))
 }
 
 # Downgrade chip - shows -0/-1/-2/-3 next to judgment badge.
@@ -423,12 +426,21 @@ pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
   ids <- on_ids
   ids <- ids[!is.na(ids) & nzchar(ids)]
   htmltools::tagList(
+    # Styles and popover script for the clickable decision nodes, linked once
+    # in <head> however many charts render (R/flowchart_nodes.R).
+    pma_ux_dependency("flowchart-popover.js"),
     htmltools::div(
       class = "pma-flowchart",
       # www/flowchart.js reads this and adds pma-fc-on to the named elements.
       # Empty when nothing is highlighted, which is a valid state, not a bug.
       `data-pma-path` = paste(ids, collapse = " "),
-      htmltools::HTML(svg)
+      # Which nodes answer an existing Step 3 input (R/flowchart_nodes.R);
+      # www/flowchart.js makes exactly those clickable. "" for none.
+      `data-pma-nodes` = pma_flowchart_nodes_json(figkey),
+      # The <title> tooltip is removed here, not in the package figure:
+      # see pma_flowchart_a11y_svg().
+      htmltools::HTML(pma_flowchart_a11y_svg(svg)),
+      pma_flowchart_edit_hint(figkey)
     ),
     if (!is.null(caption)) {
       htmltools::p(class = "pma-card-subtitle", caption)

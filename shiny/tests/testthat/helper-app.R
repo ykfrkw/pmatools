@@ -21,12 +21,14 @@
 # set of files app.R does - a file left off the list is a file whose parse
 # errors and top-level name collisions the suite would stop noticing.
 #
-# R/step2_ma.R and R/step3_grade.R are on the list for their UI halves only:
-# step2_ui() and step3_ui() are pure functions of `state` and can be rendered
-# to HTML and inspected (see test-step2-layout.R and
-# test-confirm-checkbox.R). Their other halves, step2_server() and
-# step3_server(), are merely defined here and never called - like
-# R/step1_data.R and R/step4_export.R, whose server functions need `input` /
+# R/step1_data.R, R/step2_ma.R and R/step3_grade.R are on the list for their
+# UI halves only: step1_ui(), step2_ui() and step3_ui() are pure functions of
+# `state` and can be rendered to HTML and inspected (see test-step1-input.R,
+# test-step2-layout.R and test-confirm-checkbox.R). The step1_input*.R,
+# step1_table_check.R and step2_layout.R files they build on are pure. Their
+# other halves, step1_server(), step2_server() and step3_server(), are merely
+# defined here and never called - like R/step4_export.R, whose server
+# functions need `input` /
 # `output` / `session` / `state` and a Shiny test harness this app does not
 # have.
 #
@@ -119,11 +121,20 @@ for (.stem in c("grade_vocabulary.R", "house_style.R", "domain_row.R",
 }
 rm(.stem)
 
-for (.f in c("R/ui_helpers.R", "R/outcome_bank.R", "R/outcome_provenance.R",
+# R/app_shell.R (the page shell: splash, header, banner, tour stops) is pure
+# chrome like R/ui_helpers.R and is tested by test-app-shell.R.
+for (.f in c("R/ui_helpers.R", "R/app_shell.R",
+             "R/outcome_bank.R", "R/outcome_provenance.R",
              "R/judgment_display.R", "R/plot_panels.R", "R/column_roles.R",
              "R/sof_display.R", "R/educational_copy.R", "R/step3_threshold.R",
              "R/step3_imprecision.R", "R/step3_pubias.R", "R/step3_reason.R",
-             "R/step3_verdict.R", "R/step3_summary_panel.R", "R/step2_ma.R", "R/step3_grade.R")) {
+             "R/step3_verdict.R", "R/step3_summary_panel.R",
+             "R/step1_input.R", "R/step1_table_check.R", "R/step1_input_ui.R",
+             "R/step2_layout.R", "R/step1_data.R",
+             "R/step2_ma.R", "R/step3_grade.R",
+             "R/flowchart_nodes.R", "R/session_codec.R", "R/session_io.R",
+             "R/session_rebuild.R", "R/session_summary.R",
+             "R/session_server.R")) {
   source(file.path(PMA_APP_ROOT, .f))
 }
 rm(.f)
