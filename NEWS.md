@@ -27,10 +27,21 @@ No rating changes; interface only.
 * **Flowcharts.** A decision node that a Step 3 question answers can be
   answered from the chart (click, or Enter/Space on a node marked with a
   pencil). The browser tooltip that covered the first node is gone.
+* **Guided tour** never moves between steps, so it cannot undo Step 3
+  confirmations; stops on other steps point at the stepper instead. If the
+  server has not started after 45 seconds the loading screen offers a Reload
+  button, and a dropped connection shows a notice offering to reload.
+* **Step 1 paste.** Only double quotes quote cells and `#` no longer starts a
+  comment, so labels like `O'Brien 2019` and `Trial #2` paste intact. A
+  single-quoted cell containing a comma now gives a clear message instead of
+  "duplicate 'row.names' are not allowed".
 * **Save / Load session** (Step 4 and the header): the data, every Step 2 and
   Step 3 answer and the saved outcomes as a versioned JSON file. Nothing is
   kept on the server; saved outcomes are re-rated on load, and domain
   confirmations must be ticked again.
+  Load session refuses or skips invalid content in an uploaded file (saved
+  judgments, state fields, more than 50 outcomes or too many rows) and never
+  clears the assessment partway through a restore.
 
 ## Bug fixes
 
