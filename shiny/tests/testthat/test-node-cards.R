@@ -74,9 +74,12 @@ test_that("the publication-bias wizard renders a card for all six nodes", {
   src <- paste(readLines(file.path(PMA_APP_ROOT, "R", "step3_pubias.R"),
                          warn = FALSE), collapse = "\n")
   nodes <- vapply(pma_flowchart_steps("pubias"), `[[`, "", "node")
-  for (node in nodes) {
-    expect_match(src, sprintf('"%s"', node), fixed = TRUE, info = node)
-  }
+  # The four asked nodes through the key -> node table; the two computed
+  # ones by name in the wizard.
+  expect_setequal(c(unname(STEP3_PUBIAS_NODE_FIG_IDS),
+                    "pma-pubias-node-q0", "pma-pubias-node-q2"), nodes)
+  expect_match(src, "PUBIAS_NODE_FIG_IDS <- STEP3_PUBIAS_NODE_FIG_IDS",
+               fixed = TRUE)
   # The two computed nodes are read-only cards; the four asked ones go
   # through the wizard's key -> node table.
   expect_match(src, 'step3_derived_card("pma-pubias-node-q0"', fixed = TRUE)

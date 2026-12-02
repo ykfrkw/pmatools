@@ -177,13 +177,25 @@ step3_node_facts_id <- function(node) {
     `aria-describedby` = paste0(id, "-badge ", id, "-status"),
     htmltools::div(
       class = "pma-dp-qhead",
-      htmltools::span(class = "pma-qbadge", id = paste0(id, "-badge"),
-                      htmltools::span(class = "pma-visually-hidden",
-                                      "Flowchart step "),
-                      step$badge),
+      # A button: it shows the node on the chart above (flowchart-cards.js
+      # scrolls the chart to it and pulses its ring).
+      htmltools::tags$button(type = "button", class = "pma-qbadge",
+                             id = paste0(id, "-badge"),
+                             `data-pma-show-node` = step$node,
+                             # The name a screen reader hears, and what
+                             # the card's aria-describedby reads out.
+                             `aria-label` = paste0("Flowchart step ",
+                                                   step$badge,
+                                                   ": show it on the chart"),
+                             htmltools::span(class = "pma-visually-hidden",
+                                             "Flowchart step "),
+                             step$badge),
       htmltools::span(class = "pma-dp-qtitle", id = paste0(id, "-title"),
                       step$title)),
     htmltools::p(class = "pma-node-status", id = paste0(id, "-status")),
+    # Off the route only: what a computed node would answer if the route
+    # reached it (R/step3_node_answers.R). Empty, and hidden, otherwise.
+    htmltools::p(class = "pma-node-ifreached", hidden = NA),
     ...)
 }
 
@@ -201,9 +213,11 @@ step3_node_card <- function(node, ..., examples = NULL) {
     examples)
 }
 
-# A read-only card for a node no widget answers. The answer itself is the
-# lit edge leaving the node, read off the chart by www/flowchart-cards.js,
-# so the card and the chart cannot disagree; the deciding numbers are the
+# A read-only card for a node no widget answers. The answer is worked out
+# on the server (R/step3_node_answers.R) and carried on the chart, from
+# which www/flowchart-cards.js copies it, so card and chart cannot
+# disagree; off the route the card shows only "Not reached on this route"
+# and what the node would answer if reached. The deciding numbers are the
 # rating's own facts (nodefacts_<node>), or `detail` when the caller
 # already has them (the publication-bias wizard's Q0 and k lines).
 step3_derived_card <- function(node, detail = NULL, ...) {

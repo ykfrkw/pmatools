@@ -69,25 +69,56 @@
   display: flex; align-items: center; gap: 0.45rem;
   font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;
 }
-/* ----- Section 3: answers beside the flowchart -------------------------
+/* ----- Section 3: the flowchart, then the answers ----------------------
  * step3_answers_pair() (R/step3_domain_page.R). The answers come first in
- * the DOM; below the two-column width the chart is moved above them, full
- * width and open. At or above it the chart sits in a right column (~45%)
- * and sticks while the answers scroll. Inside the WordPress iframe the
- * frame is as tall as the page, so the sticking is inert there; nothing
- * depends on it. The width is the SECTION's, through a container query, so
- * the certainty summary column beside the card is accounted for. 880px of
- * section is about a 1250px window with that column beside the card (the
- * section is the window less ~375px); at 1100 a 1400px window stayed in
- * one column. */
+ * the DOM; the chart is drawn above them (order: -1), full width and open.
+ *
+ * READABLE SIZE: every figure is 960 units wide and its smallest text (the
+ * edge labels) is 12 units, so the svg never renders narrower than 880px
+ * (all text at 11px or more;
+ * STEP3_CHART_MIN_WIDTH_PX, pinned by test-domain-page.R) and never wider
+ * than its natural 960px. Narrower than that, the chart scrolls sideways
+ * inside .pma-fc-scroll (the page itself does not), the hint shows, and
+ * "Open full size" puts it in a dialog (www/flowchart-cards.js).
+ *
+ * Beside the answers only when both fit: an 880px chart column and a 420px
+ * answers column, i.e. a section of at least 1320px (very wide screens).
+ * Only then is the chart sticky. The width is the SECTION's, through a
+ * container query, so the certainty summary column beside the card is
+ * accounted for. Inside the WordPress iframe the frame is as tall as the
+ * page, so sticking is inert there; nothing depends on it. */
 .pma-dp-section.pma-dp-answers { container-type: inline-size; }
 .pma-dp-pair { display: flex; flex-direction: column; gap: 0.75rem; }
 .pma-dp-col-answers, .pma-dp-col-chart { min-width: 0; }
 .pma-dp-col-chart { order: -1; }
 .pma-dp-col-chart .pma-flowchart { margin: 0; }
-@container (min-width: 880px) {
+.pma-fc-scroll {
+  overflow-x: auto; overscroll-behavior-x: contain; max-width: 100%;
+  border-radius: var(--radius);
+}
+.pma-fc-scroll:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring)); outline-offset: 2px;
+}
+.pma-fc-scroll .pma-flowchart svg,
+.pma-fc-dialog .pma-flowchart svg {
+  display: block; width: 100%; min-width: 880px; max-width: 960px;
+  margin: 0 auto;
+}
+.pma-fc-tools {
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.25rem;
+}
+.pma-fc-scroll-hint {
+  display: none; margin: 0 auto 0 0; font-size: 0.8rem;
+  color: hsl(var(--muted-foreground));
+}
+.pma-fc-scroll-hint::after { content: " \2194"; }
+@container (max-width: 899.98px) {
+  .pma-fc-scroll-hint { display: block; }
+}
+@container (min-width: 1320px) {
   .pma-dp-pair {
-    display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    display: grid; grid-template-columns: minmax(420px, 1fr) minmax(880px, 960px);
     align-items: start; gap: 1rem;
   }
   .pma-dp-col-chart {
@@ -96,6 +127,24 @@
   }
 }
 
+/* "Open full size": a native <dialog>, the whole viewport; inside the
+   WordPress iframe flowchart-cards.js anchors it at the chart instead. */
+.pma-fc-dialog {
+  width: 100vw; height: 100vh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; inset: 0;
+  background: hsl(var(--card)); color: hsl(var(--foreground));
+}
+.pma-fc-dialog.is-embedded { position: absolute; height: auto; bottom: auto; }
+.pma-fc-dialog::backdrop { background: hsl(var(--foreground) / 0.45); }
+.pma-fc-dialog-head {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.5rem; padding: 0.5rem 1rem; background: hsl(var(--card));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.pma-fc-dialog-head h2 { margin: 0; font-size: 1rem; }
+.pma-fc-dialog-body { padding: 1rem; overflow-x: auto; }
+
 /* Node cards (R/step3_node_cards.R). The badge is the same Q number
    www/flowchart.js draws on the node. */
 .pma-qbadge {
@@ -103,6 +152,10 @@
   min-width: 1.9rem; height: 1.5rem; padding: 0 0.35rem; flex: none;
   border-radius: 9999px; font-size: 0.75rem; font-weight: 700;
   background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+}
+button.pma-qbadge { border: 0; cursor: pointer; font-family: inherit; }
+button.pma-qbadge:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring)); outline-offset: 2px;
 }
 .pma-node-card { scroll-margin: 4rem 0; transition: box-shadow 0.15s ease; }
 .pma-node-card:focus { outline: none; }
@@ -130,6 +183,27 @@
 .pma-node-card.is-unreached .pma-node-answer { opacity: 0.65; }
 .pma-node-card.is-unreached .pma-qbadge {
   background: hsl(var(--muted-foreground));
+}
+/* Off the route, a computed card says only that, and what it would answer
+   if reached: its "Answer", source and numbers would contradict the status. */
+.pma-node-card.pma-node-derived.is-unreached .pma-node-source,
+.pma-node-card.pma-node-derived.is-unreached .pma-node-answer,
+.pma-node-card.pma-node-derived.is-unreached .pma-node-detail { display: none; }
+.pma-node-ifreached {
+  margin: 0 0 0.3rem; font-size: 0.82rem; color: hsl(var(--muted-foreground));
+}
+/* The node a question is waiting on: on the route, and asking. */
+.pma-node-card.is-pending {
+  border-left-color: var(--accent-warn);
+  background: var(--warn-bg);
+}
+.pma-node-card.is-pending .pma-node-status {
+  color: hsl(var(--foreground)); font-weight: 700;
+}
+.pma-node-card.is-pending .pma-node-status::before {
+  content: ""; display: inline-block; width: 0.55rem; height: 0.55rem;
+  margin-right: 0.35rem; border-radius: 9999px;
+  background: var(--accent-warn); vertical-align: 0.05rem;
 }
 .pma-node-derived { border-left-style: dashed; }
 .pma-node-source, .pma-node-answer, .pma-node-given {

@@ -20,6 +20,12 @@
  *   data-pma-nodes  JSON from pma_flowchart_nodes_json()
  *                   (R/flowchart_nodes.R): which nodes an existing Step 3
  *                   input answers, read here only to name the answer.
+ *   data-pma-answers  JSON from pma_flowchart_node_answers()
+ *                   (R/step3_node_answers.R): each node's answer on the
+ *                   route, worded on the server, or what it would answer
+ *                   if reached. Never read off the edge labels here.
+ *   data-pma-pending  the node a question is waiting on, if any: on the
+ *                   route though nothing of it is lit yet.
  *
  * The ids come from the package: each assessor records a `flow_path` fact
  * naming the nodes it traversed, and tests/testthat/test-flowchart-nodes.R
@@ -72,28 +78,27 @@
     return id ? wrap.querySelector('[id="' + id + '"]') : null;
   }
 
+  // A route exists once anything is lit, or once a question is waiting on
+  // a node (data-pma-pending: the publication-bias wizard's current node).
   function hasPath(wrap) {
-    return (wrap.getAttribute('data-pma-path') || '').trim().length > 0;
+    return (wrap.getAttribute('data-pma-path') || '').trim().length > 0 ||
+      !!wrap.getAttribute('data-pma-pending');
   }
 
-  // Where the route stands at one node: whether it was reached, and the
-  // label(s) of the lit edge(s) leaving it. A node's edges are named after
-  // it in every figure: pma-<fig>-node-<x> leaves by pma-<fig>-edge-<x>-*.
-  // Indirectness's shared nodes can leave by more than one lit edge, one per
-  // PICO branch that passed through, so the labels are joined.
+  // Where the route stands at one node. Reached = lit OR pending; only a
+  // node that is neither is off the route. The words come from the server
+  // (data-pma-answers, R/step3_node_answers.R): `answer` on the route,
+  // `if_reached` off it when the data say what the node would answer.
   function routeAt(wrap, nodeId) {
     var g = byId(wrap, nodeId);
-    var reached = !!(g && g.classList.contains(ON));
-    var prefix = nodeId.replace('-node-', '-edge-') + '-';
-    var edges = wrap.querySelectorAll('[id^="' + prefix + '"]');
-    var words = [];
-    for (var i = 0; i < edges.length; i++) {
-      if (!edges[i].classList.contains(ON)) continue;
-      var label = edges[i].querySelector('.pma-fc-edge-label');
-      var text = label ? (label.textContent || '').trim() : '';
-      if (text && words.indexOf(text) < 0) words.push(text);
-    }
-    return { reached: reached, answer: words.join(' / ') };
+    var pending = wrap.getAttribute('data-pma-pending') === nodeId;
+    var a = parsed(wrap, 'data-pma-answers')[nodeId] || {};
+    return {
+      reached: !!(g && g.classList.contains(ON)) || pending,
+      pending: pending,
+      answer: a.answer || '',
+      ifReached: a.if_reached || ''
+    };
   }
 
   function choiceLabel(spec, value) {
@@ -112,7 +117,8 @@
     }
     if (hasPath(wrap)) {
       var r = routeAt(wrap, nodeId);
-      parts.push(!r.reached ? 'Not reached on this route.'
+      parts.push(r.pending ? 'Your answer needed.'
+        : !r.reached ? 'Not reached on this route.'
         : (r.answer ? 'Route: ' + r.answer + '.' : 'On the route.'));
     }
     parts.push('Activate to go to its question.');

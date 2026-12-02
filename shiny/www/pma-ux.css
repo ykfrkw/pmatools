@@ -41,6 +41,22 @@
 .pma-flowchart g.pma-fc-step.pma-fc-hl > rect.pma-fc-ring,
 .pma-flowchart g.pma-fc-step:focus-visible > rect.pma-fc-ring,
 .pma-flowchart g.pma-fc-step:hover > rect.pma-fc-ring { visibility: visible; }
+/* A card's badge was pressed: the chart scrolls to the node and its ring
+   pulses for a moment (www/flowchart-cards.js removes the class). Still,
+   and simply shown, under reduced motion. */
+.pma-flowchart g.pma-fc-step.pma-fc-pulse > rect.pma-fc-ring {
+  visibility: visible;
+  animation: pma-fc-pulse 0.45s ease-in-out 4 alternate;
+}
+@keyframes pma-fc-pulse {
+  from { stroke-width: 4; opacity: 1; }
+  to   { stroke-width: 10; opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pma-flowchart g.pma-fc-step.pma-fc-pulse > rect.pma-fc-ring {
+    animation: none; stroke-width: 8;
+  }
+}
 .pma-flowchart g.pma-fc-node .pma-fc-badge circle {
   fill: hsl(var(--primary));
   stroke: hsl(var(--card));

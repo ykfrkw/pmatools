@@ -203,10 +203,18 @@ step3_pubias_server <- function(input, output, session, state,
     result = "Result"
   )
   # The figure node each wizard key stands for (inst/figures/pubias.svg).
-  PUBIAS_NODE_FIG_IDS <- c(q1 = "pma-pubias-node-q1",
-                           extra = "pma-pubias-node-registry",
-                           q3 = "pma-pubias-node-q3",
-                           q4 = "pma-pubias-node-q4")
+  PUBIAS_NODE_FIG_IDS <- STEP3_PUBIAS_NODE_FIG_IDS
+  # The figure node the wizard is waiting on: its current node while that
+  # node has no answer (a re-opened node is answered, and its card shows the
+  # answer). NULL on the result, before an analysis, or between questions.
+  pubias_pending_node <- shiny::reactive({
+    step3_pubias_pending_node(
+      pubias_node(),
+      list(q1 = input$pubias_small_industry,
+           extra = input$pubias_registry_complete,
+           q3 = input$pubias_funnel_asymmetry,
+           q4 = input$pubias_unpublished))
+  })
   # An answer as the card restates it: the words of the choice the reviewer
   # picked, not its stored code.
   .pubias_answer_label <- function(nd, value) {
@@ -255,6 +263,11 @@ step3_pubias_server <- function(input, output, session, state,
     pma_flowchart(
       PMA_FLOWCHART_FIGS[["Publication bias"]]$fig,
       on_ids = pubias_flow_ids(),
+      # The node the wizard waits on is on the route before anything of it
+      # is lit; its card reads "Your answer needed", not "Not reached".
+      pending = pubias_pending_node(),
+      extra = list("pma-pubias-node-q2" =
+                     step3_pubias_q2_known(pubias_k(), .rare_active())),
       # Under the 0.5.x rules this chart did not decide the judgment, and
       # that has to be said under it, not only in the closed notes.
       caption = pma_flowchart_legacy_note("Publication bias",

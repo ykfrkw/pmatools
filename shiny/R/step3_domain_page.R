@@ -85,20 +85,39 @@ step3_setting_card <- function(title, ..., examples = NULL) {
     examples)
 }
 
-# Section 3's body: the answers and the chart side by side. The answers come
-# first in the DOM (keyboard and reading order: the task, then the picture);
-# www/domain-page.css puts the chart first, full width and open, when the
-# page is too narrow for two columns, and keeps it in view beside the
-# answers when it is wide enough. `before` is an intro line above both
-# columns, `after` the full-width tail under them (forest and funnel plots).
+# Section 3's body: the chart and the answers. The answers come first in the
+# DOM (keyboard and reading order: the task, then the picture), but
+# www/domain-page.css draws the chart above them, full width, open and at a
+# readable size: the figures are 960 units wide and their smallest text (the
+# edge labels) is 12 units, so the chart is never drawn narrower than
+# STEP3_CHART_MIN_WIDTH_PX (all text at 11px
+# or more). On a page narrower than that the chart scrolls sideways in its
+# own box (`.pma-fc-scroll`, with a hint), and "Open full size" shows it in
+# a dialog (www/flowchart-cards.js). Only a very wide section puts the chart
+# beside the answers. `before` is an intro line above both, `after` the
+# full-width tail under them (forest and funnel plots).
+STEP3_CHART_MIN_WIDTH_PX <- 880L
+
 step3_answers_pair <- function(answers, chart, before = NULL, after = NULL) {
   htmltools::tagList(
     before,
     htmltools::div(
       class = "pma-dp-pair",
       htmltools::div(class = "pma-dp-col-answers", answers),
-      htmltools::div(class = "pma-dp-col-chart", role = "region",
-                     `aria-label` = "Decision flowchart", chart)),
+      htmltools::div(
+        class = "pma-dp-col-chart", role = "region",
+        `aria-label` = "Decision flowchart",
+        htmltools::div(
+          class = "pma-fc-tools",
+          htmltools::p(class = "pma-fc-scroll-hint",
+                       "Scroll the chart sideways"),
+          htmltools::tags$button(type = "button",
+                                 class = "btn btn-sm btn-secondary pma-fc-open",
+                                 `data-pma-fc-open` = "true",
+                                 "Open full size")),
+        htmltools::div(class = "pma-fc-scroll", tabindex = "0", role = "group",
+                       `aria-label` = "Decision flowchart, scrolls sideways",
+                       chart))),
     after)
 }
 

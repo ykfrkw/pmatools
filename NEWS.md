@@ -5,22 +5,29 @@
 No rating changes; interface only. Every input id is unchanged, so saved
 sessions load as before.
 
-* **The flowchart sits beside your answers, open.** Section 3 of every
-  domain page is now *Your answers and the flowchart*. On a wide page the
-  answers take the left column and the chart the right, sticky while you
-  scroll; on a narrow one the chart comes first, full width. The closed
-  *Show how this was decided* disclosure is gone, and Decision now holds the
-  facts table, the override and the confirmation.
+* **The flowchart is open, above your answers, and readable.** Section 3
+  of every domain page is now *Your answers and the flowchart*. The chart
+  comes first, full width, and is never drawn narrower than 880px, so its
+  smallest text stays at 11px or more. On a narrower screen it scrolls
+  sideways in its own box (the page does not), and *Open full size* shows
+  it in a full-screen dialog (Esc closes it). The closed *Show how this was
+  decided* disclosure is gone, and Decision now holds the facts table, the
+  override and the confirmation.
 * **One numbered card per decision node.** Every node of every chart has a
   Q1, Q2… badge, and the same badge marks its card. Nodes the data decide
   get a read-only *Answered from the data* card with the answer and the
   numbers behind it. Hover or focus a card and its node is ringed on the
   chart; hover a node and its card is marked; click a node (or press Enter)
-  and the page scrolls to its card. This replaces the 3.12.0 answer popover.
+  and the page scrolls to its card; press a card's badge and the chart
+  scrolls to its node, which pulses. This replaces the 3.12.0 answer
+  popover.
 * **Route state on the cards.** Each card says whether the route reaches it
-  and which way it went there. Cards the route skips are muted and labelled
-  *Not reached on this route*, and stay editable. The route updates in
-  place, without moving the page.
+  and what it answered there; the answers are worked out on the server, so
+  no card says just "reached". The question waiting for you reads *Your
+  answer needed*. Cards the route skips are muted, labelled *Not reached on
+  this route* and stay editable; a skipped computed card adds what it would
+  answer ("If reached: Yes (k = 17 ≥ 10)"). The route updates in place,
+  without moving the page.
 * **Publication bias**: the breadcrumb is folded into the cards. An answered
   question shows your answer and its *Change* link in its own card.
 * **Light only.** The Auto / Light / Dark toggle and the dark theme are

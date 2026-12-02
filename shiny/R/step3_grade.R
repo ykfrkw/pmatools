@@ -4213,10 +4213,12 @@ step3_server <- function(input, output, session, state) {
     g <- grade_obj()
     rule_set <- g[["rule_set", exact = TRUE]] %||% state$rule_set %||%
       STEP3_RULE_SET_DEFAULT
+    facts <- domain_fact_table(domain)
     tryCatch(pma_flowchart(spec$fig,
-                           on_ids = pma_flow_path_ids(domain_fact_table(domain)),
+                           on_ids = pma_flow_path_ids(facts),
                            caption = pma_flowchart_legacy_note(domain,
-                                                               rule_set)),
+                                                               rule_set),
+                           facts = facts),
              error = function(e) NULL)
   }
 

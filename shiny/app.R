@@ -68,7 +68,7 @@ local_files <- c(
   "R/glossary.R",
   "R/step3_evidence.R", "R/step3_evidence_answers.R", "R/step3_evidence_ui.R",
   "R/step3_domain_page.R", "R/step3_domain_page_server.R",
-  "R/step3_node_cards.R",
+  "R/step3_node_cards.R", "R/step3_node_answers.R",
   "R/step3_grade.R",
   "R/flowchart_nodes.R",
   "R/session_codec.R", "R/session_io.R", "R/session_rebuild.R",
