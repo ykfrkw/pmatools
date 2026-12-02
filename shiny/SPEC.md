@@ -87,6 +87,7 @@ shiny/
 │   ├── step3_summary_panel.R      # live certainty summary panel model + UI (§3.4.13a)
 │   ├── step4_export.R             # export/download module
 │   ├── ui_helpers.R               # shadcn-style chrome only (card, banner, stepper)
+│   ├── app_shell.R                # page shell: splash, busy bar, header, theme toggle, intro banner, tour stops (§3.1)
 │   ├── outcome_bank.R             # multi-outcome bank: uid, upsert, export set, modals
 │   ├── outcome_provenance.R       # signatures, staleness, per-outcome input registry
 │   ├── judgment_display.R         # certainty badges, verdicts, Core GRADE flowcharts
@@ -97,7 +98,11 @@ shiny/
 │   └── _pmatools/                 # GENERATED: staged copy of ../R, plus VERSION
 ├── _pmatools_inst/                # GENERATED: staged copy of ../inst
 ├── www/
-│   ├── shadcn.css                 # design tokens + component CSS
+│   ├── shadcn.css                 # design tokens (light) + component CSS
+│   ├── theme.css                  # dark-theme tokens + widget overrides; focus, target size, reduced motion (§4.1a)
+│   ├── shell.css                  # splash, busy bar, header, intro banner, tour, tab-strip fades (§3.1)
+│   ├── shell.js                   # theme toggle, splash hide, busy bar, banner dismissal, tab strip
+│   ├── tour.js                    # the guided tour (§3.1.2)
 │   ├── required-fields.js         # the two-tier required-field marking (§3.3.6)
 │   ├── flowchart.js               # lights up the branch each domain took
 │   ├── step3-ui.js                # summary-panel rows, aria-current, phone toggle; Why? state (§3.4.13a)
@@ -205,15 +210,51 @@ Four Step 3 outputs read it, all through the pure helpers in `R/step3_threshold.
 
 ### 3.1 Top-level chrome
 
-- **Header**: app title "pmatools — pairwise meta-analysis with GRADE", small nav with link to docs (pmatools README on GitHub) and shinyapps.io status.
+Built by `R/app_shell.R`; behaviour in `www/shell.js` and `www/tour.js`, styles
+in `www/shell.css` and `www/theme.css`.
+
+- **Skip link**: "Skip to content", the first focusable element, jumps to
+  `<main id="pma-main">`, which holds the stepper and the step body.
+- **Cold-start splash** (`pma_splash()`): static HTML in the UI, so it is in the
+  first response and visible while the websocket connects ("Starting the
+  analysis server — this can take up to 30 seconds on first visit" over an
+  animated skeleton). `shell.js` adds `pma-connected` to `<html>` on
+  `shiny:connected`; the splash fades out on that class and never comes back.
+  It is `position: fixed`, so it takes no room in the layout embed-height.js
+  measures. It cannot cover the time before shinyapps.io serves the app's
+  HTML at all — that wait shows shinyapps.io's own page. If the websocket has
+  not connected after `PMA_SPLASH_SLOW_MS` (45 s), `pma-splash-slow` reveals
+  "Still starting… This is taking longer than usual" and a **Reload** button.
+- **Lost connection** (`pma_disconnect_notice()`): a static, `hidden`
+  `role="alert"` notice that `shell.js` un-hides on `shiny:disconnected` —
+  only after the app had connected — saying the connection was lost and
+  offering **Reload**. Fixed, above Shiny's own grey overlay.
+- **Busy bar** (`pma_busy_bar()`): a 3px indeterminate line along the top edge,
+  shown 250ms after `shiny:busy` and hidden on `shiny:idle`. It replaces
+  Shiny's own "pulse" (`useBusyIndicators(pulse = FALSE)`); the per-output
+  spinners stay. Static (not animated) under `prefers-reduced-motion`.
+- **Header**: "pmatools" and the tagline, then a **Tour** button, the
+  **Session** menu when `pma_session_menu_ui()` exists (guarded by
+  `exists()`; built in `R/session_server.R`), and the theme toggle
+  (**Auto / Light / Dark**, `aria-pressed` buttons; §4.1a). The Session menu is
+  a `<details>`: `shell.css` styles its summary like the Tour button and floats
+  its content as a right-aligned dropdown panel (left-aligned below 576px)
+  instead of letting it push the header taller; `shell.js` closes any open
+  header `<details>` on Esc (focus back to its summary) and on a click outside.
 - **Stepper**: horizontal 4-step indicator under the header. Steps shown as: `1 Data — 2 Meta-analysis — 3 GRADE — 4 Export`. Current step bold + filled circle; completed steps green check; future steps muted.
 - **Footer**: small print "Powered by yukifurukawa.jp/pmatools/", followed by the running pmatools version from `pma_pmatools_version()` (`R/ui_helpers.R`). The version is footer chrome because it belongs to the whole session, not to one step; it was previously reachable only by opening Step 2's "Text results" tab, which is no place to look for the version of the tool you are about to cite.
 
-#### 3.1.1 Orientation modal
+**embed-height.js skips fixed-position children of `<body>`** when it measures
+the content: the splash, the busy bar, the tour backdrop, Shiny's notification
+panel and modal backdrops are viewport-sized, and counting them pins the
+WordPress iframe to its own height.
 
-`EDU_COPY$intro_modal` (title / body / dismiss) is shown from `app.R`'s server
-body with `showModal(modalDialog(...))`, **once per session**, before the
-reviewer touches anything.
+#### 3.1.1 "Before you start" banner
+
+`EDU_COPY$intro_banner` (title / body / dismiss / tour) is rendered by
+`pma_intro_banner()` at the top of Step 1, above `step1_ui()`, from `app.R`'s
+`step_body` switch. It replaced a blocking modal: the modal stood between a
+first-time visitor and a page they had not yet seen, and was dismissed unread.
 
 It carries the one claim in the app that is about the work *around* the
 analysis: statistical pooling is a small part of a systematic review and
@@ -223,22 +264,48 @@ and risk-of-bias assessment, all completed before the analysis.
 
 **The first sentence names the whole activity, then abbreviates it.** It reads
 "a systematic review and meta-analysis (SR&MA)", not "a systematic review":
-the modal is the one place the app says what the reviewer is doing, and the
+the banner is the one place the app says what the reviewer is doing, and the
 sentences after it already use `SR&MA`, so the expansion has to come first or
 the abbreviation arrives undefined.
 
-Two rules:
+Rules:
 
-- **Session-scoped guard, never client storage.** A `reactiveVal(FALSE)` in the
-  server body. No `localStorage`, no cookie: a returning reviewer is a new
-  session rating a new review, not someone who has already been told today.
-- **It must not re-appear on a step change.** The guard is set before the modal
-  is shown, and the observer that shows it takes no reactive dependency on
-  `state$step`.
+- **Dismissal is remembered per browser**, in `localStorage`
+  (`pma-intro-dismissed`), every access in try/catch. The boot script in
+  `<head>` puts `pma-intro-dismissed` on `<html>` before first paint, and CSS
+  hides the banner on that class — so a dismissed banner never flashes, and
+  the server never needs to know. With storage blocked the banner simply shows.
+- It is a `<section>` labelled by its heading; the dismiss button is named
+  "Dismiss: Before you start" and hands focus to the Step 1 heading.
+- It carries a **"Take a 60-second tour"** button (§3.1.2).
 
 The text was formerly `EDU_COPY$steps$step1$why`, rendered as body copy at the
 top of Step 1 and restated verbatim in Step 4's "How to cite" card. Both copies
 are gone.
+
+#### 3.1.2 Guided tour
+
+Started from the banner or the header's Tour button. `pma_tour_steps()` emits
+the stops as a hidden `<ol id="pma-tour-steps">`: copy from `EDU_COPY$tour`,
+targets from `PMA_TOUR_TARGETS` (step 1–4, a CSS selector list, and an
+optional fallback selector). Seven stops: Load data → the stepper → Run
+analysis → the Step 3 tab strip → the certainty summary panel → a Why? block
+→ Download ZIP.
+
+- **The tour never changes step and never clicks anything in the app.**
+  Leaving Step 3 rebuilds it, and its domain confirmations are deliberately
+  not restored on rebuild (§3.4.10a), so a tour that walked the stepper would
+  turn "Certainty 6/6" into 0/6 and re-lock the Step 4 export. A stop whose
+  element is on screen is spotlit; a stop on another step spotlights that
+  step's stepper link with "This is on Step N (Name)…". It does not open a
+  Step 3 tab for the Why? stop either (that marks the tab visited); on
+  Configuration that stop falls back to the tab strip. `test-app-shell.R`
+  asserts `tour.js` contains no `.click()`.
+- Closing returns focus to the opener.
+- The dialog is `role="dialog"`, `aria-modal`, with its text in an
+  `aria-live="polite"` region. Esc closes, ←/→ move, Tab is trapped.
+- Spotlight and dialog are positioned in document coordinates (not fixed):
+  inside the WordPress iframe the frame is as tall as the content.
 
 ### 3.2 Step 1 — Data
 
@@ -260,7 +327,7 @@ The title, and nothing else — `pma_step_header(EDU_COPY$steps$step1$title)`.
 open with a `$what` paragraph describing the step and, on Step 1, a `$why`
 note; all five fields are deleted. The paragraphs were re-read on every visit
 to the step, pushed the first control below the fold, and said much the same
-thing four times. What was genuinely once-per-session became §3.1.1's modal;
+thing four times. What was genuinely once-per-session became §3.1.1's banner;
 what described a single control now sits beside that control.
 
 #### 3.2.3 Inputs
@@ -403,7 +470,7 @@ When the user clicks **Next →**:
 
 #### 3.2.5 Why this matters
 
-Not a screen. The Step 1 "why this matters" copy is §3.1.1's once-per-session modal.
+Not a screen. The Step 1 "why this matters" copy is §3.1.1's banner.
 
 ### 3.3 Step 2 — Meta-analysis
 
@@ -1604,7 +1671,7 @@ under a control, read while the reviewer decides that control; past one desktop
 line it stops being read. `EDU_COPY_SUBTITLE_FIELDS` /
 `EDU_COPY_SUBTITLE_WORD_CAP` (`R/educational_copy.R`) name the copy-deck strings
 that render as one and pin the cap; `test-edu-copy.R` asserts it. Step headers
-and the intro modal are deliberately outside the registry, and the comment
+and the intro banner are deliberately outside the registry, and the comment
 there says why. The `multi_outcome` strings joined it in 0.5.1, when the
 press-to-save model they described was deleted (§3.4.14) — they were exempted
 as "a later phase owns them", and that phase has now happened. There were four;
@@ -3375,6 +3442,45 @@ rule still bites.
 Note that `www/shadcn.css` is inlined by `htmltools::includeCSS()` when the UI
 object is built, so editing it requires restarting the Shiny process. A browser
 reload alone re-serves the old stylesheet.
+
+### 4.1a Tokens beyond the base palette, and the dark theme [shell]
+
+`shadcn.css` `:root` also declares, for light:
+
+| tokens | use |
+|---|---|
+| `--cert-{high,moderate,low,vlow}-{bg,fg}` | every on-screen certainty badge. Same pastels as `--grade-*`, text darkened to ≥ 6:1 (the `--grade-*-fg` green and amber fail AA on their own pastel). `--grade-*` stays the exported SoF palette; `--aa-*-fg` are aliases. |
+| `--judg-{ns,s,vs}-{bg,fg}` | judgment chips: not serious / serious / very serious |
+| `--accent-{ok,warn,bad}` | status dots, bars, borders (≥ 3:1 on `--card`) |
+| `--success-*`, `--warn-*`, `--info-*` | notice surfaces (banners, rare-events card, Manual pill) |
+| `--focus-ring` | the keyboard focus outline |
+| `--figure-surface`, `--figure-foreground` | the white surface plots and flextable tables sit on |
+| `--space-1..6`, `--radius-sm/-lg/-pill`, `--text-xs..xl`, `--target-min` | scales for new rules |
+
+**Dark theme** (`www/theme.css`) redefines the palette in two identical blocks:
+`@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` for
+Auto, and `:root[data-theme="dark"]` for an explicit Dark. The boot script and
+`shell.js` keep `data-bs-theme` on `<html>` equal to the *effective* theme, so
+Bootstrap 5.3 components follow, and the widget overrides (selectize,
+DataTables, modals, accordions, tabs, notifications, form controls) key on
+`[data-bs-theme="dark"]`. The choice is stored in `localStorage` (`pma-theme`).
+Plot images and `.tabwid` tables keep their own colours and sit on
+`--figure-surface` with padding and a radius, because recolouring them would
+change what is exported. Inline light-background notes in the step modules are
+matched by attribute selector and given `--muted`.
+
+Measured contrast (WCAG 2.x): body text 17.9:1 light / 17.5:1 dark;
+`--muted-foreground` 6.1:1 light, 8.3:1 dark on `--card`; certainty chips
+6.1–9.7:1 light, 8.3–8.9:1 dark; focus ring 6.8:1 / 7.2:1.
+
+**Accessibility rules (both themes)**: `:focus-visible` outlines everywhere;
+small controls (`.btn-sm`, copy button, summary rows, stepper links, DataTables
+pagination, `<summary>`) at least 24px; `prefers-reduced-motion` shortens all
+animation and transition and makes smooth scrolling instant.
+
+**Mobile tab strip**: below 768px the Step 3 tab list snaps tab by tab;
+`shell.js` keeps the active tab centred and adds `pma-fade-left` /
+`pma-fade-right` (mask-image fades) only on a side with hidden tabs.
 
 ### 4.2 bslib theme
 

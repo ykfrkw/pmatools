@@ -31,9 +31,47 @@
   --grade-low-bg:       #f8edd7;  --grade-low-fg:       #daa521;
   --grade-vlow-bg:      #e8d0d0;  --grade-vlow-fg:      #8b0000;
 
-  --rob-low-bg:    var(--grade-high-bg);    --rob-low-fg:    var(--grade-high-fg);
-  --rob-some-bg:   var(--grade-low-bg);     --rob-some-fg:   var(--grade-low-fg);
-  --rob-high-bg:   var(--grade-vlow-bg);    --rob-high-fg:   var(--grade-vlow-fg);
+  --rob-low-bg:    var(--cert-high-bg);     --rob-low-fg:    var(--cert-high-fg);
+  --rob-some-bg:   var(--cert-low-bg);      --rob-some-fg:   var(--cert-low-fg);
+  --rob-high-bg:   var(--cert-vlow-bg);     --rob-high-fg:   var(--cert-vlow-fg);
+
+  /* Certainty and judgment colours FOR TEXT ON SCREEN. The --grade-* pair
+     above is the exported SoF palette, and two of its foregrounds (green,
+     amber) fall short of WCAG AA on their own pastel; these keep the pastel
+     and darken the text to >= 6:1. Every on-screen chip, badge and pill reads
+     these. www/theme.css redefines them for the dark theme. */
+  --cert-high-bg:     #d7e8d3;  --cert-high-fg:     #1b5e1a;
+  --cert-moderate-bg: #cccce9;  --cert-moderate-fg: #01008b;
+  --cert-low-bg:      #f8edd7;  --cert-low-fg:      #7a4f00;
+  --cert-vlow-bg:     #e8d0d0;  --cert-vlow-fg:     #7a0000;
+  /* Judgment chips: Not serious / Serious / Very serious. */
+  --judg-ns-bg: var(--cert-high-bg);  --judg-ns-fg: var(--cert-high-fg);
+  --judg-s-bg:  var(--cert-low-bg);   --judg-s-fg:  var(--cert-low-fg);
+  --judg-vs-bg: var(--cert-vlow-bg);  --judg-vs-fg: var(--cert-vlow-fg);
+  /* Status accents: bars, dots and borders (non-text, >= 3:1 on --card). */
+  --accent-ok:   #2e7d32;
+  --accent-warn: #a86b00;
+  --accent-bad:  #8b0000;
+  /* Notice surfaces. */
+  --success-bg: var(--cert-high-bg);  --success-fg: var(--cert-high-fg);
+  --warn-bg:    #fff8e6;  --warn-fg: #7a4f00;  --warn-border: #efd99c;
+  --info-bg:    #dbeafe;  --info-fg: #1e3a8a;  --info-border: #93c5fd;
+  /* Keyboard focus ring, separate from --ring so it can be a hue that reads
+     against both the page and a dark primary button. */
+  --focus-ring: 221 83% 45%;
+  /* Plots and flextable tables are drawn on white; this is the surface they
+     sit on in either theme. */
+  --figure-surface: #ffffff;
+  --figure-foreground: #111827;
+  --shadow-color: 222 47% 11%;
+
+  /* Spacing, radius and type scales for new rules. */
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem;
+  --space-4: 1rem;    --space-5: 1.5rem; --space-6: 2rem;
+  --radius-sm: 0.25rem; --radius-lg: 0.75rem; --radius-pill: 9999px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem;
+  --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --target-min: 24px;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
                "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -108,12 +146,12 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
 .pma-step2-actions .form-check { margin-bottom: 0; }
 
 #rare-events-detected-card {
-  background: #fff8e6;
-  border-color: #efd99c;
-  box-shadow: inset 4px 0 0 #d99a21;
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  box-shadow: inset 4px 0 0 var(--accent-warn);
 }
 #rare-events-detected-card .pma-card-header {
-  color: #111827;
+  color: hsl(var(--foreground));
 }
 #rare-events-detected-card .selectize-control,
 #rare-events-detected-card .selectize-input {
@@ -156,10 +194,14 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
   white-space: normal;
   text-align: center;
 }
-.pma-badge.grade-high     { background: var(--grade-high-bg);     color: var(--grade-high-fg); }
-.pma-badge.grade-moderate { background: var(--grade-moderate-bg); color: var(--grade-moderate-fg); }
-.pma-badge.grade-low      { background: var(--grade-low-bg);      color: var(--grade-low-fg); }
-.pma-badge.grade-vlow     { background: var(--grade-vlow-bg);     color: var(--grade-vlow-fg); }
+.pma-badge.grade-high     { background: var(--cert-high-bg);     color: var(--cert-high-fg); }
+.pma-badge.grade-moderate { background: var(--cert-moderate-bg); color: var(--cert-moderate-fg); }
+.pma-badge.grade-low      { background: var(--cert-low-bg);      color: var(--cert-low-fg); }
+.pma-badge.grade-vlow     { background: var(--cert-vlow-bg);     color: var(--cert-vlow-fg); }
+/* Downgrade chips (pma_downgrade_chip()) read the judgment tokens. */
+.pma-badge.pma-chip.grade-high { background: var(--judg-ns-bg); color: var(--judg-ns-fg); }
+.pma-badge.pma-chip.grade-low  { background: var(--judg-s-bg);  color: var(--judg-s-fg); }
+.pma-badge.pma-chip.grade-vlow { background: var(--judg-vs-bg); color: var(--judg-vs-fg); }
 /* "Not rated": an outcome no study reported. Grey on purpose -- it is not a
    fifth rung under Very low, it is the absence of a rating, and borrowing any
    of the four GRADE colours would put it on that scale. */
@@ -175,14 +217,14 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
 .pma-step:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
 .pma-step.current { color: hsl(var(--foreground)); font-weight: 600;
                     background: hsl(var(--muted)); }
-.pma-step.done    { color: var(--grade-high-fg); }
+.pma-step.done    { color: var(--success-fg); }
 .pma-step .num    { width: 1.4rem; height: 1.4rem; border-radius: 9999px;
                      display: inline-flex; align-items: center; justify-content: center;
                      background: hsl(var(--muted)); font-weight: 600; }
 .pma-step.current .num { background: hsl(var(--primary));
                           color: hsl(var(--primary-foreground)); }
-.pma-step.done    .num { background: var(--grade-high-bg);
-                          color: var(--grade-high-fg); }
+.pma-step.done    .num { background: var(--success-bg);
+                          color: var(--success-fg); }
 .pma-step .sep    { color: hsl(var(--muted-foreground)); margin: 0 0.15rem;
                     align-self: center; }
 /* Action-link styling: kill default underline, keep colours from .pma-step */
@@ -194,7 +236,7 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
    links that let a "still to confirm" message be clicked rather than read.
    --------------------------------------------------------------------------- */
 .pma-tab-mark { margin-left: 0.35rem; font-size: 0.85em; }
-.pma-tab-mark-done { color: var(--grade-high-fg); }
+.pma-tab-mark-done { color: var(--success-fg); }
 .pma-tab-mark-seen { color: hsl(var(--muted-foreground)); font-size: 0.6em;
                      vertical-align: middle; }
 .pma-progress-badge {
@@ -227,9 +269,9 @@ a.pma-domain-jump { font-weight: 600; text-decoration: underline; }
 
 /* Banner */
 .pma-banner {
-  background: var(--grade-low-bg);
-  border-left: 4px solid var(--grade-low-fg);
-  color: var(--grade-low-fg);
+  background: var(--warn-bg);
+  border-left: 4px solid var(--accent-warn);
+  color: var(--warn-fg);
   padding: 0.7rem 1rem;
   border-radius: var(--radius);
   margin-bottom: 0.75rem;
@@ -239,9 +281,9 @@ a.pma-domain-jump { font-weight: 600; text-decoration: underline; }
 /* Success variant of .pma-banner: same shape and weight, green accent. Step 1
    confirms a load in the same visual language as the warnings beside it. */
 .pma-banner-success {
-  background: var(--grade-high-bg);
-  border-left-color: var(--grade-high-fg);
-  color: var(--grade-high-fg);
+  background: var(--success-bg);
+  border-left-color: var(--accent-ok);
+  color: var(--success-fg);
 }
 
 /* Risk-of-bias analysis set (Core GRADE Guide Fig 7-2).
@@ -256,7 +298,7 @@ a.pma-domain-jump { font-weight: 600; text-decoration: underline; }
   gap: 0.5rem;
   background: hsl(var(--muted));
   border: 1px solid hsl(var(--border));
-  border-left: 3px solid var(--grade-low-fg);
+  border-left: 3px solid var(--accent-warn);
   border-radius: var(--radius);
   padding: 0.45rem 0.85rem;
   margin-bottom: 1rem;
@@ -884,7 +926,7 @@ table.dataTable th { background: hsl(var(--muted)); }
   left: 0.12rem;
   top: 0.11rem;
   background: white;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 1px 3px hsl(var(--shadow-color) / 0.25);
   transition: transform 0.15s ease;
 }
 .pma-switch-row .checkbox > label > input[type="checkbox"]:checked {
@@ -1125,9 +1167,9 @@ details > summary {
      shape as the filled ones and only the fill distinguishes them. */
   border: 1px solid hsl(var(--muted-foreground) / 0.55);
 }
-.pma-tab-status-green   { background: var(--grade-high-fg); }
-.pma-tab-status-amber   { background: var(--grade-low-fg); }
-.pma-tab-status-red     { background: var(--grade-vlow-fg); }
+.pma-tab-status-green   { background: var(--accent-ok); }
+.pma-tab-status-amber   { background: var(--accent-warn); }
+.pma-tab-status-red     { background: var(--accent-bad); }
 .pma-tab-status-unknown { background: transparent; }
 
 /* A colour difference alone fails a reader who cannot see it, and the title
@@ -1151,9 +1193,11 @@ details > summary {
    their colours.
    --------------------------------------------------------------------------- */
 :root {
-  --aa-high-fg: #1b5e1a;   /* about 6:1 on --grade-high-bg */
-  --aa-low-fg:  #7a4f00;   /* about 6:1 on --grade-low-bg  */
-  --aa-vlow-fg: #7a0000;   /* about 7:1 on --grade-vlow-bg */
+  /* Aliases of the --cert-*-fg tokens at the top of this file, which every
+     badge now reads; kept so the rules below need not change. */
+  --aa-high-fg: var(--cert-high-fg);
+  --aa-low-fg:  var(--cert-low-fg);
+  --aa-vlow-fg: var(--cert-vlow-fg);
 }
 .pma-verdict-card .pma-badge.grade-high,
 .pma-cert-summary .pma-badge.grade-high { color: var(--aa-high-fg); }
@@ -1192,9 +1236,10 @@ details > summary {
 }
 .pma-mode-auto   { color: hsl(var(--muted-foreground));
                    border-color: hsl(var(--border)); background: hsl(var(--card)); }
-.pma-mode-manual { color: #1e3a8a; background: #dbeafe; border-color: #93c5fd; }
-.pma-review-done { color: var(--aa-high-fg); background: var(--grade-high-bg); }
-.pma-review-todo { color: var(--aa-low-fg);  background: var(--grade-low-bg); }
+.pma-mode-manual { color: var(--info-fg); background: var(--info-bg);
+                   border-color: var(--info-border); }
+.pma-review-done { color: var(--aa-high-fg); background: var(--cert-high-bg); }
+.pma-review-todo { color: var(--aa-low-fg);  background: var(--cert-low-bg); }
 
 /* The Why? panel. Quieter than a form <details>: it holds reasoning, not
    answers. */
@@ -1239,7 +1284,7 @@ details.pma-why > summary.pma-why-summary:focus-visible {
   border-radius: var(--radius);
   padding: 0.5rem 0.75rem;
   margin-bottom: 0.75rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px hsl(var(--shadow-color) / 0.08);
   font-size: 0.85rem;
   max-width: 100%;
 }

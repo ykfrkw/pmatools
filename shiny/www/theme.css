@@ -1,0 +1,254 @@
+/* theme.css — the dark theme, and the accessibility rules every page shares.
+ *
+ * Reads: the tokens declared on :root in shadcn.css (light values). This file
+ * redefines them for dark, in two places that must stay identical:
+ *   - under @media (prefers-color-scheme: dark), guarded by
+ *     :root:not([data-theme="light"]), for "Auto" when the system is dark;
+ *   - under :root[data-theme="dark"], for an explicit "Dark".
+ * data-theme is written by the boot script in R/app_shell.R and by the theme
+ * toggle in shell.js, which also mirror the effective theme into
+ * data-bs-theme so Bootstrap 5.3's own components follow.
+ *
+ * Then, theme-independent: focus rings, target sizes, reduced motion.
+ *
+ * Admission rule: a rule belongs here if it exists only because of the dark
+ * theme or an accessibility criterion that applies app-wide. Styles for the
+ * shell's own pieces (splash, header, banner, tour) go in shell.css; styles
+ * for a step's components go in shadcn.css and read tokens, never hex.
+ */
+
+/* ---- Dark tokens (Auto, system dark) ------------------------------------ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: 222 47% 7%;   --foreground: 210 40% 96%;
+    --card: 222 40% 10%;        --card-foreground: 210 40% 96%;
+    --primary: 210 40% 96%;     --primary-foreground: 222 47% 11%;
+    --secondary: 217 33% 18%;   --secondary-foreground: 210 40% 96%;
+    --muted: 217 33% 16%;       --muted-foreground: 215 20% 70%;
+    --accent: 217 33% 18%;      --accent-foreground: 210 40% 96%;
+    --destructive: 0 72% 51%;   --destructive-foreground: 210 40% 98%;
+    --border: 217 25% 30%;      --input: 217 25% 30%;
+    --ring: 213 94% 68%;        --focus-ring: 213 94% 68%;
+    --shadow-color: 0 0% 0%;
+    --grade-high-bg: #163a1f;     --grade-high-fg: #9be39a;
+    --grade-moderate-bg: #24275c; --grade-moderate-fg: #c3c6ff;
+    --grade-low-bg: #3d2c0a;      --grade-low-fg: #f5cd73;
+    --grade-vlow-bg: #451818;     --grade-vlow-fg: #ffb3b3;
+    --cert-high-bg: #163a1f;      --cert-high-fg: #9be39a;
+    --cert-moderate-bg: #24275c;  --cert-moderate-fg: #c3c6ff;
+    --cert-low-bg: #3d2c0a;       --cert-low-fg: #f5cd73;
+    --cert-vlow-bg: #451818;      --cert-vlow-fg: #ffb3b3;
+    --accent-ok: #5cc46a; --accent-warn: #e0a93a; --accent-bad: #f07a7a;
+    --warn-bg: #2e2410;  --warn-fg: #f5cd73;  --warn-border: #6b5320;
+    --info-bg: #172a4d;  --info-fg: #bfdbfe;  --info-border: #3b5b8f;
+    --link: #93c5fd;
+    color-scheme: dark;
+  }
+}
+
+/* ---- Dark tokens (explicit Dark) — keep identical to the block above ---- */
+:root[data-theme="dark"] {
+  --background: 222 47% 7%;   --foreground: 210 40% 96%;
+  --card: 222 40% 10%;        --card-foreground: 210 40% 96%;
+  --primary: 210 40% 96%;     --primary-foreground: 222 47% 11%;
+  --secondary: 217 33% 18%;   --secondary-foreground: 210 40% 96%;
+  --muted: 217 33% 16%;       --muted-foreground: 215 20% 70%;
+  --accent: 217 33% 18%;      --accent-foreground: 210 40% 96%;
+  --destructive: 0 72% 51%;   --destructive-foreground: 210 40% 98%;
+  --border: 217 25% 30%;      --input: 217 25% 30%;
+  --ring: 213 94% 68%;        --focus-ring: 213 94% 68%;
+  --shadow-color: 0 0% 0%;
+  --grade-high-bg: #163a1f;     --grade-high-fg: #9be39a;
+  --grade-moderate-bg: #24275c; --grade-moderate-fg: #c3c6ff;
+  --grade-low-bg: #3d2c0a;      --grade-low-fg: #f5cd73;
+  --grade-vlow-bg: #451818;     --grade-vlow-fg: #ffb3b3;
+  --cert-high-bg: #163a1f;      --cert-high-fg: #9be39a;
+  --cert-moderate-bg: #24275c;  --cert-moderate-fg: #c3c6ff;
+  --cert-low-bg: #3d2c0a;       --cert-low-fg: #f5cd73;
+  --cert-vlow-bg: #451818;      --cert-vlow-fg: #ffb3b3;
+  --accent-ok: #5cc46a; --accent-warn: #e0a93a; --accent-bad: #f07a7a;
+  --warn-bg: #2e2410;  --warn-fg: #f5cd73;  --warn-border: #6b5320;
+  --info-bg: #172a4d;  --info-fg: #bfdbfe;  --info-border: #3b5b8f;
+  --link: #93c5fd;
+  color-scheme: dark;
+}
+
+/* ---- Bootstrap and third-party widgets in the dark theme ---------------
+ * Keyed on data-bs-theme, which shell.js keeps equal to the EFFECTIVE theme,
+ * so one block covers both "Auto + system dark" and "Dark". */
+[data-bs-theme="dark"] body {
+  --bs-body-bg: hsl(var(--background));
+  --bs-body-color: hsl(var(--foreground));
+  --bs-emphasis-color: hsl(var(--foreground));
+  --bs-secondary-color: hsl(var(--muted-foreground));
+  --bs-tertiary-bg: hsl(var(--muted));
+  --bs-border-color: hsl(var(--border));
+  --bs-link-color: var(--link);
+  --bs-link-color-rgb: 147, 197, 253;
+  --bs-link-hover-color: #bfdbfe;
+  --bs-link-hover-color-rgb: 191, 219, 254;
+  --bs-heading-color: hsl(var(--foreground));
+}
+[data-bs-theme="dark"] a:not(.btn):not(.nav-link):not(.action-button):not(.pma-skip-link) {
+  color: var(--link);
+}
+[data-bs-theme="dark"] .nav-tabs {
+  --bs-nav-tabs-border-color: hsl(var(--border));
+  --bs-nav-tabs-link-active-bg: hsl(var(--card));
+  --bs-nav-tabs-link-active-color: hsl(var(--foreground));
+  --bs-nav-tabs-link-active-border-color: hsl(var(--border)) hsl(var(--border)) hsl(var(--card));
+  --bs-nav-link-color: hsl(var(--muted-foreground));
+  --bs-nav-link-hover-color: hsl(var(--foreground));
+}
+[data-bs-theme="dark"] .nav-tabs .nav-link { color: hsl(var(--muted-foreground)); }
+[data-bs-theme="dark"] .nav-tabs .nav-link.active,
+[data-bs-theme="dark"] .nav-tabs .nav-link:hover { color: hsl(var(--foreground)); }
+
+[data-bs-theme="dark"] .form-control,
+[data-bs-theme="dark"] .form-select,
+[data-bs-theme="dark"] .selectize-input,
+[data-bs-theme="dark"] .selectize-input input,
+[data-bs-theme="dark"] .selectize-dropdown,
+[data-bs-theme="dark"] .input-group-text {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+[data-bs-theme="dark"] .selectize-input.full { background-color: hsl(var(--muted)); }
+[data-bs-theme="dark"] .selectize-dropdown .active,
+[data-bs-theme="dark"] .selectize-dropdown .option:hover {
+  background-color: hsl(var(--accent)); color: hsl(var(--foreground));
+}
+[data-bs-theme="dark"] .selectize-input .item { color: hsl(var(--foreground)); }
+[data-bs-theme="dark"] .form-control::placeholder { color: hsl(var(--muted-foreground)); }
+[data-bs-theme="dark"] .form-check-input {
+  background-color: hsl(var(--muted)); border-color: hsl(var(--muted-foreground));
+}
+/* The bslib primary is near-black, and its white check mark is invisible on
+   the near-white dark-theme primary; a blue keeps the mark at >= 3:1. */
+[data-bs-theme="dark"] .form-check-input:checked {
+  background-color: #2563eb; border-color: #2563eb;
+}
+[data-bs-theme="dark"] .irs--shiny .irs-line { background: hsl(var(--muted)); }
+[data-bs-theme="dark"] .irs--shiny .irs-min,
+[data-bs-theme="dark"] .irs--shiny .irs-max,
+[data-bs-theme="dark"] .irs--shiny .irs-grid-text { color: hsl(var(--muted-foreground)); background: transparent; }
+
+[data-bs-theme="dark"] .modal-content,
+[data-bs-theme="dark"] .accordion-item,
+[data-bs-theme="dark"] .accordion-button,
+[data-bs-theme="dark"] .dropdown-menu,
+[data-bs-theme="dark"] .popover {
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+[data-bs-theme="dark"] .accordion-button:not(.collapsed) {
+  background-color: hsl(var(--accent));
+}
+[data-bs-theme="dark"] .shiny-notification {
+  background-color: hsl(var(--card)); color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+
+/* DataTables, both the Bootstrap 5 and the default styling. */
+[data-bs-theme="dark"] .dataTables_wrapper,
+[data-bs-theme="dark"] .dataTables_wrapper .dataTables_info,
+[data-bs-theme="dark"] .dataTables_wrapper .dataTables_length,
+[data-bs-theme="dark"] .dataTables_wrapper .dataTables_filter { color: hsl(var(--foreground)); }
+[data-bs-theme="dark"] table.dataTable,
+[data-bs-theme="dark"] table.dataTable tbody tr,
+[data-bs-theme="dark"] table.dataTable td {
+  --bs-table-bg: transparent;
+  --bs-table-color: hsl(var(--foreground));
+  background-color: transparent;
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+[data-bs-theme="dark"] table.dataTable.stripe > tbody > tr.odd > *,
+[data-bs-theme="dark"] table.dataTable.display > tbody > tr.odd > * {
+  box-shadow: inset 0 0 0 9999px hsl(var(--muted) / 0.6);
+}
+[data-bs-theme="dark"] table.dataTable tbody tr.selected > * {
+  box-shadow: inset 0 0 0 9999px hsl(213 60% 35%); color: #fff;
+}
+[data-bs-theme="dark"] .dataTables_wrapper .dataTables_paginate .paginate_button {
+  color: hsl(var(--foreground)) !important;
+}
+[data-bs-theme="dark"] .table { --bs-table-color: hsl(var(--foreground)); --bs-table-bg: transparent; }
+
+/* Plots and flextable tables are drawn on white and carry their own inline
+   colours; leaving them unframed on a dark page glares, and recolouring
+   them would change what gets exported. They sit on a light figure
+   surface instead. */
+[data-bs-theme="dark"] .shiny-plot-output img,
+[data-bs-theme="dark"] .shiny-image-output img,
+[data-bs-theme="dark"] .pma-forest-image img {
+  background: var(--figure-surface);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+[data-bs-theme="dark"] .tabwid {
+  background: var(--figure-surface);
+  color: var(--figure-foreground);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+  overflow-x: auto;
+}
+[data-bs-theme="dark"] .tabwid a { color: #1d4ed8; }
+
+/* Inline-styled light notes in the step modules (step2_ma.R, step3_*.R).
+   Their light backgrounds are written in style="" attributes, so only an
+   !important override reaches them; the attribute match keeps it to exactly
+   those notes. */
+[data-bs-theme="dark"] [style*="background: #f5f5f5"],
+[data-bs-theme="dark"] [style*="background: #f9f9f9"],
+[data-bs-theme="dark"] [style*="background: #ecfdf5"],
+[data-bs-theme="dark"] [style*="background: #fef3c7"] {
+  background: hsl(var(--muted)) !important;
+  color: hsl(var(--foreground)) !important;
+}
+[data-bs-theme="dark"] [style*="color: #92400e"],
+[data-bs-theme="dark"] [style*="color: #8a6d1f"] { color: var(--warn-fg) !important; }
+
+/* ---- Accessibility, both themes ---------------------------------------- */
+
+/* One visible focus ring for every focusable thing, keyboard only. */
+:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring));
+  outline-offset: 2px;
+}
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible,
+.nav-link:focus-visible,
+.accordion-button:focus-visible,
+.selectize-input.focus {
+  outline: 2px solid hsl(var(--focus-ring));
+  outline-offset: 2px;
+  box-shadow: none;
+}
+main:focus { outline: none; }
+
+/* WCAG 2.5.8: small controls get at least a 24px target. */
+.btn-sm,
+.pma-copy-btn,
+.pma-sum-row,
+.pma-sum-toggle,
+.pma-stepper a.action-button,
+.dataTables_wrapper .paginate_button {
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+}
+.form-check-input { width: 1.1em; height: 1.1em; }
+details > summary { min-height: var(--target-min); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

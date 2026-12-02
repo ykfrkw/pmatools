@@ -25,7 +25,7 @@ EDU_COPY <- list(
   # a paragraph describing what it does and, on Step 1, why the app is only
   # part of a systematic review. That prose was re-read on every visit, pushed
   # the first control below the fold, and said the same thing four times. What
-  # is genuinely once-per-session moved to `intro_modal` below; what described
+  # is genuinely once-per-session moved to `intro_banner` below; what described
   # an individual control moved next to that control.
   steps = list(
     step1 = list(title = "Step 1: Data"),
@@ -34,11 +34,13 @@ EDU_COPY <- list(
     step4 = list(title = "Step 4: Export")
   ),
 
-  # Shown once per session, from app.R's server body, before the reviewer
-  # touches anything. This is the one claim in the app that is about the work
-  # AROUND the analysis rather than about a control on screen, so it is stated
-  # once and dismissed rather than reprinted above every step.
-  intro_modal = list(
+  # The banner at the top of Step 1 (pma_intro_banner(), R/app_shell.R).
+  # This is the one claim in the app that is about the work AROUND the
+  # analysis rather than about a control on screen. It was a blocking modal;
+  # it is now an inline banner the reviewer dismisses once per browser, so it
+  # is read in place, next to the first control, instead of being clicked
+  # away before the page is even visible.
+  intro_banner = list(
     title = "Before you start",
     body  = htmltools::HTML(paste0(
       # The abbreviation is expanded here, in the first sentence, because the
@@ -53,7 +55,49 @@ EDU_COPY <- list(
       "<p>This app handles the pooling and Core GRADE certainty steps; make ",
       "sure the upstream review work is in place first.</p>"
     )),
-    dismiss = "Got it"
+    dismiss = "Dismiss",
+    tour    = "Take a 60-second tour"
+  ),
+
+  # The guided tour (www/tour.js). One entry per stop, in order; `title` and
+  # `body` are what the tour dialog says. Which element each stop points at,
+  # and on which step, is chrome and lives beside the markup in
+  # PMA_TOUR_TARGETS (R/app_shell.R); the names here and there must match.
+  # A stop whose element is not on the page (no data loaded yet, say) is
+  # skipped, so no sentence here may depend on the one before it.
+  tour = list(
+    load_data = list(
+      title = "Load data",
+      body  = paste0("Start here. \"Use sample dataset\" is selected by ",
+                     "default: press Load data to try the app on a worked ",
+                     "example, or upload your own study-level table.")),
+    stepper = list(
+      title = "Four steps",
+      body  = paste0("Data, meta-analysis, certainty and export. Click any ",
+                     "step to jump to it; nothing is lost when you move.")),
+    run_analysis = list(
+      title = "Run the analysis",
+      body  = paste0("Name the outcome, check the model settings, then run ",
+                     "the meta-analysis. The forest and funnel plots appear ",
+                     "on the right.")),
+    grade_tabs = list(
+      title = "One tab per Core GRADE domain",
+      body  = paste0("Configuration first, then each certainty domain. A tab ",
+                     "opens on the verdict; confirm each one once you agree ",
+                     "with it.")),
+    summary_panel = list(
+      title = "Certainty at a glance",
+      body  = paste0("This panel follows the overall certainty as you go. ",
+                     "Click a row to open that domain.")),
+    why = list(
+      title = "Why? Show the reasoning",
+      body  = paste0("In each domain tab, the verdict can be opened to show ",
+                     "the inputs and the Core GRADE rule that produced it.")),
+    export = list(
+      title = "Export",
+      body  = paste0("Download the Summary of Findings table, the Evidence ",
+                     "Profile, the plots and a reproducible R script as one ",
+                     "ZIP."))
   ),
 
   # `$ref` is the reference text for a domain tab: one string, house style, no
