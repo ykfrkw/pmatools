@@ -21,12 +21,14 @@
 }
 
 /* ----- Numbered decision nodes ------------------------------------------
- * www/flowchart.js adds a Q badge and a hidden ring to every numbered node
- * (class pma-fc-step); www/flowchart-cards.js adds pma-fc-hl while the
- * node's question card is hovered or focused. The ring is dashed and in the
- * focus colour so it never reads as the route highlight, which is a solid
- * stroke in the primary colour. The selectors are long on purpose: they have
- * to outrank `.pma-flowchart .pma-fc-node rect` in shadcn.css and the
+ * www/flowchart.js adds a Q badge, a hidden ring and a state chip to every
+ * numbered node (class pma-fc-step), and marks it pma-fc-off (not reached:
+ * muted) or pma-fc-pending (a question waits on it);
+ * www/flowchart-panels.js adds pma-fc-selected while its panel is open.
+ * The hover / focus ring is dashed and in the focus colour so it never
+ * reads as the route highlight, a solid stroke in the primary colour; the
+ * selected ring is solid. The selectors are long on purpose: they have to
+ * outrank `.pma-flowchart .pma-fc-node rect` in shadcn.css and the
  * figure's own <style>. */
 .pma-flowchart { position: relative; }
 
@@ -38,23 +40,44 @@
   stroke-dasharray: 9 5;
   visibility: hidden;
 }
-.pma-flowchart g.pma-fc-step.pma-fc-hl > rect.pma-fc-ring,
 .pma-flowchart g.pma-fc-step:focus-visible > rect.pma-fc-ring,
 .pma-flowchart g.pma-fc-step:hover > rect.pma-fc-ring { visibility: visible; }
-/* A card's badge was pressed: the chart scrolls to the node and its ring
-   pulses for a moment (www/flowchart-cards.js removes the class). Still,
-   and simply shown, under reduced motion. */
-.pma-flowchart g.pma-fc-step.pma-fc-pulse > rect.pma-fc-ring {
-  visibility: visible;
-  animation: pma-fc-pulse 0.45s ease-in-out 4 alternate;
+.pma-flowchart g.pma-fc-step.pma-fc-selected > rect.pma-fc-ring {
+  visibility: visible; stroke-dasharray: none; stroke-width: 5;
 }
-@keyframes pma-fc-pulse {
-  from { stroke-width: 4; opacity: 1; }
-  to   { stroke-width: 10; opacity: 0.45; }
+.pma-flowchart g.pma-fc-step.pma-fc-off { opacity: 0.5; }
+
+/* The state chip: the node's answer ("No · auto"), or "Your answer
+   needed", on the box's bottom-right edge. Text at 12 units, so 11px or
+   more at the chart's minimum width. */
+.pma-flowchart g.pma-fc-node .pma-fc-chip { pointer-events: none; }
+.pma-flowchart g.pma-fc-node .pma-fc-chip rect {
+  fill: hsl(var(--card));
+  stroke: hsl(var(--primary));
+  stroke-width: 1.5;
+}
+.pma-flowchart g.pma-fc-node .pma-fc-chip text {
+  fill: hsl(var(--foreground));
+  font-size: 12px;
+  font-weight: 600;
+}
+.pma-flowchart g.pma-fc-node .pma-fc-chip-pending rect {
+  fill: var(--warn-bg);
+  stroke: var(--accent-warn);
+  stroke-width: 2;
+  animation: pma-fc-chip-pulse 1.2s ease-in-out infinite alternate;
+}
+.pma-flowchart g.pma-fc-node .pma-fc-chip-pending text { fill: var(--warn-fg); }
+.pma-flowchart g.pma-fc-step.pma-fc-pending > rect.pma-fc-ring {
+  visibility: visible; stroke: var(--accent-warn); stroke-dasharray: none;
+}
+@keyframes pma-fc-chip-pulse {
+  from { stroke-width: 2; }
+  to   { stroke-width: 4; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pma-flowchart g.pma-fc-step.pma-fc-pulse > rect.pma-fc-ring {
-    animation: none; stroke-width: 8;
+  .pma-flowchart g.pma-fc-node .pma-fc-chip-pending rect {
+    animation: none; stroke-width: 3;
   }
 }
 .pma-flowchart g.pma-fc-node .pma-fc-badge circle {

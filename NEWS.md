@@ -13,23 +13,30 @@ sessions load as before.
   it in a full-screen dialog (Esc closes it). The closed *Show how this was
   decided* disclosure is gone, and Decision now holds the facts table, the
   override and the confirmation.
-* **One numbered card per decision node.** Every node of every chart has a
-  Q1, Q2… badge, and the same badge marks its card. Nodes the data decide
-  get a read-only *Answered from the data* card with the answer and the
-  numbers behind it. Hover or focus a card and its node is ringed on the
-  chart; hover a node and its card is marked; click a node (or press Enter)
-  and the page scrolls to its card; press a card's badge and the chart
-  scrolls to its node, which pulses. This replaces the 3.12.0 answer
-  popover.
-* **Route state on the cards.** Each card says whether the route reaches it
-  and what it answered there; the answers are worked out on the server, so
-  no card says just "reached". The question waiting for you reads *Your
-  answer needed*. Cards the route skips are muted, labelled *Not reached on
-  this route* and stay editable; a skipped computed card adds what it would
-  answer ("If reached: Yes (k = 17 ≥ 10)"). The route updates in place,
-  without moving the page.
-* **Publication bias**: the breadcrumb is folded into the cards. An answered
-  question shows your answer and its *Change* link in its own card.
+* **The answers are on the chart.** Every decision node has a Q1, Q2…
+  badge and a small chip with its answer and who gave it (*No · auto*,
+  *Yes · you*, *Yes · data*), or *Your answer needed*, which pulses
+  gently (still with reduced motion). Nodes the route skips are muted and
+  carry no chip. The answers are worked out on the server, so no node
+  says just "reached".
+* **Click a box to see its question.** Each node is a button (click,
+  Enter or Space) that opens a detail panel: the question, its route
+  state, your input or the computed answer and the numbers behind it
+  ("If reached: Yes (k = 17 ≥ 10)" for a skipped one), help and the Core
+  GRADE examples. On a wide screen it opens beside the node; on a narrow
+  one, under the chart. One panel at a time; Esc, × or a click outside
+  closes it. Answering updates the route and chips without closing the
+  panel or moving the page. This replaces the 3.12.0 answer popover and
+  the stacked question cards.
+* **All questions as a list**, a closed list under the chart, gives every
+  question's current answer and a button that opens its panel.
+* **Settings and notes** under the chart holds what is not a node: Risk of
+  bias's "some concerns" setting and per-study editor, the OIS settings,
+  and the forest and funnel plots.
+* **Publication bias**: the question waiting for you is highlighted on the
+  chart, and a line above it says which box to click ("Click Q2 on the
+  chart to answer it."). The breadcrumb is folded into the panels: an
+  answered question shows your answer and its *Change* link.
 * **Light only.** The Auto / Light / Dark toggle and the dark theme are
   removed; a stored theme choice is cleared on the next visit.
 * **You can see when the app is working.** After 300ms of work a

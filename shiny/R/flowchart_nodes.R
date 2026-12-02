@@ -15,10 +15,10 @@
 #      show as a hover tooltip on top of the first node, and moves its text
 #      to an aria-label so the chart keeps its accessible name.
 #
-# Since 3.14.0 a node is no longer answered from a popover on the chart:
-# every decision node has a numbered question card beside the chart
-# (R/step3_node_cards.R), and activating the node moves focus to that card
-# (www/flowchart-cards.js). This table stays the one place a node is tied to
+# Since 3.14.0 a node is answered in its detail panel: every decision node
+# has a numbered panel (the node card, R/step3_node_cards.R) that a click
+# on the node opens (www/flowchart-panels.js), holding the node's own
+# widget. This table stays the one place a node is tied to
 # its widget; session save / restore never reads it.
 #
 # Reads only string constants; produces a list, a JSON string and an SVG
@@ -163,7 +163,7 @@ pma_flowchart_a11y_svg <- function(svg) {
 }
 
 # The stylesheet for the numbered nodes and session controls, plus
-# optionally one script (www/flowchart-cards.js for the charts,
+# optionally one script (www/flowchart-panels.js for the charts,
 # www/session.js for the session controls), as HTML dependencies so Shiny puts
 # each in <head> once however many charts a renderUI emits. The stylesheet is
 # a dependency of its own so two callers never link it twice. `href = "."`

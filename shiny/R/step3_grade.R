@@ -453,11 +453,12 @@ step3_ui <- function(state = NULL) {
               shiny::uiOutput("evidence_rob"),
               shiny::uiOutput("threshold_block_rob")),
             answers = step3_answers_pair(
-              answers = htmltools::tagList(
+              fig = "rob",
               # Review-wide, and edited here because this is the tab where it
               # decides something: which side of the binary split each study
               # falls on. It persists across outcomes. A setting, not a node
-              # of the chart, so its card carries no Q badge.
+              # of the chart, so it sits under Settings and notes.
+              settings = htmltools::tagList(
               step3_setting_card("Studies rated 'some concerns'",
                 shiny::radioButtons("rob_some_concerns",
                   "Where do studies rated 'some concerns' belong?",
@@ -499,19 +500,36 @@ step3_ui <- function(state = NULL) {
                     DT::DTOutput("step3_rob_editor")
                   )
                 )),
+              # Shared by both node panels: it lives here, and
+              # www/flowchart-panels.js moves it into whichever of the two
+              # panels is open (data-pma-slot), and back on close. One
+              # element, one input id, bound throughout.
+              step3_movable("rob-rationale",
+                shiny::conditionalPanel(
+                  paste0("(input['rob_dominated_answer'] || 'auto') != 'auto' || ",
+                         "(input['rob_substantial_answer'] || 'auto') != 'auto'"),
+                  shiny::textAreaInput(
+                    "rob_flowchart_rationale",
+                    "Rationale (required for a manual answer)",
+                    rows = 2, width = "100%",
+                    placeholder = paste0("State why the computed answer was ",
+                                         "replaced."))))),
               # The reviewer's own answers to Fig 7-2's two decision nodes
-              # (pmatools 0.12.0), one card per node, between them the
+              # (pmatools 0.12.0), one panel per node, between them the
               # computed box the chart draws. Auto sends nothing and the
               # computed answer stands; Yes / No replace it at that node, and
               # the shared rationale is required. Static widgets, never
               # updated from the server.
+              answers = htmltools::tagList(
               step3_node_card("pma-rob-node-dominance",
                 shiny::radioButtons("rob_dominated_answer",
                   "Is the evidence dominated by high risk of bias studies?",
                   choiceNames  = PMA_ROB_NODE_CHOICE_NAMES,
                   choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
                   selected = "auto", inline = TRUE),
-                shiny::uiOutput("rob_dominated_computed")),
+                shiny::uiOutput("rob_dominated_computed"),
+                step3_rob_auto_note(),
+                step3_slot("rob-rationale")),
               step3_derived_card("pma-rob-node-appreciable"),
               step3_node_card("pma-rob-node-magnitude",
                 shiny::radioButtons("rob_substantial_answer",
@@ -520,22 +538,9 @@ step3_ui <- function(state = NULL) {
                   choiceNames  = PMA_ROB_NODE_CHOICE_NAMES,
                   choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
                   selected = "auto", inline = TRUE),
-                shiny::uiOutput("rob_substantial_computed")),
-              htmltools::p(class = "pma-card-subtitle",
-                paste0("Auto uses the answer computed from the data. Choose ",
-                       "Yes or No only when your judgment differs, and say ",
-                       "why.")),
-              # Shared by both node cards, so it sits under them rather than
-              # in either one.
-              shiny::conditionalPanel(
-                paste0("(input['rob_dominated_answer'] || 'auto') != 'auto' || ",
-                       "(input['rob_substantial_answer'] || 'auto') != 'auto'"),
-                shiny::textAreaInput(
-                  "rob_flowchart_rationale",
-                  "Rationale (required for a manual answer)",
-                  rows = 2, width = "100%",
-                  placeholder = paste0("State why the computed answer was ",
-                                       "replaced.")))),
+                shiny::uiOutput("rob_substantial_computed"),
+                step3_rob_auto_note(),
+                step3_slot("rob-rationale"))),
               chart = shiny::uiOutput("rob_flowchart"),
               # Two strata, not four: the plot draws the same low/high fold
               # the algorithm analysed (plot_forest_rob(some_concerns_as = )).
@@ -579,7 +584,7 @@ step3_ui <- function(state = NULL) {
             evidence = htmltools::tagList(
               shiny::uiOutput("evidence_inconsistency"),
               shiny::uiOutput("threshold_block_inco")),
-            answers = step3_answers_pair(
+            answers = step3_answers_pair(fig = "incon",
               answers = htmltools::tagList(
               # Steps 1 and 2 are the package's (the I-squared surrogate and
               # the zone tally): read-only cards with their numbers.
@@ -655,7 +660,7 @@ step3_ui <- function(state = NULL) {
             # wording, the pathway or definition node. Those three nodes and
             # the start box get read-only cards whose answer is read off the
             # lit chart (R/step3_node_cards.R).
-            answers = step3_answers_pair(
+            answers = step3_answers_pair(fig = "indirect",
               before = htmltools::p(class = "pma-dp-intro",
                 paste0("Compare the question of interest with the PICO of ",
                        "the studies, element by element. ",
@@ -835,12 +840,16 @@ step3_ui <- function(state = NULL) {
                 )),
               step3_node_card("pma-impre-node-ois",
                 htmltools::p(class = "pma-card-subtitle",
-                  paste0("The defaults follow Core GRADE 2; change them only ",
-                         "if your protocol sets a different target.")),
-                # The summary carries a marker when any setting inside
-                # departs from its default (step3_ois_settings_changed()),
-                # so a loaded session cannot rate on a value out of sight.
-                step3_collapsible("more_impre_ois",
+                  paste0("The OIS target follows Core GRADE 2 by default; ",
+                         "change it only if your protocol sets a different ",
+                         "one, under Settings and notes below the chart.")))),
+              chart = shiny::uiOutput("impre_flowchart"),
+              fig = "impre",
+              # A setting, not a node: it moves the OIS node's target. The
+              # summary carries a marker when any setting inside departs
+              # from its default (step3_ois_settings_changed()), so a
+              # loaded session cannot rate on a value out of sight.
+              settings = step3_collapsible("more_impre_ois",
                   htmltools::tagList("Adjust the OIS target",
                     shiny::uiOutput("impre_ois_changed", inline = TRUE)),
                   shiny::conditionalPanel(
@@ -891,8 +900,7 @@ step3_ui <- function(state = NULL) {
                     paste0("Either override replaces the calculated OIS. The ",
                            "events override also switches the comparison from ",
                            "participants to events."))
-                ))),
-              chart = shiny::uiOutput("impre_flowchart")),
+                )),
             decision = htmltools::tagList(
               step3_collapsible("facts_imprecision",
                 EDU_COPY$domain_page$facts_summary,
@@ -940,7 +948,7 @@ step3_ui <- function(state = NULL) {
             # The wizard renders one card per Fig 9-1 node (R/step3_pubias.R):
             # the node it stands on with its question, the answered ones
             # with a Change link, the computed ones read-only.
-            answers = step3_answers_pair(
+            answers = step3_answers_pair(fig = "pubias",
               answers = shiny::uiOutput("pubias_wizard"),
               chart = shiny::uiOutput("pubias_flowchart"),
               after = step3_collapsible("more_pubias_plots",

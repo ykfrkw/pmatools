@@ -1,9 +1,9 @@
 # step3_node_cards.R - the numbered steps of each decision flowchart, and the
-# question cards that pair one-to-one with them in section 3
+# detail panels (node cards) that pair one-to-one with them in section 3
 #
 # Section 3 of every Step 3 domain page ("Your answers and the flowchart",
-# R/step3_domain_page.R) puts the reviewer's questions beside the chart that
-# uses them. This file owns the pairing: PMA_FLOWCHART_STEPS lists every
+# R/step3_domain_page.R) makes the chart the answering surface: each node
+# opens its panel. This file owns the pairing: PMA_FLOWCHART_STEPS lists every
 # decision node of every figure (inst/figures/<fig>.svg, element ids
 # containing "-node-") in flowchart order, numbers them Q1, Q2, ..., and says
 # whether a reviewer's input answers the node ("input") or the app shows a
@@ -20,8 +20,8 @@
 # step3_node_card() and step3_derived_card(), the card shells step3_ui()
 # (R/step3_grade.R) and the publication-bias wizard (R/step3_pubias.R) place;
 # and the nodefacts_<node> outputs that print the deciding numbers inside the
-# derived cards. www/flowchart-cards.js links cards and nodes (hover, focus,
-# click) and paints each card's route state; www/domain-page.css styles them.
+# derived cards. Each card is its node's detail panel: www/flowchart-panels.js
+# opens it from the node and paints its route state; www/domain-page.css styles it.
 #
 # Nothing here rates anything. The table is display metadata, not the
 # node -> input map of R/flowchart_nodes.R (which names the input widgets and
@@ -150,7 +150,8 @@ pma_flowchart_steps_json <- function(fig) {
   steps <- pma_flowchart_steps(fig)
   if (!length(steps)) return("")
   payload <- stats::setNames(
-    lapply(steps, function(s) list(badge = s$badge, title = s$title)),
+    lapply(steps, function(s) list(badge = s$badge, title = s$title,
+                                   kind = s$kind)),
     vapply(steps, `[[`, "", "node"))
   as.character(jsonlite::toJSON(payload, auto_unbox = TRUE))
 }
@@ -163,35 +164,34 @@ step3_node_facts_id <- function(node) {
   paste0("nodefacts_", gsub("-", "_", sub("^pma-", "", node)))
 }
 
-# The shell shared by both kinds of card. The badge is the card's link to
-# the chart: the same "Q2" is drawn on the node, and screen readers hear
-# "Flowchart step Q2" through aria-describedby. The status line is filled by
-# www/flowchart-cards.js from the lit route ("Not reached on this route").
+# The shell shared by both kinds of card. A card is its node's detail
+# PANEL: hidden until the node on the chart, or its row in "All questions
+# as a list", is activated; then www/flowchart-panels.js shows it as a
+# popover beside the node or directly under the chart. It is always in the
+# DOM, so the inputs inside stay bound while it is closed. The badge is the
+# "Q2" drawn on the node; screen readers hear "Flowchart step Q2" through
+# aria-describedby. The status line is filled from the lit route ("Your
+# answer needed", "On the route: No", "Not reached on this route").
 .step3_card_shell <- function(step, kind_class, ...) {
   id <- step3_node_card_id(step$node)
   htmltools::div(
     class = paste("pma-dp-qcard pma-node-card", kind_class),
     id = id, `data-pma-node` = step$node, `data-pma-fig` = step$fig,
-    tabindex = "0", role = "group",
+    tabindex = "-1", role = "dialog", `aria-modal` = "false",
     `aria-labelledby` = paste0(id, "-title"),
     `aria-describedby` = paste0(id, "-badge ", id, "-status"),
     htmltools::div(
       class = "pma-dp-qhead",
-      # A button: it shows the node on the chart above (flowchart-cards.js
-      # scrolls the chart to it and pulses its ring).
-      htmltools::tags$button(type = "button", class = "pma-qbadge",
-                             id = paste0(id, "-badge"),
-                             `data-pma-show-node` = step$node,
-                             # The name a screen reader hears, and what
-                             # the card's aria-describedby reads out.
-                             `aria-label` = paste0("Flowchart step ",
-                                                   step$badge,
-                                                   ": show it on the chart"),
-                             htmltools::span(class = "pma-visually-hidden",
-                                             "Flowchart step "),
-                             step$badge),
+      htmltools::span(class = "pma-qbadge", id = paste0(id, "-badge"),
+                      htmltools::span(class = "pma-visually-hidden",
+                                      "Flowchart step "),
+                      step$badge),
       htmltools::span(class = "pma-dp-qtitle", id = paste0(id, "-title"),
-                      step$title)),
+                      step$title),
+      htmltools::tags$button(type = "button", class = "pma-panel-close",
+                             `data-pma-panel-close` = "true",
+                             `aria-label` = paste("Close", step$badge),
+                             htmltools::HTML("&times;"))),
     htmltools::p(class = "pma-node-status", id = paste0(id, "-status")),
     # Off the route only: what a computed node would answer if the route
     # reached it (R/step3_node_answers.R). Empty, and hidden, otherwise.
@@ -215,7 +215,7 @@ step3_node_card <- function(node, ..., examples = NULL) {
 
 # A read-only card for a node no widget answers. The answer is worked out
 # on the server (R/step3_node_answers.R) and carried on the chart, from
-# which www/flowchart-cards.js copies it, so card and chart cannot
+# which www/flowchart-panels.js copies it, so card and chart cannot
 # disagree; off the route the card shows only "Not reached on this route"
 # and what the node would answer if reached. The deciding numbers are the
 # rating's own facts (nodefacts_<node>), or `detail` when the caller

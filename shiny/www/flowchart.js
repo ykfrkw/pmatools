@@ -1,5 +1,6 @@
 /* flowchart.js — light up the branch a domain judgment actually took, number
- * the decision nodes, and make each node a button that leads to its card.
+ * the decision nodes, chip each with its state, and make each a button
+ * that opens its detail panel.
  *
  * Every `.pma-flowchart` wrapper carries an inlined SVG (see pma_flowchart()
  * in R/judgment_display.R) plus three attributes:
@@ -11,12 +12,14 @@
  *                   black-and-white print.
  *   data-pma-steps  JSON from pma_flowchart_steps_json()
  *                   (R/step3_node_cards.R): every decision node's badge
- *                   ("Q1", "Q2", ...) and title. Each such node gets the
- *                   badge drawn on its corner, a hidden ring that
- *                   www/flowchart-cards.js shows while its card is hovered
- *                   or focused, and role="button" with a label naming the
- *                   step, the route and, where an input answers it, the
- *                   current answer. Activating it is flowchart-cards.js's.
+ *                   ("Q1", "Q2", ...), title and kind. Each such node gets
+ *                   the badge drawn on its corner, a state chip on its
+ *                   bottom-right edge ("No · auto", "Yes · you", "Your
+ *                   answer needed"; none off the route, where the node is
+ *                   muted), a hidden ring (shown on hover, focus and while
+ *                   its panel is open), and role="button" with the label
+ *                   "Q2: <question>, <state>. Show details". Opening the
+ *                   panel is www/flowchart-panels.js's.
  *   data-pma-nodes  JSON from pma_flowchart_nodes_json()
  *                   (R/flowchart_nodes.R): which nodes an existing Step 3
  *                   input answers, read here only to name the answer.
@@ -101,28 +104,38 @@
     };
   }
 
-  function choiceLabel(spec, value) {
-    if (value === null) return 'unanswered';
-    for (var i = 0; i < spec.choices.length; i++) {
-      if (spec.choices[i].value === value) return spec.choices[i].label;
+  // Who gave a reached node its answer: "auto" (an input left on Auto, or
+  // a question asked with nothing chosen yet), "you" (an input set by the
+  // reviewer, or a wizard answer no longer on screen), "data" (a node the
+  // package computes). Empty when nothing answers the node itself.
+  function answeredBy(wrap, nodeId, step) {
+    var spec = parsed(wrap, 'data-pma-nodes')[nodeId];
+    if (spec) {
+      if (!pageEl(spec.input)) return 'you';
+      var v = currentValue(spec.input);
+      return (v === null || (spec.auto && v === spec.auto)) ? 'auto' : 'you';
     }
-    return String(value);
+    return step && step.kind === 'derived' ? 'data' : '';
+  }
+
+  // The node's state, as its chip, its label and its list row word it:
+  // kind is 'none' before a route, 'pending', 'off' (not reached) or 'on'.
+  function nodeState(wrap, nodeId, step) {
+    if (!hasPath(wrap)) return { kind: 'none', text: '' };
+    var r = routeAt(wrap, nodeId);
+    if (r.pending) return { kind: 'pending', text: 'Your answer needed' };
+    if (!r.reached) return { kind: 'off', text: '', ifReached: r.ifReached };
+    var by = answeredBy(wrap, nodeId, step);
+    var text = r.answer ? r.answer + (by ? ' · ' + by : '') : '';
+    return { kind: 'on', text: text };
   }
 
   function nodeLabel(wrap, nodeId, step) {
-    var parts = ['Flowchart step ' + step.badge + ': ' + step.title + '.'];
-    var spec = parsed(wrap, 'data-pma-nodes')[nodeId];
-    if (spec && pageEl(spec.input)) {
-      parts.push('Your answer: ' + choiceLabel(spec, currentValue(spec.input)) + '.');
-    }
-    if (hasPath(wrap)) {
-      var r = routeAt(wrap, nodeId);
-      parts.push(r.pending ? 'Your answer needed.'
-        : !r.reached ? 'Not reached on this route.'
-        : (r.answer ? 'Route: ' + r.answer + '.' : 'On the route.'));
-    }
-    parts.push('Activate to go to its question.');
-    return parts.join(' ');
+    var s = nodeState(wrap, nodeId, step);
+    var state = s.kind === 'none' ? 'not rated yet'
+      : s.kind === 'off' ? 'not reached on this route'
+      : (s.text || 'on the route');
+    return step.badge + ': ' + step.title + ', ' + state + '. Show details';
   }
 
   // ----- Painting ---------------------------------------------------------
@@ -155,6 +168,38 @@
     t.textContent = badge;
     mark.appendChild(t);
     g.appendChild(mark);
+    // The state chip, straddling the box's bottom-right edge; its words
+    // and width are set on every paint (paintChip).
+    var chip = svgEl('g', { 'class': 'pma-fc-chip', 'aria-hidden': 'true' });
+    chip.appendChild(svgEl('rect', { rx: 10, ry: 10, height: 20 }));
+    chip.appendChild(svgEl('text', { 'text-anchor': 'middle' }));
+    chip.__box = { x: x, y: y, w: w, h: h };
+    g.appendChild(chip);
+  }
+
+  // Text width is estimated, not measured: a chart in a hidden tab measures
+  // as zero, and the chip has to be right when the tab is opened.
+  var CHIP_CHAR_PX = 6.6;
+  var CHIP_PAD_PX = 18;
+  var CHIP_MAX_CHARS = 30;
+  function paintChip(g, state) {
+    var chip = g.querySelector('.pma-fc-chip');
+    if (!chip || !chip.__box) return;
+    var text = state.text || '';
+    if (text.length > CHIP_MAX_CHARS) text = text.slice(0, CHIP_MAX_CHARS - 1) + '…';
+    chip.setAttribute('class', 'pma-fc-chip pma-fc-chip-' + state.kind);
+    chip.style.display = text ? '' : 'none';
+    if (!text) return;
+    var b = chip.__box;
+    var width = Math.round(text.length * CHIP_CHAR_PX + CHIP_PAD_PX);
+    var left = b.x + b.w - width - 8;
+    var top = b.y + b.h - 10;
+    var rect = chip.querySelector('rect');
+    rect.setAttribute('x', left); rect.setAttribute('y', top);
+    rect.setAttribute('width', width);
+    var t = chip.querySelector('text');
+    t.setAttribute('x', left + width / 2); t.setAttribute('y', top + 14);
+    t.textContent = text;
   }
 
   function paintSteps(wrap) {
@@ -164,7 +209,11 @@
       var g = byId(wrap, id);
       if (!g) continue;
       decorate(g, steps[id].badge);
+      var state = nodeState(wrap, id, steps[id]);
+      paintChip(g, state);
       g.classList.add(STEP);
+      g.classList.toggle('pma-fc-off', state.kind === 'off');
+      g.classList.toggle('pma-fc-pending', state.kind === 'pending');
       g.setAttribute('tabindex', '0');
       g.setAttribute('role', 'button');
       g.setAttribute('data-pma-node', id);
@@ -186,8 +235,8 @@
       if (el && el.classList) el.classList.add(ON);
     }
     paintSteps(wrap);
-    // The cards beside the chart follow the route it now shows.
-    if (window.pmaFlowchartCards) window.pmaFlowchartCards.sync(wrap);
+    // The panels and the list follow the route the chart now shows.
+    if (window.pmaFlowchartPanels) window.pmaFlowchartPanels.sync(wrap);
   }
 
   function paintAll() {
@@ -195,11 +244,11 @@
     for (var i = 0; i < wraps.length; i++) paintOne(wraps[i]);
   }
 
-  // www/flowchart-cards.js works through these. Reassigned on every
+  // www/flowchart-panels.js works through these. Reassigned on every
   // execution, so it always reaches the current definitions.
   window.pmaFlowchart = {
     STEP: STEP, parsed: parsed, byId: byId, hasPath: hasPath,
-    routeAt: routeAt, paintOne: paintOne, paintAll: paintAll
+    routeAt: routeAt, nodeState: nodeState, paintOne: paintOne, paintAll: paintAll
   };
 
   paintAll();
@@ -217,7 +266,7 @@
     };
     if (jq) {
       // Charts arrive inside uiOutputs that render after this script runs,
-      // and an answer given on a card changes the label its node carries.
+      // and an answer given in a panel changes its node's chip and label.
       jq(document).on('shiny:value shiny:inputchanged shiny:conditional',
                       repaint);
     }

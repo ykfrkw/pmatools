@@ -5,9 +5,9 @@
 # table of contents, then four numbered sections - 1 The question, 2 The
 # evidence at a glance, 3 Your answers and the flowchart, 4 Decision - and a
 # collapsed Technical notes block last. The reviewer's task (section 3) is
-# never below the reasoning, and it sits beside the decision flowchart it
-# feeds: each question card carries the badge (Q1, Q2, ...) of the node it
-# answers (R/step3_node_cards.R). The numbers that drive a verdict are drawn
+# never below the reasoning, and it is answered on the decision flowchart it
+# feeds: each node (Q1, Q2, ...) opens its detail panel, the node card of
+# R/step3_node_cards.R. The numbers that drive a verdict are drawn
 # rather than buried in a table (section 2), and implementation caveats are
 # out of the main flow (Technical notes).
 #
@@ -19,10 +19,11 @@
 #
 # Depends on R/glossary.R (pma_glossary_render()) and R/step3_verdict.R (the
 # verdict card the page opens on), and R/step3_node_cards.R for the node
-# cards placed in section 3. www/domain-page.css styles it;
-# www/glossary.js opens the inline definitions and moves focus for the
-# contents links; www/step3-ui.js remembers which blocks were open and tells
-# Shiny when a collapsed block is opened, so the outputs inside are measured.
+# panels placed in section 3, opened by www/flowchart-panels.js.
+# www/domain-page.css styles it; www/glossary.js opens the inline
+# definitions and moves focus for the contents links; www/step3-ui.js
+# remembers which blocks were open and tells Shiny when a collapsed block
+# is opened, so the outputs inside are measured.
 #
 # THE RULE FOR A NEW HELPER: it belongs here when it is page structure shared
 # by all five tabs. A domain's own widgets stay in step3_ui(); copy goes in
@@ -85,28 +86,52 @@ step3_setting_card <- function(title, ..., examples = NULL) {
     examples)
 }
 
-# Section 3's body: the chart and the answers. The answers come first in the
-# DOM (keyboard and reading order: the task, then the picture), but
-# www/domain-page.css draws the chart above them, full width, open and at a
-# readable size: the figures are 960 units wide and their smallest text (the
-# edge labels) is 12 units, so the chart is never drawn narrower than
-# STEP3_CHART_MIN_WIDTH_PX (all text at 11px
-# or more). On a page narrower than that the chart scrolls sideways in its
-# own box (`.pma-fc-scroll`, with a hint), and "Open full size" shows it in
-# a dialog (www/flowchart-cards.js). Only a very wide section puts the chart
-# beside the answers. `before` is an intro line above both, `after` the
-# full-width tail under them (forest and funnel plots).
+# Section 3's body: the chart is the answering surface. Each decision node
+# on it is a button that opens that node's panel - the node card of
+# R/step3_node_cards.R, which holds the node's real input - as a popover
+# beside the node on a wide section, or directly under the chart on a
+# narrow one (www/flowchart-panels.js). The panels are always in the DOM,
+# closed ones hidden, so every input stays bound and no id is ever
+# rendered twice.
+#
+# DOM order is the reading order for keyboard and screen readers: the
+# panels, the "All questions as a list" fallback, then Settings and notes;
+# www/domain-page.css draws the chart above all of them, full width, open
+# and at a readable size: the figures are 960 units wide and their
+# smallest text (the edge labels) is 12 units, so the chart is never drawn
+# narrower than STEP3_CHART_MIN_WIDTH_PX (all text at 11px or more). On a
+# narrower page it scrolls sideways in its own box (`.pma-fc-scroll`, with
+# a hint), and "Open full size" shows it in a dialog.
+#
+# `answers` are the node panels; `settings` what on the tab is not a node
+# question (the RoB "some concerns" setting, the OIS target); `after` the
+# plot disclosures. Both go under "Settings and notes". `before` is an
+# intro line above it all. `fig` is the figure key, for the list.
 STEP3_CHART_MIN_WIDTH_PX <- 880L
 
-step3_answers_pair <- function(answers, chart, before = NULL, after = NULL) {
+step3_answers_pair <- function(answers, chart, before = NULL, after = NULL,
+                               settings = NULL, fig = NULL) {
   htmltools::tagList(
     before,
     htmltools::div(
-      class = "pma-dp-pair",
-      htmltools::div(class = "pma-dp-col-answers", answers),
+      class = "pma-dp-pair", `data-pma-fig` = fig,
+      htmltools::div(
+        class = "pma-dp-col-answers",
+        htmltools::div(class = "pma-node-panels", answers),
+        if (!is.null(fig)) step3_node_list(fig),
+        if (!is.null(settings) || !is.null(after)) {
+          htmltools::div(
+            class = "pma-dp-settings",
+            htmltools::h4(class = "pma-dp-settings-title",
+                          "Settings and notes"),
+            settings, after)
+        }),
       htmltools::div(
         class = "pma-dp-col-chart", role = "region",
         `aria-label` = "Decision flowchart",
+        # Filled by www/flowchart-panels.js while a question waits for an
+        # answer ("Click Q2 on the chart to answer it.").
+        htmltools::p(class = "pma-fc-prompt", `aria-live` = "polite"),
         htmltools::div(
           class = "pma-fc-tools",
           htmltools::p(class = "pma-fc-scroll-hint",
@@ -117,8 +142,51 @@ step3_answers_pair <- function(answers, chart, before = NULL, after = NULL) {
                                  "Open full size")),
         htmltools::div(class = "pma-fc-scroll", tabindex = "0", role = "group",
                        `aria-label` = "Decision flowchart, scrolls sideways",
-                       chart))),
-    after)
+                       chart))))
+}
+
+# The keyboard and screen-reader way in: every node as a list row with its
+# badge, question, current answer (filled by www/flowchart-panels.js) and a
+# button that opens the same panel a click on the node opens.
+step3_node_list <- function(fig) {
+  steps <- pma_flowchart_steps(fig)
+  if (!length(steps)) return(NULL)
+  htmltools::tags$details(
+    class = "pma-node-list",
+    htmltools::tags$summary("All questions as a list"),
+    htmltools::tags$ol(
+      lapply(steps, function(s) {
+        htmltools::tags$li(
+          htmltools::span(class = "pma-qbadge", `aria-hidden` = "true",
+                          s$badge),
+          htmltools::span(class = "pma-node-list-title", s$title),
+          htmltools::span(class = "pma-node-list-answer",
+                          `data-pma-list-node` = s$node),
+          htmltools::tags$button(
+            type = "button", class = "btn btn-sm btn-link",
+            `data-pma-open-node` = s$node,
+            `aria-label` = paste0("Open ", s$badge, ": ", s$title),
+            paste("Open", s$badge)))
+      })))
+}
+
+# One input shared by two panels (RoB's rationale): rendered once, here,
+# and moved by www/flowchart-panels.js into the open panel's matching
+# step3_slot(), then back. Moving keeps the element, so it stays bound.
+step3_movable <- function(key, ...) {
+  htmltools::div(class = "pma-movable-home", `data-pma-home` = key,
+                 htmltools::div(class = "pma-movable", `data-pma-movable` = key,
+                                ...))
+}
+step3_slot <- function(key) {
+  htmltools::div(class = "pma-node-slot", `data-pma-slot` = key)
+}
+
+# The Auto / Yes / No rule, shown in both RoB node panels.
+step3_rob_auto_note <- function() {
+  htmltools::p(class = "pma-card-subtitle",
+    paste0("Auto uses the answer computed from the data. Choose Yes or No ",
+           "only when your judgment differs, and say why."))
 }
 
 # A block the reviewer can open, whose open state www/step3-ui.js keeps

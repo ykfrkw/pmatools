@@ -16,7 +16,7 @@
 # domain_facts() rows. What it produces: pma_flowchart_node_answers(), a
 # list node id -> list(answer, if_reached), and its JSON, which
 # pma_flowchart() (R/judgment_display.R) writes as `data-pma-answers` for
-# www/flowchart-cards.js and www/flowchart.js to print. Nothing here rates
+# www/flowchart-panels.js and www/flowchart.js to print. Nothing here rates
 # anything: an answer is the edge the package's route took, or a restatement
 # of a fact the package recorded.
 #
@@ -167,7 +167,7 @@ step3_pubias_q2_known <- function(k, rare_flow = FALSE) {
     sprintf("rare-event analysis, k = %g", k)
   } else {
     # ASCII ">=" on purpose: a non-UTF-8 R locale mangles a literal
-    # U+2265; www/flowchart-cards.js prints it as the symbol.
+    # U+2265; www/flowchart-panels.js prints it as the symbol.
     sprintf("k = %g %s %d", k, if (feasible) ">=" else "<",
             STEP3_PUBIAS_MIN_K)
   }

@@ -275,10 +275,6 @@ test_that("the chart never renders below a readable width", {
   expect_match(min_css, sprintf("min-width: %dpx", STEP3_CHART_MIN_WIDTH_PX),
                fixed = TRUE)
   expect_match(css, "overflow-x: auto", fixed = TRUE)
-  # Side by side only when both columns fit at their minimums.
-  expect_match(css, "@container (min-width: 1320px)", fixed = TRUE)
-  expect_match(css, sprintf("minmax(420px, 1fr) minmax(%dpx, 960px)",
-                            STEP3_CHART_MIN_WIDTH_PX), fixed = TRUE)
   # The narrow-screen aids are in the chart column.
   col <- as.character(step3_answers_pair("answers", "chart"))
   expect_match(col, "Scroll the chart sideways", fixed = TRUE)

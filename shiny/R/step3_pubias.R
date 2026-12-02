@@ -299,7 +299,7 @@ step3_pubias_server <- function(input, output, session, state,
     # there, as it always has); an answered node gets its answer and, when it
     # is on the current path, the Change link the breadcrumb used to carry;
     # the two computed nodes get their deciding line. The route state of
-    # each card is painted by www/flowchart-cards.js from the lit chart.
+    # each card is painted by www/flowchart-panels.js from the lit chart.
     .card <- function(nd) {
       fig_node <- PUBIAS_NODE_FIG_IDS[[nd]]
       if (identical(nd, node)) {

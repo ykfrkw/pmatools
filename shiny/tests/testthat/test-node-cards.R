@@ -97,7 +97,10 @@ test_that("a card carries the node's badge, for sight and for screen readers", {
   html <- as.character(step3_node_card("pma-rob-node-dominance", "body"))
   expect_match(html, 'id="card-pma-rob-node-dominance"', fixed = TRUE)
   expect_match(html, 'data-pma-node="pma-rob-node-dominance"', fixed = TRUE)
-  expect_match(html, 'tabindex="0"', fixed = TRUE)
+  # A panel: focusable by script when opened, not a tab stop while hidden.
+  expect_match(html, 'tabindex="-1"', fixed = TRUE)
+  expect_match(html, 'role="dialog"', fixed = TRUE)
+  expect_match(html, 'data-pma-panel-close="true"', fixed = TRUE)
   expect_match(html, paste0('aria-describedby="card-pma-rob-node-dominance-',
                             'badge card-pma-rob-node-dominance-status"'),
                fixed = TRUE)
@@ -131,22 +134,24 @@ test_that("the chart carries the same badges the cards do", {
   expect_identical(pma_flowchart_steps_json("nonsense"), "")
 })
 
-test_that("the link script replaces the popover, and reads the chart", {
+test_that("the panel script replaces the popover and the card links", {
   www <- file.path(PMA_APP_ROOT, "www")
   expect_false(file.exists(file.path(www, "flowchart-popover.js")))
-  cards <- paste(readLines(file.path(www, "flowchart-cards.js"),
-                           warn = FALSE), collapse = "\n")
-  expect_match(cards, "pmaFlowchartCardsBound", fixed = TRUE)
-  expect_match(cards, "Not reached on this route", fixed = TRUE)
-  expect_match(cards, "scrollIntoView", fixed = TRUE)
-  expect_match(cards, "mouseover", fixed = TRUE)
-  expect_match(cards, "focusin", fixed = TRUE)
+  expect_false(file.exists(file.path(www, "flowchart-cards.js")))
+  panels <- paste(readLines(file.path(www, "flowchart-panels.js"),
+                            warn = FALSE), collapse = "\n")
+  expect_match(panels, "pmaFlowchartPanelsBound", fixed = TRUE)
+  expect_match(panels, "Not reached on this route", fixed = TRUE)
   chart <- paste(readLines(file.path(www, "flowchart.js"), warn = FALSE),
                  collapse = "\n")
   expect_match(chart, "data-pma-steps", fixed = TRUE)
-  expect_match(chart, "pmaFlowchartCards.sync", fixed = TRUE)
+  expect_match(chart, "pmaFlowchartPanels.sync", fixed = TRUE)
+  # Each node is a button that names its state and opens its details.
+  expect_match(chart, "'. Show details'", fixed = TRUE)
+  expect_match(chart, "pma-fc-chip", fixed = TRUE)
   deps <- htmltools::findDependencies(pma_flowchart("rob", dir = .fig_dir))
   scripts <- unlist(lapply(deps, function(d) unlist(d$script)))
-  expect_true("flowchart-cards.js" %in% scripts)
-  expect_false("flowchart-popover.js" %in% scripts)
+  expect_true("flowchart-panels.js" %in% scripts)
+  expect_false(any(c("flowchart-popover.js", "flowchart-cards.js") %in%
+                     scripts))
 })

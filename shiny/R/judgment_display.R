@@ -436,7 +436,7 @@ pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
     # Styles for the numbered nodes, and the script that links each node to
     # its question card, linked once in <head> however many charts render
     # (R/flowchart_nodes.R).
-    pma_ux_dependency("flowchart-cards.js"),
+    pma_ux_dependency("flowchart-panels.js"),
     htmltools::div(
       class = "pma-flowchart",
       `data-pma-fig` = figkey,
