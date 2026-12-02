@@ -149,8 +149,9 @@ test_that("no input sits in the notes, and no confirmation in a <details>", {
 })
 
 test_that("each Indirectness question has one collapsed examples block", {
+  # The four PICO radios' cards; the four read-only node cards have none.
   html <- vapply(htmltools::tagQuery(step3_ui())$find(
-    "#domain_page_indirectness .pma-dp-qcard")$selectedTags(),
+    "#domain_page_indirectness .pma-node-input")$selectedTags(),
     as.character, "")
   expect_length(html, 4L)
   for (q in html) {
@@ -198,8 +199,52 @@ test_that("the Inconsistency forest starts open; the decision blocks do not", {
   # The section 3 copy says "Check the forest plot": it must be on screen.
   expect_true(is_open("more_incon_forest"))
   for (key in names(STEP3_SUMMARY_DOMAINS)) {
-    expect_false(is_open(paste0("flow_", key)), info = key)
+    if (key != "indirectness") {
+      expect_false(is_open(paste0("facts_", key)), info = key)
+    }
     expect_false(is_open(paste0("tech_", key)), info = key)
   }
   expect_false(is_open("more_rob_forest"))
+})
+
+STEP3_PAGE_FLOWCHART <- c(rob = "rob_flowchart",
+                          inconsistency = "incon_flowchart",
+                          indirectness = "indir_flowchart",
+                          imprecision = "impre_flowchart",
+                          pubias = "pubias_flowchart")
+
+test_that("the flowchart is open beside the answers, in no <details>", {
+  ui <- step3_ui()
+  for (key in names(STEP3_SUMMARY_DOMAINS)) {
+    page <- htmltools::tagQuery(ui)$find(paste0("#domain_page_", key))
+    ids <- .ids_in(page$selectedTags()[[1]])
+    chart <- ids[ids$id == STEP3_PAGE_FLOWCHART[[key]], , drop = FALSE]
+    expect_identical(nrow(chart), 1L, info = key)
+    expect_false(chart$details, info = key)
+    expect_false(chart$tech, info = key)
+    # In section 3's chart column, after the answers column.
+    pair <- htmltools::tagQuery(ui)$find(
+      paste0("#dp_", key, "_answers .pma-dp-pair"))
+    expect_length(pair$selectedTags(), 1L)
+    cols <- vapply(Filter(function(k) inherits(k, "shiny.tag"),
+                          pair$selectedTags()[[1]]$children),
+                   function(k) k$attribs$class, "")
+    expect_identical(cols, c("pma-dp-col-answers", "pma-dp-col-chart"),
+                     info = key)
+    chart_col <- htmltools::tagQuery(ui)$find(
+      paste0("#dp_", key, "_answers .pma-dp-col-chart"))
+    expect_match(as.character(chart_col$selectedTags()[[1]]),
+                 sprintf('id="%s"', STEP3_PAGE_FLOWCHART[[key]]),
+                 fixed = TRUE, info = key)
+  }
+  # The old closed "Show how this was decided" disclosure is gone.
+  expect_false(grepl("Show how this was decided",
+                     as.character(ui), fixed = TRUE))
+  expect_null(EDU_COPY$domain_page$decision_summary)
+  # Below two columns, the chart is moved above the answers, not hidden.
+  css <- paste(readLines(file.path(PMA_APP_ROOT, "www", "domain-page.css")),
+               collapse = "\n")
+  expect_match(css, ".pma-dp-col-chart { order: -1; }", fixed = TRUE)
+  expect_match(css, "@container (min-width: 880px)", fixed = TRUE)
+  expect_match(css, "position: sticky", fixed = TRUE)
 })

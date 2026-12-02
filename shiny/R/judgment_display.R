@@ -426,17 +426,22 @@ pma_flowchart <- function(figkey, on_ids = character(0), caption = NULL,
   ids <- on_ids
   ids <- ids[!is.na(ids) & nzchar(ids)]
   htmltools::tagList(
-    # Styles and popover script for the clickable decision nodes, linked once
-    # in <head> however many charts render (R/flowchart_nodes.R).
-    pma_ux_dependency("flowchart-popover.js"),
+    # Styles for the numbered nodes, and the script that links each node to
+    # its question card, linked once in <head> however many charts render
+    # (R/flowchart_nodes.R).
+    pma_ux_dependency("flowchart-cards.js"),
     htmltools::div(
       class = "pma-flowchart",
+      `data-pma-fig` = figkey,
       # www/flowchart.js reads this and adds pma-fc-on to the named elements.
       # Empty when nothing is highlighted, which is a valid state, not a bug.
       `data-pma-path` = paste(ids, collapse = " "),
       # Which nodes answer an existing Step 3 input (R/flowchart_nodes.R);
-      # www/flowchart.js makes exactly those clickable. "" for none.
+      # www/flowchart.js names their current answer in the node's label.
       `data-pma-nodes` = pma_flowchart_nodes_json(figkey),
+      # Every decision node's number and title (R/step3_node_cards.R);
+      # www/flowchart.js draws the Q badges from it.
+      `data-pma-steps` = pma_flowchart_steps_json(figkey),
       # The <title> tooltip is removed here, not in the package figure:
       # see pma_flowchart_a11y_svg().
       htmltools::HTML(pma_flowchart_a11y_svg(svg)),

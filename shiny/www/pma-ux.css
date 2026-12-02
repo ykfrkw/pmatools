@@ -1,13 +1,12 @@
-/* pma-ux.css — clickable flowchart decision nodes, their popover, and the
- * session save / load controls.
+/* pma-ux.css — numbered flowchart decision nodes and the session save /
+ * load controls.
  *
  * Kept out of shadcn.css on purpose: that sheet holds the design tokens and is
- * owned by the app shell. Everything here READS those tokens (--ring,
- * --border, --card, --foreground, --muted-foreground, --primary, --radius) and
- * defines none, so a token change or a dark theme reaches these controls with
- * no edit here. Every flowchart selector carries `.pma-flowchart`, for the
- * reason shadcn.css gives: the figures ship their own <style> and the app's
- * rules have to out-specify it.
+ * owned by the app shell. Everything here READS those tokens (--focus-ring,
+ * --border, --card, --primary, --primary-foreground, --radius) and defines
+ * none. Every flowchart selector carries `.pma-flowchart`, for the reason
+ * shadcn.css gives: the figures ship their own <style> and the app's rules
+ * have to out-specify it.
  *
  * Linked once, in <head>, by pma_ux_dependency() (R/flowchart_nodes.R), which
  * pma_flowchart() and the session controls (R/session_server.R) both attach.
@@ -21,84 +20,37 @@
   white-space: nowrap; border: 0;
 }
 
-/* ----- Editable decision nodes ------------------------------------------ */
+/* ----- Numbered decision nodes ------------------------------------------
+ * www/flowchart.js adds a Q badge and a hidden ring to every numbered node
+ * (class pma-fc-step); www/flowchart-cards.js adds pma-fc-hl while the
+ * node's question card is hovered or focused. The ring is dashed and in the
+ * focus colour so it never reads as the route highlight, which is a solid
+ * stroke in the primary colour. The selectors are long on purpose: they have
+ * to outrank `.pma-flowchart .pma-fc-node rect` in shadcn.css and the
+ * figure's own <style>. */
 .pma-flowchart { position: relative; }
 
-.pma-flowchart .pma-fc-editable { cursor: pointer; outline: none; }
-.pma-flowchart .pma-fc-editable rect {
-  stroke-dasharray: 5 3;
+.pma-flowchart g.pma-fc-step { cursor: pointer; outline: none; }
+.pma-flowchart g.pma-fc-node > rect.pma-fc-ring {
+  fill: none;
+  stroke: hsl(var(--focus-ring));
+  stroke-width: 4;
+  stroke-dasharray: 9 5;
+  visibility: hidden;
 }
-.pma-flowchart .pma-fc-editable:hover rect,
-.pma-flowchart .pma-fc-editable:focus-visible rect,
-.pma-flowchart .pma-fc-editable.pma-fc-open rect {
-  stroke: hsl(var(--ring));
-  stroke-width: 3;
-  stroke-dasharray: none;
+.pma-flowchart g.pma-fc-step.pma-fc-hl > rect.pma-fc-ring,
+.pma-flowchart g.pma-fc-step:focus-visible > rect.pma-fc-ring,
+.pma-flowchart g.pma-fc-step:hover > rect.pma-fc-ring { visibility: visible; }
+.pma-flowchart g.pma-fc-node .pma-fc-badge circle {
+  fill: hsl(var(--primary));
+  stroke: hsl(var(--card));
+  stroke-width: 2;
 }
-.pma-flowchart .pma-fc-editable:focus-visible rect {
-  /* A second, offset outline: the focus ring must not read as the route
-     highlight, which is also a thick dark stroke. */
-  filter: drop-shadow(0 0 3px hsl(var(--ring) / 0.55));
-}
-.pma-flowchart .pma-fc-edit-mark {
-  fill: hsl(var(--muted-foreground));
-  font-size: 13px;
-  pointer-events: none;
-}
-.pma-flowchart .pma-fc-editable.pma-fc-manual .pma-fc-edit-mark {
-  fill: hsl(var(--foreground));
+.pma-flowchart g.pma-fc-node .pma-fc-badge text {
+  fill: hsl(var(--primary-foreground));
+  font-size: 15px;
   font-weight: 700;
-}
-
-/* ----- The popover ------------------------------------------------------ */
-.pma-fc-popover {
-  position: absolute;
-  z-index: 20;
-  max-width: min(22rem, calc(100% - 1rem));
-  padding: 0.75rem 0.85rem;
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius, 0.5rem);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
-  font-size: 0.875rem;
-}
-.pma-fc-popover-question { font-weight: 600; margin: 0 0 0.35rem; }
-.pma-fc-popover-meta {
-  color: hsl(var(--muted-foreground));
-  margin: 0 0 0.5rem;
-  font-size: 0.8125rem;
-}
-.pma-fc-popover-buttons { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-.pma-fc-popover-buttons button {
-  min-height: 2rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: calc(var(--radius, 0.5rem) - 2px);
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
-  cursor: pointer;
-}
-.pma-fc-popover-buttons button[aria-pressed="true"] {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  border-color: hsl(var(--primary));
-}
-.pma-fc-popover-buttons button:focus-visible,
-.pma-fc-popover-close:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-.pma-fc-popover-close {
-  position: absolute; top: 0.25rem; right: 0.35rem;
-  border: 0; background: transparent;
-  color: hsl(var(--muted-foreground));
-  font-size: 1.1rem; line-height: 1; cursor: pointer;
-}
-.pma-fc-popover-note {
-  margin: 0.5rem 0 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
+  pointer-events: none;
 }
 
 /* ----- Session save / load --------------------------------------------- */

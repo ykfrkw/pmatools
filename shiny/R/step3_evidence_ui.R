@@ -9,8 +9,8 @@
 #
 # What it reads: a model list(tiles =, visual =). What it produces: HTML and
 # inline SVG. Colours are never written here: every mark carries a class that
-# www/domain-page.css paints from the theme tokens, so the pictures follow the
-# dark theme with no edit here. Every picture is role="img" with an
+# www/domain-page.css paints from the theme tokens, so a token change reaches
+# the pictures with no edit here. Every picture is role="img" with an
 # aria-label stating its numbers, and the same numbers are on screen in a
 # legend line, so nothing is carried by colour or by the picture alone.
 #

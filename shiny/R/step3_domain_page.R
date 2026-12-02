@@ -3,11 +3,13 @@
 # Each of the five domain tabs (Risk of bias, Inconsistency, Indirectness,
 # Imprecision, Publication bias) is the same page: the verdict card, a mini
 # table of contents, then four numbered sections - 1 The question, 2 The
-# evidence at a glance, 3 Your answers, 4 Decision - and a collapsed
-# Technical notes block last. The reviewer's task (section 3) is never below
-# the reasoning, the numbers that drive a verdict are drawn rather than
-# buried in a table (section 2), and implementation caveats are out of the
-# main flow (Technical notes).
+# evidence at a glance, 3 Your answers and the flowchart, 4 Decision - and a
+# collapsed Technical notes block last. The reviewer's task (section 3) is
+# never below the reasoning, and it sits beside the decision flowchart it
+# feeds: each question card carries the badge (Q1, Q2, ...) of the node it
+# answers (R/step3_node_cards.R). The numbers that drive a verdict are drawn
+# rather than buried in a table (section 2), and implementation caveats are
+# out of the main flow (Technical notes).
 #
 # What it reads: the section headings and per-domain question copy in
 # EDU_COPY$domain_page (R/educational_copy.R), and whatever tags step3_ui()
@@ -16,7 +18,8 @@
 # R/step3_evidence_ui.R paints section 2.
 #
 # Depends on R/glossary.R (pma_glossary_render()) and R/step3_verdict.R (the
-# verdict card the page opens on). www/domain-page.css styles it;
+# verdict card the page opens on), and R/step3_node_cards.R for the node
+# cards placed in section 3. www/domain-page.css styles it;
 # www/glossary.js opens the inline definitions and moves focus for the
 # contents links; www/step3-ui.js remembers which blocks were open and tells
 # Shiny when a collapsed block is opened, so the outputs inside are measured.
@@ -69,16 +72,34 @@ step3_domain_section <- function(key, section, ...,
     ...)
 }
 
-# A question the reviewer answers, as a numbered card. `examples` is the
-# per-question "Show Core GRADE examples" disclosure, when there is one.
-step3_question_card <- function(n, title, ..., examples = NULL) {
+# A card for a setting that is not a flowchart node (Risk of bias's
+# "some concerns" split): same look as a node card, no badge, so it can
+# never be mistaken for a step of the chart. Node cards are
+# step3_node_card() / step3_derived_card() in R/step3_node_cards.R.
+step3_setting_card <- function(title, ..., examples = NULL) {
   htmltools::div(
-    class = "pma-dp-qcard",
+    class = "pma-dp-qcard pma-setting-card",
     htmltools::div(class = "pma-dp-qhead",
-                   htmltools::span(class = "pma-dp-qnum", n),
                    htmltools::span(class = "pma-dp-qtitle", title)),
     ...,
     examples)
+}
+
+# Section 3's body: the answers and the chart side by side. The answers come
+# first in the DOM (keyboard and reading order: the task, then the picture);
+# www/domain-page.css puts the chart first, full width and open, when the
+# page is too narrow for two columns, and keeps it in view beside the
+# answers when it is wide enough. `before` is an intro line above both
+# columns, `after` the full-width tail under them (forest and funnel plots).
+step3_answers_pair <- function(answers, chart, before = NULL, after = NULL) {
+  htmltools::tagList(
+    before,
+    htmltools::div(
+      class = "pma-dp-pair",
+      htmltools::div(class = "pma-dp-col-answers", answers),
+      htmltools::div(class = "pma-dp-col-chart", role = "region",
+                     `aria-label` = "Decision flowchart", chart)),
+    after)
 }
 
 # A block the reviewer can open, whose open state www/step3-ui.js keeps

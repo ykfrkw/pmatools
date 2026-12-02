@@ -68,6 +68,7 @@ local_files <- c(
   "R/glossary.R",
   "R/step3_evidence.R", "R/step3_evidence_answers.R", "R/step3_evidence_ui.R",
   "R/step3_domain_page.R", "R/step3_domain_page_server.R",
+  "R/step3_node_cards.R",
   "R/step3_grade.R",
   "R/flowchart_nodes.R",
   "R/session_codec.R", "R/session_io.R", "R/session_rebuild.R",
@@ -134,9 +135,11 @@ ui <- bslib::page_fluid(
     ))
   ),
 
-  # Shiny's own top-of-page "pulse" is replaced by the shell's busy bar
-  # (pma_busy_bar()); the per-output spinners stay.
-  shiny::useBusyIndicators(spinners = TRUE, pulse = FALSE),
+  # Shiny's own top-of-page "pulse" is replaced by the shell's busy bar and
+  # "Calculating..." pill (pma_busy_bar()), and its per-output spinners by
+  # the shell's recalculating overlay (www/shell.css), which dims the old
+  # plot or table and stays still under prefers-reduced-motion.
+  shiny::useBusyIndicators(spinners = FALSE, pulse = FALSE),
 
   # The page shell (R/app_shell.R). The skip link must stay the first
   # focusable element; the splash and the busy bar are fixed-position and

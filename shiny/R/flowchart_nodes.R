@@ -1,33 +1,38 @@
-# flowchart_nodes.R - which flowchart decision nodes a reviewer can answer
-# from the chart itself, and the accessible shell the charts are served in
+# flowchart_nodes.R - which flowchart decision nodes an existing Step 3 input
+# answers, and the accessible shell the charts are served in
 #
 # Owns two things pma_flowchart() (R/judgment_display.R) asks for while it
 # inlines a Core GRADE figure:
 #
 #   1. pma_flowchart_node_inputs(): the table that ties a decision node of a
 #      figure (an element id inside inst/figures/<fig>.svg) to the EXISTING
-#      Step 3 input that answers it - the radio or select the reviewer could
-#      equally use on the tab - plus the two outgoing edges whose lit state
-#      says which way the route currently goes. pma_flowchart_nodes_json()
-#      serialises the rows of one figure into the `data-pma-nodes` attribute
-#      that www/flowchart.js reads to make those nodes clickable;
+#      Step 3 input that answers it - the radio or select in that node's
+#      question card - plus the two outgoing edges whose lit state says which
+#      way the route currently goes. pma_flowchart_nodes_json() serialises
+#      the rows of one figure into the `data-pma-nodes` attribute that
+#      www/flowchart.js reads to name a node's current answer in its label;
 #   2. pma_flowchart_a11y_svg(): strips the figure's <title>, which browsers
 #      show as a hover tooltip on top of the first node, and moves its text
 #      to an aria-label so the chart keeps its accessible name.
 #
+# Since 3.14.0 a node is no longer answered from a popover on the chart:
+# every decision node has a numbered question card beside the chart
+# (R/step3_node_cards.R), and activating the node moves focus to that card
+# (www/flowchart-cards.js). This table stays the one place a node is tied to
+# its widget; session save / restore never reads it.
+#
 # Reads only string constants; produces a list, a JSON string and an SVG
-# string. Nothing here is reactive and nothing here decides a rating: a click
-# on a node sets the same input a click on the radio would, and step3_server()
-# takes it from there. tests/testthat/test-flowchart-nodes-map.R pins every
-# node and edge id against the figures and every input id against the Step 3
-# UI source, so a renamed widget fails a test rather than a click.
+# string. Nothing here is reactive and nothing here decides a rating.
+# tests/testthat/test-flowchart-nodes-map.R pins every node and edge id
+# against the figures and every input id against the Step 3 UI source, so a
+# renamed widget fails a test rather than a label.
 #
 # THE ADMISSION RULE: a node belongs in the table only when an input that
 # already exists on Step 3 answers exactly that node's question, with answers
 # that map one-to-one onto the node's Yes / No edges. A node the package
 # computes with no reviewer input (publication bias Q0, the Inconsistency
 # steps 1-2, the Indirectness branches, whose radios carry four-way answers)
-# stays out and stays non-interactive. New widgets are not invented here.
+# stays out; its card is a read-only one. New widgets are not invented here.
 
 # A function rather than a constant so that it can name STEP3_PUBIAS_USE_EGGER
 # (R/step3_threshold.R) without depending on the order app.R sources files in.
@@ -157,8 +162,8 @@ pma_flowchart_a11y_svg <- function(svg) {
   svg
 }
 
-# The stylesheet for the editable nodes, popover and session controls, plus
-# optionally one script (www/flowchart-popover.js for the charts,
+# The stylesheet for the numbered nodes and session controls, plus
+# optionally one script (www/flowchart-cards.js for the charts,
 # www/session.js for the session controls), as HTML dependencies so Shiny puts
 # each in <head> once however many charts a renderUI emits. The stylesheet is
 # a dependency of its own so two callers never link it twice. `href = "."`
@@ -176,11 +181,11 @@ pma_ux_dependency <- function(script = NULL) {
 }
 
 # The visually hidden sentence that tells a screen-reader user what the
-# editable nodes are. NULL for a figure with none.
+# numbered nodes are. NULL for a figure with no numbered step.
 pma_flowchart_edit_hint <- function(figkey) {
-  if (!length(pma_flowchart_node_map(figkey))) return(NULL)
+  if (!length(pma_flowchart_steps(figkey))) return(NULL)
   htmltools::p(class = "pma-sr-only",
-    paste("Decision nodes marked with a pencil can be answered from the",
-          "chart: activate one to choose Auto, Yes or No. The answer is the",
-          "same input as the question on this tab."))
+    paste("Each decision node is numbered Q1, Q2 and so on, matching a",
+          "question card beside the chart. Activate a node to move to its",
+          "card."))
 }

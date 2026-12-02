@@ -1,5 +1,36 @@
 # pmatools 0.12.1
 
+## Shiny app (3.14.0)
+
+No rating changes; interface only. Every input id is unchanged, so saved
+sessions load as before.
+
+* **The flowchart sits beside your answers, open.** Section 3 of every
+  domain page is now *Your answers and the flowchart*. On a wide page the
+  answers take the left column and the chart the right, sticky while you
+  scroll; on a narrow one the chart comes first, full width. The closed
+  *Show how this was decided* disclosure is gone, and Decision now holds the
+  facts table, the override and the confirmation.
+* **One numbered card per decision node.** Every node of every chart has a
+  Q1, Q2… badge, and the same badge marks its card. Nodes the data decide
+  get a read-only *Answered from the data* card with the answer and the
+  numbers behind it. Hover or focus a card and its node is ringed on the
+  chart; hover a node and its card is marked; click a node (or press Enter)
+  and the page scrolls to its card. This replaces the 3.12.0 answer popover.
+* **Route state on the cards.** Each card says whether the route reaches it
+  and which way it went there. Cards the route skips are muted and labelled
+  *Not reached on this route*, and stay editable. The route updates in
+  place, without moving the page.
+* **Publication bias**: the breadcrumb is folded into the cards. An answered
+  question shows your answer and its *Change* link in its own card.
+* **Light only.** The Auto / Light / Dark toggle and the dark theme are
+  removed; a stored theme choice is cleared on the next visit.
+* **You can see when the app is working.** After 300ms of work a
+  *Calculating…* pill appears (inside the blog embed, next to the control
+  you used), a recalculating plot or table dims under a spinner, and *Run
+  analysis* shows a spinner until the analysis is done. Screen readers hear
+  "Calculating…" once per wait. With reduced motion the spinners are still.
+
 ## Shiny app (3.13.0)
 
 No rating changes; interface only. Every input and output id is unchanged.

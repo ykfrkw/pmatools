@@ -1,30 +1,33 @@
 # app_shell.R - the page around the wizard: everything app.R's static UI puts
 # on screen before, above and beside the four steps.
 #
-# This file owns the cold-start splash, the global busy bar, the skip link,
-# the header with its theme toggle and tour button, the "Before you start"
-# banner that opens Step 1, and the list of stops the guided tour walks
-# through. Every function here is pure: it takes plain arguments (or none)
-# and returns tags. None of them reads `state`, a meta object or a GRADE
-# object.
+# This file owns the cold-start splash, the global busy indicator (a thin
+# bar and a "Calculating..." pill), the skip link, the header with its tour
+# button, the "Before you start" banner that opens Step 1, and the list of
+# stops the guided tour walks through. Every function here is pure: it takes
+# plain arguments (or none) and returns tags. None of them reads `state`, a
+# meta object or a GRADE object.
 #
 # What reads it: app.R builds its UI from pma_shell_boot(),
 # pma_shell_assets(), pma_skip_link(), pma_splash(), pma_disconnect_notice(),
 # pma_busy_bar(), pma_app_header() and pma_tour_steps(), and
 # puts pma_intro_banner() above step1_ui() in its step_body switch. The copy
 # comes from EDU_COPY$intro_banner and EDU_COPY$tour (R/educational_copy.R).
-# The behaviour is client-side and lives in www/: shell.js (theme, splash,
-# busy bar, banner dismissal, tab strip), tour.js (the tour) and the styles
-# in theme.css (tokens, dark mode, accessibility) and shell.css (the pieces
-# built here). The ids and classes these helpers emit are the contract with
-# those files; tests/testthat/test-app-shell.R pins them.
+# The behaviour is client-side and lives in www/: shell.js (light theme,
+# splash, busy indicator, Run analysis spinner, banner dismissal, tab strip),
+# tour.js (the tour) and the styles in theme.css (light-only colour scheme,
+# accessibility) and shell.css (the pieces built here, and the spinners).
+# The ids and classes these helpers emit are the contract with those files;
+# tests/testthat/test-app-shell.R pins them.
 #
-# Two client-side records, both in localStorage and both optional: the theme
-# choice (PMA_THEME_STORAGE_KEY) and the banner dismissal
-# (PMA_INTRO_DISMISSED_KEY). pma_shell_boot() reads them before first paint
-# so the page never flashes the wrong theme or a banner that was dismissed.
-# Every access is in try/catch: with storage blocked the page shows the
-# banner and follows the system theme, which is the correct default anyway.
+# The app is light only (3.14.0): there is no theme toggle, the boot script
+# always writes data-bs-theme="light", and theme.css declares
+# `color-scheme: light`, so an OS in dark mode changes nothing. The one
+# client-side record left is the banner dismissal (PMA_INTRO_DISMISSED_KEY,
+# localStorage), read before first paint so a dismissed banner never
+# flashes. The old theme choice (PMA_THEME_STORAGE_KEY) is deleted on boot,
+# so a browser that once chose Dark keeps no stale record. Every storage
+# access is in try/catch: with storage blocked the page shows the banner.
 #
 # THE RULE FOR A NEW HELPER: it belongs here when it is chrome that exists
 # on every step, or a once-per-browser orientation aid. A wrapper used INSIDE
@@ -34,7 +37,6 @@
 PMA_THEME_STORAGE_KEY   <- "pma-theme"
 PMA_INTRO_DISMISSED_KEY <- "pma-intro-dismissed"
 PMA_MAIN_ID             <- "pma-main"
-PMA_THEME_CHOICES       <- c(Auto = "auto", Light = "light", Dark = "dark")
 # How long the splash waits for the websocket before offering a reload. Read
 # by shell.js from the splash's data attribute, so it is set in one place.
 PMA_SPLASH_SLOW_MS      <- 45000L
@@ -59,17 +61,14 @@ PMA_TOUR_TARGETS <- list(
   export        = list(step = 4L, target = "#download_zip, #download_zip_ui")
 )
 
-# Runs in <head> before any stylesheet applies, so the stored theme and the
+# Runs in <head> before any stylesheet applies, so the light theme and the
 # banner dismissal are on <html> before the first paint. Kept tiny and
 # self-contained on purpose: shell.js does the rest once jQuery is up.
 pma_shell_boot_js <- function() {
   sprintf(paste0(
-    "(function(){var d=document.documentElement,t='auto';",
-    "try{t=localStorage.getItem('%s')||'auto';}catch(e){}",
-    "if(t==='light'||t==='dark'){d.setAttribute('data-theme',t);}",
-    "var dark=t==='dark'||(t!=='light'&&window.matchMedia&&",
-    "window.matchMedia('(prefers-color-scheme: dark)').matches);",
-    "d.setAttribute('data-bs-theme',dark?'dark':'light');",
+    "(function(){var d=document.documentElement;",
+    "d.setAttribute('data-bs-theme','light');",
+    "try{localStorage.removeItem('%s');}catch(e){}",
     "try{if(localStorage.getItem('%s')==='1'){",
     "d.classList.add('pma-intro-dismissed');}}catch(e){}",
     "d.classList.add('pma-js');})();"),
@@ -81,7 +80,7 @@ pma_shell_boot_js <- function() {
 # after shadcn.css so that their overrides win on source order.
 pma_shell_boot <- function() {
   htmltools::tagList(
-    htmltools::tags$meta(name = "color-scheme", content = "light dark"),
+    htmltools::tags$meta(name = "color-scheme", content = "light"),
     htmltools::tags$script(htmltools::HTML(pma_shell_boot_js()))
   )
 }
@@ -115,6 +114,7 @@ pma_splash <- function() {
       class = "pma-splash-inner",
       htmltools::div(class = "pma-splash-brand", "pmatools"),
       htmltools::p(class = "pma-splash-msg",
+                   pma_spinner(),
                    htmltools::HTML(paste0(
                      "Starting the analysis server &mdash; this can take ",
                      "up to 30 seconds on first visit."))),
@@ -161,28 +161,29 @@ pma_disconnect_notice <- function() {
   )
 }
 
-# Indeterminate progress line along the top edge while the server is busy.
-# Decorative: Shiny's own per-output spinners carry the state for assistive
-# technology, so this is aria-hidden.
-pma_busy_bar <- function() {
-  htmltools::div(id = "pma-busy", class = "pma-busy", `aria-hidden` = "true",
-                 htmltools::span(class = "pma-busy-fill"))
+# The rotating ring every spinner in the shell uses (splash, busy pill, Run
+# analysis). Decorative; the words next to it carry the state. shell.css
+# draws it, and shows a still ring under prefers-reduced-motion.
+pma_spinner <- function() {
+  htmltools::span(class = "pma-spinner", `aria-hidden` = "true")
 }
 
-# Three-way theme switch. Buttons with aria-pressed rather than a radio group,
-# because each press acts at once and there is nothing to submit.
-pma_theme_toggle <- function() {
-  htmltools::div(
-    class = "pma-theme-toggle", role = "group", `aria-label` = "Colour theme",
-    lapply(names(PMA_THEME_CHOICES), function(label) {
-      value <- PMA_THEME_CHOICES[[label]]
-      htmltools::tags$button(
-        type = "button", class = "pma-theme-btn",
-        `data-pma-theme` = value,
-        `aria-pressed` = if (value == "auto") "true" else "false",
-        label)
-    })
-  )
+# What the reviewer sees while the server works: an indeterminate line along
+# the top edge (decorative, aria-hidden), and a small "Calculating..." pill.
+# shell.js shows both once Shiny has been busy for 300ms (BUSY_DELAY_MS); the
+# pill's text lives in a role="status" live region that is empty while idle.
+# The pill is fixed at the top centre in a normal tab; inside the WordPress
+# iframe, which is as tall as the page, "fixed" would mean the top of a
+# very tall frame, so shell.js places it beside the control last used.
+pma_busy_bar <- function() {
+  htmltools::tagList(
+    htmltools::div(id = "pma-busy", class = "pma-busy", `aria-hidden` = "true",
+                   htmltools::span(class = "pma-busy-fill")),
+    htmltools::div(
+      id = "pma-busy-pill", class = "pma-busy-pill",
+      pma_spinner(),
+      htmltools::span(id = "pma-busy-text", class = "pma-busy-text",
+                      role = "status", `aria-live` = "polite")))
 }
 
 pma_tour_button <- function(label = "Tour", class = "pma-shell-btn") {
@@ -205,8 +206,7 @@ pma_app_header <- function() {
       # The Session menu (save / load) is built by R/session_server.R, which
       # this file does not own; guarded so the header renders without it.
       # shell.css turns its <details> into a dropdown, shell.js closes it.
-      if (exists("pma_session_menu_ui")) pma_session_menu_ui(),
-      pma_theme_toggle()
+      if (exists("pma_session_menu_ui")) pma_session_menu_ui()
     )
   )
 }

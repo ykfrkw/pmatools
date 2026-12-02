@@ -577,15 +577,15 @@ EDU_COPY <- list(
   domain_page = list(
     sections = c(question = "The question",
                  evidence = "The evidence at a glance",
-                 answers  = "Your answers",
+                 answers  = "Your answers and the flowchart",
                  decision = "Decision"),
     toc_short = c(question = "Question", evidence = "Evidence",
-                  answers = "Your answers", decision = "Decision"),
+                  answers = "Answers and flowchart", decision = "Decision"),
     tech_title = "Technical notes",
-    # The Decision disclosure's summary on every flowcharted tab but
-    # Indirectness, whose chart is Fig 8-2 with the overall rating inside.
-    decision_summary =
-      "Show how this was decided: the flowchart and the recorded facts",
+    # The Decision section's closed facts block on the four tabs that record
+    # facts. The flowchart is no longer in it: it is open beside the
+    # answers in section 3 (R/step3_domain_page.R).
+    facts_summary = "What the algorithm found: every recorded fact",
     # Shown in the "Adjust the OIS target" summary when a setting inside
     # departs from its default (step3_ois_settings_changed()).
     changed_marker = "changed from default",

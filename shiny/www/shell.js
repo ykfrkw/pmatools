@@ -1,24 +1,30 @@
 /* shell.js — client behaviour of the page shell built by R/app_shell.R.
  *
  * Does six things, none of which talks to the server:
- *   1. theme: the Auto / Light / Dark buttons (.pma-theme-btn) write
- *      data-theme on <html> and localStorage 'pma-theme', and keep
- *      data-bs-theme equal to the EFFECTIVE theme (following the system
- *      while on Auto) so Bootstrap's components and theme.css's
- *      [data-bs-theme="dark"] rules agree;
+ *   1. light only: keeps data-bs-theme="light" on <html> (the boot script
+ *      sets it first) and removes any old theme choice from localStorage.
+ *      There is no dark mode and no toggle since 3.14.0;
  *   2. connection: adds `pma-connected` to <html> on shiny:connected, which
  *      shell.css uses to hide #pma-splash; `pma-splash-slow` if that has not
  *      happened after the splash's data-slow-ms (offers a reload); and on
  *      shiny:disconnected after a connection, un-hides #pma-disconnect;
- *   3. busy bar: `pma-busy-on` on <html> while Shiny is busy, after a short
- *      delay so quick round trips do not flicker;
- *   4. banner: the "Before you start" dismiss button sets
+ *   3. busy indicator: once Shiny has been busy for BUSY_DELAY_MS, puts
+ *      `pma-busy-on` on <html> (the top bar and the pill show) and writes
+ *      "Calculating…" into the pill's role="status" text, which is emptied
+ *      again on shiny:idle. When the page is embedded (the WordPress iframe
+ *      is as tall as the page, so a fixed pill would sit at the top of a
+ *      frame scrolled out of view) the pill is placed instead just above the
+ *      control the reviewer last clicked or focused, which is on screen;
+ *   4. Run analysis: a click on #run_ma puts `pma-btn-busy` and
+ *      aria-busy="true" on the button (shell.css draws an inline spinner)
+ *      until Shiny next goes idle after being busy;
+ *   5. banner: the "Before you start" dismiss button sets
  *      `pma-intro-dismissed` and localStorage 'pma-intro-dismissed';
- *   5. tab strip: keeps the active tab of a card's .nav-tabs scrolled into
- *      view and toggles the fade-edge classes (.pma-fade-left / -right);
- *   6. header menus: a <details> in .pma-header-tools (the Session menu,
- *      R/session_server.R) closes on Esc -- focus back to its <summary> --
- *      and on a click outside it.
+ *   6. tab strip and header menus: keeps the active tab of a card's
+ *      .nav-tabs scrolled into view with fade edges (.pma-fade-left /
+ *      -right), and closes an open header <details> (the Session menu,
+ *      R/session_server.R) on Esc -- focus back to its <summary> -- and on a
+ *      click outside it.
  *
  * Depends on: the boot script in R/app_shell.R (first paint), jQuery for
  * Shiny's events (shiny:* are jQuery events and never reach a native
@@ -30,8 +36,13 @@
 
   var THEME_KEY = 'pma-theme';
   var INTRO_KEY = 'pma-intro-dismissed';
-  var BUSY_DELAY_MS = 250;
+  var BUSY_DELAY_MS = 300;
+  var RUN_BUTTON = '#run_ma';
+  // Written into the pill's live region only while busy, so a screen reader
+  // hears it once per wait and never on page load.
+  var BUSY_TEXT = 'Calculating\u2026';
   var root = document.documentElement;
+  var embedded = window.parent !== window;
 
   function store(key, value) {
     try { window.localStorage.setItem(key, value); } catch (e) { /* blocked */ }
@@ -40,40 +51,14 @@
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
   }
 
-  /* ---- 1. Theme -------------------------------------------------------- */
-  var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-
-  function choice() {
-    var t = root.getAttribute('data-theme');
-    return t === 'light' || t === 'dark' ? t : 'auto';
-  }
-  function applyEffective() {
-    var t = choice();
-    var dark = t === 'dark' || (t === 'auto' && media && media.matches);
-    root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
-  }
-  function syncButtons() {
-    var t = choice();
-    var btns = document.querySelectorAll('.pma-theme-btn');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].setAttribute('aria-pressed',
-        btns[i].getAttribute('data-pma-theme') === t ? 'true' : 'false');
-    }
-  }
-  function setTheme(t) {
-    if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
-    else root.removeAttribute('data-theme');
-    store(THEME_KEY, t);
-    applyEffective();
-    syncButtons();
-  }
-  if (media) {
-    var onChange = function () { applyEffective(); };
-    if (media.addEventListener) media.addEventListener('change', onChange);
-    else if (media.addListener) media.addListener(onChange);
+  /* ---- 1. Light only --------------------------------------------------- */
+  function forceLight() {
+    root.setAttribute('data-bs-theme', 'light');
+    root.removeAttribute('data-theme');
+    try { window.localStorage.removeItem(THEME_KEY); } catch (e) { /* blocked */ }
   }
 
-  /* ---- 4. Banner ------------------------------------------------------- */
+  /* ---- 5. Banner ------------------------------------------------------- */
   function dismissIntro(btn) {
     root.classList.add('pma-intro-dismissed');
     store(INTRO_KEY, '1');
@@ -86,15 +71,21 @@
     }
   }
 
+  // The last control the reviewer used, for placing the pill when embedded.
+  var lastTarget = null;
+  var runBusy = null;
+
   document.addEventListener('click', function (ev) {
     var t = ev.target && ev.target.closest ? ev.target : null;
     if (!t) return;
-    var themeBtn = t.closest('.pma-theme-btn');
-    if (themeBtn) { setTheme(themeBtn.getAttribute('data-pma-theme')); return; }
+    lastTarget = t;
+    var run = t.closest(RUN_BUTTON);
+    if (run) { runBusy = { btn: run, seenBusy: false }; markRun(true); }
     var dismiss = t.closest('[data-pma-intro-dismiss]');
     if (dismiss) { dismissIntro(dismiss); return; }
     if (t.closest('[data-pma-reload]')) { window.location.reload(); return; }
   });
+  document.addEventListener('focusin', function (ev) { lastTarget = ev.target; });
 
   /* ---- 6. Header dropdowns --------------------------------------------- */
   var MENU_SELECTOR = '.pma-header-tools details[open]';
@@ -115,7 +106,7 @@
     }
   });
 
-  /* ---- 5. Tab strip ---------------------------------------------------- */
+  /* ---- 6. Tab strip ---------------------------------------------------- */
   function updateFades(list) {
     var max = list.scrollWidth - list.clientWidth;
     list.classList.toggle('pma-fade-left', max > 1 && list.scrollLeft > 1);
@@ -147,18 +138,57 @@
   }
   window.addEventListener('resize', refreshTabStrips);
 
-  /* ---- 2 + 3. Shiny lifecycle (jQuery events) --------------------------- */
+  /* ---- 3 + 4. Busy indicator and the Run analysis button --------------- */
+  function markRun(on) {
+    if (!runBusy) return;
+    var btn = document.contains(runBusy.btn) ? runBusy.btn
+      : document.querySelector(RUN_BUTTON);
+    if (btn) {
+      btn.classList.toggle('pma-btn-busy', on);
+      if (on) btn.setAttribute('aria-busy', 'true');
+      else btn.removeAttribute('aria-busy');
+    }
+    if (!on) runBusy = null;
+  }
+
+  // Embedded: absolute, in document coordinates, just above the control
+  // last used (or the top of the page if it is gone). Not embedded: the
+  // stylesheet's fixed top-centre position, so clear any inline one.
+  function placePill(pill) {
+    if (!embedded) { pill.style.top = ''; pill.classList.remove('pma-busy-pill-anchored'); return; }
+    var anchor = lastTarget && document.contains(lastTarget) ? lastTarget : null;
+    var top = 8;
+    if (anchor && anchor.getBoundingClientRect) {
+      var r = anchor.getBoundingClientRect();
+      top = Math.max(8, r.top + window.pageYOffset - 44);
+    }
+    pill.classList.add('pma-busy-pill-anchored');
+    pill.style.top = top + 'px';
+  }
+
   var busyTimer = null;
   function busyOn() {
+    if (runBusy) runBusy.seenBusy = true;
     if (busyTimer) return;
     busyTimer = window.setTimeout(function () {
+      var pill = document.getElementById('pma-busy-pill');
+      if (pill) {
+        placePill(pill);
+        var text = document.getElementById('pma-busy-text');
+        if (text) text.textContent = BUSY_TEXT;
+      }
       root.classList.add('pma-busy-on');
     }, BUSY_DELAY_MS);
   }
   function busyOff() {
     if (busyTimer) { window.clearTimeout(busyTimer); busyTimer = null; }
     root.classList.remove('pma-busy-on');
+    var text = document.getElementById('pma-busy-text');
+    if (text) text.textContent = '';
+    if (runBusy && runBusy.seenBusy) markRun(false);
   }
+
+  /* ---- 2. Connection --------------------------------------------------- */
   var everConnected = false;
   function connected() {
     everConnected = true;
@@ -167,6 +197,7 @@
   }
   function disconnected() {
     busyOff();
+    markRun(false);
     if (!everConnected) return;
     var notice = document.getElementById('pma-disconnect');
     if (notice) notice.hidden = false;
@@ -197,8 +228,7 @@
   }
 
   function init() {
-    applyEffective();
-    syncButtons();
+    forceLight();
     bindShiny();
     armSlowSplash();
     // Loaded after Shiny connected (cached reload, slow script): do not

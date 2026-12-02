@@ -39,7 +39,7 @@
      above is the exported SoF palette, and two of its foregrounds (green,
      amber) fall short of WCAG AA on their own pastel; these keep the pastel
      and darken the text to >= 6:1. Every on-screen chip, badge and pill reads
-     these. www/theme.css redefines them for the dark theme. */
+     these. The app is light only (www/theme.css). */
   --cert-high-bg:     #d7e8d3;  --cert-high-fg:     #1b5e1a;
   --cert-moderate-bg: #cccce9;  --cert-moderate-fg: #01008b;
   --cert-low-bg:      #f8edd7;  --cert-low-fg:      #7a4f00;

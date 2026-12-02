@@ -1,19 +1,21 @@
-/* domain-page.css — the Step 3 domain page template, its section 2 tiles and
- * pictures, and the inline glossary.
+/* domain-page.css — the Step 3 domain page template, section 3's answers
+ * beside the flowchart and their node cards, section 2's tiles and pictures,
+ * and the inline glossary.
  *
- * Reads the tokens declared in shadcn.css and redefined for dark in
- * theme.css (--card, --border, --muted, --muted-foreground, --foreground,
- * --primary, --radius, --accent-ok/-warn/-bad, --info-*, --cert-*) and
- * defines none, so the dark theme reaches every rule here with no edit.
- * No hex values.
+ * Reads the tokens declared in shadcn.css (--card, --border, --muted,
+ * --muted-foreground, --foreground, --primary, --focus-ring, --radius,
+ * --accent-ok/-warn/-bad, --info-*, --cert-*) and defines none. No hex
+ * values.
  *
  * Linked once in <head> by pma_domain_page_dependency()
  * (R/step3_domain_page.R). Markup: R/step3_domain_page.R (page),
- * R/step3_evidence_ui.R (tiles and pictures), R/glossary.R (definitions).
+ * R/step3_node_cards.R (node cards; their state classes come from
+ * www/flowchart-cards.js), R/step3_evidence_ui.R (tiles and pictures),
+ * R/glossary.R (definitions).
  *
- * Admission rule: a rule belongs here when it styles one of those three
- * files' classes (pma-dp-*, pma-ev-*, pma-gloss-*). Anything else on a
- * domain tab keeps its rule where it already is.
+ * Admission rule: a rule belongs here when it styles one of those files'
+ * classes (pma-dp-*, pma-node-*, pma-qbadge, pma-ev-*, pma-gloss-*).
+ * Anything else on a domain tab keeps its rule where it already is.
  */
 
 /* ----- Page and mini table of contents --------------------------------- */
@@ -67,11 +69,78 @@
   display: flex; align-items: center; gap: 0.45rem;
   font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;
 }
-.pma-dp-qnum {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 1.35rem; height: 1.35rem; border-radius: 4px;
-  border: 1px solid hsl(var(--primary)); font-size: 0.75rem;
+/* ----- Section 3: answers beside the flowchart -------------------------
+ * step3_answers_pair() (R/step3_domain_page.R). The answers come first in
+ * the DOM; below the two-column width the chart is moved above them, full
+ * width and open. At or above it the chart sits in a right column (~45%)
+ * and sticks while the answers scroll. Inside the WordPress iframe the
+ * frame is as tall as the page, so the sticking is inert there; nothing
+ * depends on it. The width is the SECTION's, through a container query, so
+ * the certainty summary column beside the card is accounted for. 880px of
+ * section is about a 1250px window with that column beside the card (the
+ * section is the window less ~375px); at 1100 a 1400px window stayed in
+ * one column. */
+.pma-dp-section.pma-dp-answers { container-type: inline-size; }
+.pma-dp-pair { display: flex; flex-direction: column; gap: 0.75rem; }
+.pma-dp-col-answers, .pma-dp-col-chart { min-width: 0; }
+.pma-dp-col-chart { order: -1; }
+.pma-dp-col-chart .pma-flowchart { margin: 0; }
+@container (min-width: 880px) {
+  .pma-dp-pair {
+    display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    align-items: start; gap: 1rem;
+  }
+  .pma-dp-col-chart {
+    order: 0; position: sticky; top: 0.5rem;
+    max-height: calc(100vh - 1rem); overflow-y: auto;
+  }
 }
+
+/* Node cards (R/step3_node_cards.R). The badge is the same Q number
+   www/flowchart.js draws on the node. */
+.pma-qbadge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.9rem; height: 1.5rem; padding: 0 0.35rem; flex: none;
+  border-radius: 9999px; font-size: 0.75rem; font-weight: 700;
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+}
+.pma-node-card { scroll-margin: 4rem 0; transition: box-shadow 0.15s ease; }
+.pma-node-card:focus { outline: none; }
+.pma-node-card:focus-visible,
+.pma-node-card.is-linked {
+  box-shadow: 0 0 0 2px hsl(var(--card)), 0 0 0 4px hsl(var(--focus-ring));
+}
+.pma-node-status {
+  margin: 0 0 0.35rem; font-size: 0.8rem;
+  color: hsl(var(--muted-foreground));
+}
+.pma-node-status:empty { display: none; }
+.pma-node-card.is-on-route .pma-node-status {
+  color: hsl(var(--foreground)); font-weight: 600;
+}
+/* Not reached: muted, labelled, and still editable where it holds an
+   input - so the inputs stay at full strength and only the frame fades. */
+.pma-node-card.is-unreached {
+  border-left-color: hsl(var(--border));
+  background: hsl(var(--muted) / 0.25);
+}
+.pma-node-card.is-unreached .pma-dp-qhead,
+.pma-node-card.is-unreached .pma-node-detail,
+.pma-node-card.is-unreached .pma-node-source,
+.pma-node-card.is-unreached .pma-node-answer { opacity: 0.65; }
+.pma-node-card.is-unreached .pma-qbadge {
+  background: hsl(var(--muted-foreground));
+}
+.pma-node-derived { border-left-style: dashed; }
+.pma-node-source, .pma-node-answer, .pma-node-given {
+  margin: 0 0 0.3rem; font-size: 0.85rem;
+}
+.pma-node-source { color: hsl(var(--muted-foreground)); font-style: italic; }
+.pma-node-detail { font-size: 0.82rem; }
+.pma-node-detail .pma-facts { margin: 0.2rem 0 0.35rem; }
+.pma-setting-card { border-left-color: hsl(var(--muted-foreground)); }
+.pma-node-card .pma-wizard-question { margin: 0; border: 0; padding: 0;
+                                      background: none; box-shadow: none; }
 .pma-dp-qcard .shiny-input-container { margin-bottom: 0.4rem; width: 100%; }
 /* Disclosures inside a question card (examples, per-study editor) are a
    quiet link-like row, not a boxed accordion: they are optional reading. */

@@ -429,10 +429,13 @@ step3_ui <- function(state = NULL) {
         # ----- The five domain tabs -----------------------------------------
         # One page template for all five (R/step3_domain_page.R): verdict
         # card, mini table of contents, then 1 The question, 2 The evidence
-        # at a glance, 3 Your answers, 4 Decision, and a collapsed Technical
-        # notes block last. Every input and output id is the one the tab had
-        # before the template; only where it sits moved. The confirmation is
-        # a direct child of section 4, never inside a <details>.
+        # at a glance, 3 Your answers and the flowchart, 4 Decision, and a
+        # collapsed Technical notes block last. Section 3 pairs one question
+        # card per flowchart node (step3_node_card() / step3_derived_card(),
+        # R/step3_node_cards.R) with the chart, open beside them
+        # (step3_answers_pair()). Every input and output id is the one the tab
+        # had before; only where it sits moved. The confirmation is a direct
+        # child of section 4, never inside a <details>.
         #
         # The forest and funnel images sit in closed, remembered <details>
         # (step3_collapsible()): their imageOutputs keep Shiny's default
@@ -449,11 +452,13 @@ step3_ui <- function(state = NULL) {
             evidence = htmltools::tagList(
               shiny::uiOutput("evidence_rob"),
               shiny::uiOutput("threshold_block_rob")),
-            answers = htmltools::tagList(
+            answers = step3_answers_pair(
+              answers = htmltools::tagList(
               # Review-wide, and edited here because this is the tab where it
               # decides something: which side of the binary split each study
-              # falls on. It persists across outcomes.
-              step3_question_card(1, "Studies rated 'some concerns'",
+              # falls on. It persists across outcomes. A setting, not a node
+              # of the chart, so its card carries no Q badge.
+              step3_setting_card("Studies rated 'some concerns'",
                 shiny::radioButtons("rob_some_concerns",
                   "Where do studies rated 'some concerns' belong?",
                   choices = c(
@@ -494,42 +499,47 @@ step3_ui <- function(state = NULL) {
                     DT::DTOutput("step3_rob_editor")
                   )
                 )),
-              # The reviewer's own answers to the two decision nodes of the
-              # flowchart in section 4 (pmatools 0.12.0). Auto sends nothing
-              # and the computed answer stands; Yes / No replace it at that
-              # node, and the shared rationale is required. Static widgets,
-              # never updated from the server.
-              step3_question_card(2, "The flowchart's two decision nodes",
-                htmltools::p(class = "pma-card-subtitle",
-                  paste0("Auto uses the answer computed from the data. Choose ",
-                         "Yes or No only when your judgment differs, and say ",
-                         "why.")),
+              # The reviewer's own answers to Fig 7-2's two decision nodes
+              # (pmatools 0.12.0), one card per node, between them the
+              # computed box the chart draws. Auto sends nothing and the
+              # computed answer stands; Yes / No replace it at that node, and
+              # the shared rationale is required. Static widgets, never
+              # updated from the server.
+              step3_node_card("pma-rob-node-dominance",
                 shiny::radioButtons("rob_dominated_answer",
                   "Is the evidence dominated by high risk of bias studies?",
                   choiceNames  = PMA_ROB_NODE_CHOICE_NAMES,
                   choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
                   selected = "auto", inline = TRUE),
-                shiny::uiOutput("rob_dominated_computed"),
+                shiny::uiOutput("rob_dominated_computed")),
+              step3_derived_card("pma-rob-node-appreciable"),
+              step3_node_card("pma-rob-node-magnitude",
                 shiny::radioButtons("rob_substantial_answer",
                   paste0("Are there substantial differences in estimate of ",
                          "effect between high and low risk of bias studies?"),
                   choiceNames  = PMA_ROB_NODE_CHOICE_NAMES,
                   choiceValues = PMA_ROB_NODE_CHOICE_VALUES,
                   selected = "auto", inline = TRUE),
-                shiny::uiOutput("rob_substantial_computed"),
-                shiny::conditionalPanel(
-                  paste0("(input['rob_dominated_answer'] || 'auto') != 'auto' || ",
-                         "(input['rob_substantial_answer'] || 'auto') != 'auto'"),
-                  shiny::textAreaInput(
-                    "rob_flowchart_rationale",
-                    "Rationale (required for a manual answer)",
-                    rows = 2, width = "100%",
-                    placeholder = paste0("State why the computed answer was ",
-                                         "replaced."))
-                )),
+                shiny::uiOutput("rob_substantial_computed")),
+              htmltools::p(class = "pma-card-subtitle",
+                paste0("Auto uses the answer computed from the data. Choose ",
+                       "Yes or No only when your judgment differs, and say ",
+                       "why.")),
+              # Shared by both node cards, so it sits under them rather than
+              # in either one.
+              shiny::conditionalPanel(
+                paste0("(input['rob_dominated_answer'] || 'auto') != 'auto' || ",
+                       "(input['rob_substantial_answer'] || 'auto') != 'auto'"),
+                shiny::textAreaInput(
+                  "rob_flowchart_rationale",
+                  "Rationale (required for a manual answer)",
+                  rows = 2, width = "100%",
+                  placeholder = paste0("State why the computed answer was ",
+                                       "replaced.")))),
+              chart = shiny::uiOutput("rob_flowchart"),
               # Two strata, not four: the plot draws the same low/high fold
               # the algorithm analysed (plot_forest_rob(some_concerns_as = )).
-              step3_collapsible("more_rob_forest",
+              after = step3_collapsible("more_rob_forest",
                 "Show the forest plot stratified by risk of bias (as analysed)",
                 htmltools::div(class = "pma-forest-image",
                   shinycssloaders::withSpinner(
@@ -539,8 +549,7 @@ step3_ui <- function(state = NULL) {
                 shiny::uiOutput("rob_forest_table"),
                 pma_forest_display_panel("rob"))),
             decision = htmltools::tagList(
-              step3_collapsible("flow_rob", EDU_COPY$domain_page$decision_summary,
-                shiny::uiOutput("rob_flowchart"),
+              step3_collapsible("facts_rob", EDU_COPY$domain_page$facts_summary,
                 shiny::uiOutput("rob_evaluation")),
               step3_decision_tail(
                 .override_details(
@@ -570,10 +579,18 @@ step3_ui <- function(state = NULL) {
             evidence = htmltools::tagList(
               shiny::uiOutput("evidence_inconsistency"),
               shiny::uiOutput("threshold_block_inco")),
-            answers = htmltools::tagList(
-              shiny::conditionalPanel(
-                "output.incon_subgroup_relevant === true",
-                step3_question_card(1, "Subgroup explanation",
+            answers = step3_answers_pair(
+              answers = htmltools::tagList(
+              # Steps 1 and 2 are the package's (the I-squared surrogate and
+              # the zone tally): read-only cards with their numbers.
+              step3_derived_card("pma-incon-node-step1"),
+              step3_derived_card("pma-incon-node-step2"),
+              # Step 3's radio is still offered only on the route that asks
+              # it (opposite sides of the threshold), as before; off that
+              # route the card says why there is nothing to answer.
+              step3_node_card("pma-incon-node-step3",
+                shiny::conditionalPanel(
+                  "output.incon_subgroup_relevant === true",
                   htmltools::p(class = "pma-card-subtitle",
                     paste0("Study estimates fall on both sides of the ",
                            "threshold. Does a credible subgroup explain ",
@@ -581,15 +598,16 @@ step3_ui <- function(state = NULL) {
                   shiny::radioButtons("subgroup_explained",
                     "Explained by a credible subgroup analysis?",
                     choices = c("Yes" = "yes", "No" = "no"),
-                    selected = character(0)))),
-              shiny::conditionalPanel(
-                "output.incon_subgroup_relevant !== true",
-                # Worded by step3_incon_answers_intro(): "answered from the
-                # data" only once a rating against a threshold exists.
-                shiny::uiOutput("incon_answers_intro")),
+                    selected = character(0))),
+                shiny::conditionalPanel(
+                  "output.incon_subgroup_relevant !== true",
+                  # Worded by step3_incon_answers_intro(): "answered from the
+                  # data" only once a rating against a threshold exists.
+                  shiny::uiOutput("incon_answers_intro")))),
+              chart = shiny::uiOutput("incon_flowchart"),
               # Open by default: the forest plot IS this domain's evidence,
               # and the copy above sends the reviewer to it.
-              step3_collapsible("more_incon_forest", "The forest plot",
+              after = step3_collapsible("more_incon_forest", "The forest plot",
                 open = TRUE,
                 htmltools::div(class = "pma-forest-image",
                   shinycssloaders::withSpinner(
@@ -599,8 +617,8 @@ step3_ui <- function(state = NULL) {
                 shiny::uiOutput("incon_forest_xlim_note"),
                 pma_forest_display_panel("incon"))),
             decision = htmltools::tagList(
-              step3_collapsible("flow_inconsistency", EDU_COPY$domain_page$decision_summary,
-                shiny::uiOutput("incon_flowchart"),
+              step3_collapsible("facts_inconsistency",
+                EDU_COPY$domain_page$facts_summary,
                 shiny::uiOutput("incon_evaluation")),
               step3_decision_tail(
                 .override_details(
@@ -629,12 +647,22 @@ step3_ui <- function(state = NULL) {
             verdict = step3_verdict_card("indirectness", "indir_badge",
                                          "indir_chip"),
             evidence = shiny::uiOutput("evidence_indirectness"),
-            answers = htmltools::tagList(
-              htmltools::p(class = "pma-dp-intro",
+            # Fig 8-2 has eight decision nodes and the page four radios: each
+            # P / I / C radio answers its element's node ("No differences"
+            # is that node's No; the other three are its Yes) AND, through
+            # its three "Differences..." answers, the shared similarity node;
+            # the Outcome radio answers the surrogate node and, through its
+            # wording, the pathway or definition node. Those three nodes and
+            # the start box get read-only cards whose answer is read off the
+            # lit chart (R/step3_node_cards.R).
+            answers = step3_answers_pair(
+              before = htmltools::p(class = "pma-dp-intro",
                 paste0("Compare the question of interest with the PICO of ",
                        "the studies, element by element. ",
                        EDU_COPY$domains$indirectness$similarity)),
-              step3_question_card(1, "Population",
+              answers = htmltools::tagList(
+              step3_derived_card("pma-indirect-node-root"),
+              step3_node_card("pma-indirect-node-population",
                 shiny::radioButtons("indir_population",
                   paste0("Differences in age, condition or disease, or in the ",
                          "population over time, versus the target?"),
@@ -644,7 +672,7 @@ step3_ui <- function(state = NULL) {
                 htmltools::p(class = "pma-card-subtitle",
                              EDU_COPY$domains$indirectness$population),
                 examples = step3_indir_examples_details("population")),
-              step3_question_card(2, "Intervention",
+              step3_node_card("pma-indirect-node-intervention",
                 shiny::radioButtons("indir_intervention",
                   paste0("Differences in dose, duration, route or operator ",
                          "skill, or non-adherence, switching or changing ",
@@ -653,7 +681,7 @@ step3_ui <- function(state = NULL) {
                   selected = STEP3_INDIR_DEFAULT_ANSWERS[["indir_intervention"]],
                   inline = TRUE),
                 examples = step3_indir_examples_details("intervention")),
-              step3_question_card(3, "Comparator",
+              step3_node_card("pma-indirect-node-comparison",
                 shiny::radioButtons("indir_comparator",
                   paste0("Differences in dose, duration, route or quality of ",
                          "administration, versus the target?"),
@@ -661,7 +689,8 @@ step3_ui <- function(state = NULL) {
                   selected = STEP3_INDIR_DEFAULT_ANSWERS[["indir_comparator"]],
                   inline = TRUE),
                 examples = step3_indir_examples_details("comparison")),
-              step3_question_card(4, "Outcome",
+              step3_derived_card("pma-indirect-node-similarity"),
+              step3_node_card("pma-indirect-node-surrogate",
                 shiny::radioButtons("indir_outcome",
                   paste0("Is it a surrogate of the outcome of interest? If ",
                          "not, are its definition and time frames similar to ",
@@ -685,7 +714,10 @@ step3_ui <- function(state = NULL) {
                 htmltools::p(class = "pma-card-subtitle",
                              EDU_COPY$domains$indirectness$surrogate),
                 examples = step3_indir_examples_details("outcome")),
-              step3_collapsible("more_indir_forest",
+              step3_derived_card("pma-indirect-node-pathway"),
+              step3_derived_card("pma-indirect-node-definition")),
+              chart = shiny::uiOutput("indir_flowchart"),
+              after = step3_collapsible("more_indir_forest",
                 "Per-study notes and the stratified forest plot (optional)",
                 # data-pma-persist: www/step3-ui.js fires `shown` when it
                 # opens, so the editor table renders inside a nested block.
@@ -719,9 +751,6 @@ step3_ui <- function(state = NULL) {
                 shiny::uiOutput("indir_forest_image_block"),
                 pma_forest_display_panel("indir"))),
             decision = htmltools::tagList(
-              step3_collapsible("flow_indirectness",
-                "Show Fig 8-2 (the routes your answers took are highlighted)",
-                shiny::uiOutput("indir_flowchart")),
               # The visible heading names the radio group for screen readers
               # through a visually hidden label of the same words; the
               # heading itself is hidden from them so it is not read twice.
@@ -778,10 +807,14 @@ step3_ui <- function(state = NULL) {
               # is asked Core GRADE 2's own question, one answer per method.
               # It reports; it rates nothing (shiny/SPEC.md 3.4.14).
               shiny::uiOutput("impre_rare_sensitivity")),
-            answers = htmltools::tagList(
+            answers = step3_answers_pair(
+              answers = htmltools::tagList(
+              # Fig 4's first two nodes are read off the confidence interval.
+              step3_derived_card("pma-impre-node-crosses"),
+              step3_derived_card("pma-impre-node-both"),
               # Core GRADE 2 Fig 4's "large effect?" node (pmatools 0.11.0),
               # mapped by step3_large_effect_args() (R/step3_imprecision.R).
-              step3_question_card(1, "Implausibly large effect",
+              step3_node_card("pma-impre-node-large",
                 shiny::radioButtons("large_effect",
                   "Is the effect implausibly large for the evidence behind it?",
                   choices = STEP3_LARGE_EFFECT_CHOICES, selected = "auto",
@@ -800,7 +833,7 @@ step3_ui <- function(state = NULL) {
                                          "that is not limited.")),
                   shiny::uiOutput("large_effect_rationale_msg")
                 )),
-              step3_question_card(2, "Optimal information size target",
+              step3_node_card("pma-impre-node-ois",
                 htmltools::p(class = "pma-card-subtitle",
                   paste0("The defaults follow Core GRADE 2; change them only ",
                          "if your protocol sets a different target.")),
@@ -859,9 +892,10 @@ step3_ui <- function(state = NULL) {
                            "events override also switches the comparison from ",
                            "participants to events."))
                 ))),
+              chart = shiny::uiOutput("impre_flowchart")),
             decision = htmltools::tagList(
-              step3_collapsible("flow_imprecision", EDU_COPY$domain_page$decision_summary,
-                shiny::uiOutput("impre_flowchart"),
+              step3_collapsible("facts_imprecision",
+                EDU_COPY$domain_page$facts_summary,
                 shiny::uiOutput("impre_evaluation")),
               step3_decision_tail(
                 .override_details(
@@ -888,8 +922,9 @@ step3_ui <- function(state = NULL) {
         # Figure 9-1 as a wizard: output$pubias_wizard renders exactly the
         # current node, DERIVED from the answers by step3_pubias_node()
         # (R/step3_threshold.R), mirroring assess_pubias()'s short-circuit
-        # order. The breadcrumb re-opens any answered node. The chart, lit as
-        # the answers arrive, is in section 4.
+        # order, as one card per Fig 9-1 node; an answered card offers a
+        # Change link that re-opens it. The chart, lit as the answers arrive,
+        # sits beside the cards in section 3.
         #
         # The reference plots tabset is declared STATICALLY: imageOutput and
         # DT::DTOutput do not re-bind cleanly inside a container a renderUI
@@ -902,10 +937,13 @@ step3_ui <- function(state = NULL) {
             verdict = step3_verdict_card("pubias", "pubias_badge",
                                          "pubias_chip"),
             evidence = shiny::uiOutput("evidence_pubias"),
-            answers = htmltools::tagList(
-              shiny::uiOutput("pubias_breadcrumb"),
-              shiny::uiOutput("pubias_wizard"),
-              step3_collapsible("more_pubias_plots",
+            # The wizard renders one card per Fig 9-1 node (R/step3_pubias.R):
+            # the node it stands on with its question, the answered ones
+            # with a Change link, the computed ones read-only.
+            answers = step3_answers_pair(
+              answers = shiny::uiOutput("pubias_wizard"),
+              chart = shiny::uiOutput("pubias_flowchart"),
+              after = step3_collapsible("more_pubias_plots",
                 "Show the funnel, trim-and-fill and missing-results plots",
                 shiny::tabsetPanel(
                   id = "pubias_plots", type = "tabs",
@@ -983,8 +1021,7 @@ step3_ui <- function(state = NULL) {
                   )
                 ))),
             decision = htmltools::tagList(
-              step3_collapsible("flow_pubias", EDU_COPY$domain_page$decision_summary,
-                shiny::uiOutput("pubias_flowchart"),
+              step3_collapsible("facts_pubias", EDU_COPY$domain_page$facts_summary,
                 # The verdict facts, once the wizard has reached its result
                 # node; printing them earlier says the domain was rated when
                 # nothing has been answered.
@@ -4187,8 +4224,8 @@ step3_server <- function(input, output, session, state) {
   # whatever the browser last painted, so standing on the Final certainty tab
   # while the analysis is withdrawn used to leave the domain tabs showing a
   # full evaluation of an analysis that no longer exists -- next to a Final
-  # certainty panel saying there was none. The flowcharts sit in closed
-  # <details>, and www/flowchart.js paints the highlight on shiny:value.
+  # certainty panel saying there was none. The flowcharts sit open beside
+  # the answers in section 3, and www/flowchart.js paints the highlight on shiny:value.
   output$rob_evaluation    <- shiny::renderUI(
     .domain_evaluation("Risk of bias"))
   # "i2_assessable" and "rare_flow" are the only two facts the domain records
@@ -4534,6 +4571,11 @@ step3_server <- function(input, output, session, state) {
                            pubias_wiring     = pubias_wiring,
                            presented_ma      = presented_ma,
                            state             = state)
+
+  # The deciding numbers inside the read-only flowchart-step cards of
+  # section 3 (R/step3_node_cards.R). Reads only.
+  step3_node_cards_server(output, grade_obj = grade_obj,
+                          domain_fact_table = domain_fact_table)
 
   # output$indirectness_banner and the state$indir_reviewed flag behind it were
   # deleted here. The banner said "no indirectness judgment recorded yet", and
