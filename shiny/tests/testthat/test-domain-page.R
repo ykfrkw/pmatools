@@ -159,3 +159,19 @@ test_that("each Indirectness question has one collapsed examples block", {
     expect_false(grepl("<details[^>]*open", q))
   }
 })
+
+test_that("the Inconsistency forest starts open; the decision blocks do not", {
+  ui <- htmltools::tagQuery(step3_ui())
+  is_open <- function(id) {
+    tag <- ui$find(paste0("#", id))$selectedTags()
+    expect_length(tag, 1L)
+    !is.null(tag[[1]]$attribs$open)
+  }
+  # The section 3 copy says "Check the forest plot": it must be on screen.
+  expect_true(is_open("more_incon_forest"))
+  for (key in names(STEP3_SUMMARY_DOMAINS)) {
+    expect_false(is_open(paste0("flow_", key)), info = key)
+    expect_false(is_open(paste0("tech_", key)), info = key)
+  }
+  expect_false(is_open("more_rob_forest"))
+})

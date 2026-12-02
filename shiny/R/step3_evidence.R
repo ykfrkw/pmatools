@@ -207,7 +207,7 @@ step3_evidence_impre <- function(facts, g = NULL) {
     .ev_tile("95% confidence interval", ci_txt,
              note = if (is.null(ci_txt)) "not recorded for this rating"),
     .ev_tile("Threshold", if (!is.null(band))
-               sprintf("%s and %s", .ev_num(band[2L]), .ev_num(band[1L])),
+               sprintf("%s and %s", .ev_num(min(band)), .ev_num(max(band))),
              note = if (is.null(band)) {
                if (isTRUE(thr == 0)) "rated against no effect" else "not set"
              }, term = "threshold"),

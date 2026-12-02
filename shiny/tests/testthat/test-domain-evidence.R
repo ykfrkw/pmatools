@@ -92,7 +92,7 @@ test_that("the Imprecision model puts the rated interval on a number line", {
   expect_equal(m$visual$null, 1)
   expect_equal(m$visual$band, c(1 / 1.1, 1.1))
   expect_true(m$visual$log)
-  expect_identical(.tile(m, "Threshold")$value, "1.10 and 0.91")
+  expect_identical(.tile(m, "Threshold")$value, "0.91 and 1.10")
   expect_identical(.tile(m, "Participants vs OIS")$value, STEP3_EVIDENCE_DASH)
   expect_identical(.tile(m, "Participants vs OIS")$note,
                    "not computed on this route")
@@ -147,6 +147,44 @@ test_that("the Publication bias model shows k against 10 and the dashes", {
   expect_identical(.tile(m2, "Egger's test")$value, "p = 0.09")
   expect_identical(.tile(m2, "Unpublished studies documented")$value, "No")
   expect_identical(step3_funnel_model(NULL)$type, "none")
+
+  # Trim-and-fill names both numbers; with nothing imputed, a gap is the refit.
+  tf0 <- list(TE = meta$TE, TE.random = log(0.78))
+  m3 <- step3_evidence_pubias(k = 12, meta = meta, trimfill = tf0)
+  expect_identical(.tile(m3, "Trim-and-fill")$value,
+                   "0 added; pooled 0.80 → adjusted 0.78")
+  expect_match(.tile(m3, "Trim-and-fill")$note, "refitting the model",
+               fixed = TRUE)
+  tf2 <- list(TE = c(meta$TE, 0.1, 0.2), TE.random = log(0.9))
+  m4 <- step3_evidence_pubias(k = 12, meta = meta, trimfill = tf2)
+  expect_match(.tile(m4, "Trim-and-fill")$value, "^2 added; pooled 0.80")
+  expect_identical(.tile(m4, "Trim-and-fill")$note, "reference only")
+})
+
+test_that("the number line's axis covers the CI, the band and the null", {
+  # The reviewed case: an OR interval wholly above a 0.71-1.40 band.
+  v <- list(lower = 1.62, upper = 3.34, estimate = 2.33, null = 1,
+            band = c(1 / 1.4, 1.4), log = TRUE)
+  s <- step3_number_line_scale(v)
+  for (val in c(v$lower, v$upper, v$null, v$band, v$estimate)) {
+    expect_gte(val, s$domain[1])
+    expect_lte(val, s$domain[2])
+    px <- s$x(val)
+    expect_gte(px, STEP3_NUMBER_LINE_PX[["left"]])
+    expect_lte(px, STEP3_NUMBER_LINE_PX[["right"]])
+  }
+  expect_true(all(c(1.62, 3.34) %in% s$ticks))
+  expect_true(1 %in% s$ticks)
+  expect_false(is.unsorted(s$ticks))
+  # Labels never sit closer than the minimum gap.
+  expect_true(all(diff(s$x(s$ticks)) >= STEP3_NUMBER_LINE_MIN_TICK_GAP))
+  html <- as.character(step3_evidence_visual_ui(c(list(type = "number_line",
+                                                        sm = "OR"), v)))
+  expect_match(html, ">3.34</text>", fixed = TRUE)
+  # A linear measure crossing zero.
+  lin <- step3_number_line_scale(list(lower = -0.5, upper = 0.1, null = 0,
+                                      band = c(-0.2, 0.2), log = FALSE))
+  expect_true(lin$domain[1] < -0.5 && lin$domain[2] > 0.2)
 })
 
 # ----- Section 2 pictures -------------------------------------------------------

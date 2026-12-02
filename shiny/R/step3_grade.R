@@ -589,7 +589,10 @@ step3_ui <- function(state = NULL) {
                          "algorithm's questions were answered from the data. ",
                          "Check the forest plot, then confirm or override in ",
                          "Decision."))),
-              step3_collapsible("more_incon_forest", "Show the forest plot",
+              # Open by default: the forest plot IS this domain's evidence,
+              # and the copy above sends the reviewer to it.
+              step3_collapsible("more_incon_forest", "The forest plot",
+                open = TRUE,
                 htmltools::div(class = "pma-forest-image",
                   shinycssloaders::withSpinner(
                     shiny::imageOutput("incon_forest", height = "auto"),

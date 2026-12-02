@@ -68,14 +68,26 @@ step3_evidence_pubias <- function(k, egger = NULL, unpublished = NULL,
   unp <- as.character(unpublished %||% "")[1L]
   ratio <- .ev_is_ratio(meta$sm)
   shift <- NULL
+  shift_note <- "reference only"
   if (!is.null(trimfill) && !is.null(meta)) {
-    k_imp <- length(trimfill$TE) - length(meta$TE)
+    k_imp <- as.integer(length(trimfill$TE) - length(meta$TE))
     te0 <- suppressWarnings(as.numeric(meta$TE.random)[1L])
     te1 <- suppressWarnings(as.numeric(trimfill$TE.random)[1L])
     if (is.finite(te0) && is.finite(te1)) {
-      shift <- sprintf("%d added; %s to %s", as.integer(k_imp),
-                       .ev_num(.ev_display(te0, ratio)),
-                       .ev_num(.ev_display(te1, ratio)))
+      shown0 <- .ev_num(.ev_display(te0, ratio))
+      shown1 <- .ev_num(.ev_display(te1, ratio))
+      shift <- paste0(k_imp, " added; pooled ", shown0, " → adjusted ",
+                      shown1)
+      # Under a C locale (the test runner) paste0 drops the UTF-8 mark on
+      # the arrow; the bytes are UTF-8, so say so.
+      Encoding(shift) <- "UTF-8"
+      # meta::trimfill() refits the studies' own estimates by inverse
+      # variance, so with nothing imputed a gap is the refit, not bias.
+      if (k_imp == 0L && !identical(shown0, shown1)) {
+        shift_note <- paste("reference only; nothing was imputed, so the",
+                            "difference is trim-and-fill refitting the model",
+                            "(inverse variance), not missing studies")
+      }
     }
   }
   tiles <- list(
@@ -96,7 +108,7 @@ step3_evidence_pubias <- function(k, egger = NULL, unpublished = NULL,
     .ev_tile("Trim-and-fill", shift,
              note = if (is.null(shift)) {
                if (!testable) "not run: too few studies" else "not available"
-             } else "reference only")
+             } else shift_note)
   )
   list(tiles = tiles, visual = step3_funnel_model(meta))
 }

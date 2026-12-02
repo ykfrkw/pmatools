@@ -3424,9 +3424,15 @@ with the same numbered headings (`EDU_COPY$domain_page$sections`):
      ratio measures); a bar of studies above / within / below the band.
    - Imprecision: the pooled CI, the threshold, the OIS (observed / target);
      a number line of the CI against the threshold band (log scale on ratios).
+     One scale (`step3_number_line_scale()`) serves every mark; its domain
+     contains the CI, the band, the null and the estimate, and it ticks the
+     null, both CI ends and the band edges, dropping a label that would
+     overlap. The threshold tile reads low to high ("0.71 and 1.40").
    - Indirectness: the four PICO answers and the leaf each one reached.
    - Publication bias: k, Egger's p, unpublished studies, the trim-and-fill
-     shift; a small funnel of the study estimates.
+     shift ("N added; pooled X → adjusted Y"; with nothing imputed and the
+     two differing, the note says the gap is trim-and-fill's inverse-variance
+     refit, not missing studies); a small funnel of the study estimates.
    An unavailable value shows "—" with the reason under it. Every picture is
    `role="img"` with an `aria-label` stating its numbers and an on-screen
    legend; colours come only from theme tokens (no hex in the markup).
@@ -3435,7 +3441,9 @@ with the same numbered headings (`EDU_COPY$domain_page$sections`):
    Core GRADE examples" disclosure per question. The forest plots
    (`more_rob_forest`, `more_incon_forest`, `more_indir_forest`), the
    Publication bias plot tabs (`more_pubias_plots`) and the OIS settings
-   (`more_impre_ois`) sit in persisted closed disclosures here. Short radios
+   (`more_impre_ois`) sit in persisted disclosures here, closed except
+   Inconsistency's forest plot, which opens by default because it *is* that
+   domain's evidence (the persisted state wins both ways after a rebuild). Short radios
    are inline.
 4. **Decision** — a closed disclosure `flow_<key>` ("Show how this was
    decided: the flowchart and the recorded facts") holding the flowchart

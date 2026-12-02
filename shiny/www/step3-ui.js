@@ -44,7 +44,10 @@
     var all = document.querySelectorAll('details[data-pma-persist]');
     for (var i = 0; i < all.length; i++) {
       var id = all[i].getAttribute('data-pma-persist');
+      // Both ways: a panel that starts open (the Inconsistency forest) must
+      // stay shut after a rebuild if the reviewer shut it.
       if (map[id] === true) all[i].open = true;
+      else if (map[id] === false) all[i].open = false;
     }
   }
 

@@ -110,17 +110,45 @@ step3_evidence_tiles_ui <- function(tiles, scope) {
       })))
 }
 
-.ev_number_line <- function(v) {
-  tf <- if (isTRUE(v$log)) log else identity
+# The number line's scale, pure so a test can read it: `domain` (display
+# units) contains the CI, the threshold band, the null and the estimate with
+# a margin; `x()` maps a display value to a pixel on one scale for every
+# mark; `ticks` are the null, the CI ends and the band edges, dropping any
+# label that would overlap one already placed (that order is the priority).
+STEP3_NUMBER_LINE_PX <- c(left = 20, right = 580)
+STEP3_NUMBER_LINE_MIN_TICK_GAP <- 40
+step3_number_line_scale <- function(v) {
+  is_log <- isTRUE(v$log)
+  tf <- if (is_log) log else identity
+  inv <- if (is_log) exp else identity
   pts <- c(v$lower, v$upper, v$null, v$band, v$estimate)
-  pts <- tf(pts[is.finite(pts) & (!isTRUE(v$log) | pts > 0)])
-  span <- diff(range(pts))
+  pts <- pts[is.finite(pts) & (!is_log | pts > 0)]
+  span <- diff(range(tf(pts)))
   if (!is.finite(span) || span == 0) span <- 1
-  lim <- range(pts) + c(-0.15, 0.15) * span
-  w <- 600; left <- 20; right <- 580
+  lim <- range(tf(pts)) + c(-0.12, 0.12) * span
+  left <- STEP3_NUMBER_LINE_PX[["left"]]
+  right <- STEP3_NUMBER_LINE_PX[["right"]]
   x <- function(val) left + (tf(val) - lim[1]) / diff(lim) * (right - left)
+  candidates <- unique(c(v$null, v$lower, v$upper, v$band))
+  candidates <- candidates[is.finite(candidates) & (!is_log | candidates > 0)]
+  ticks <- numeric(0)
+  for (t in candidates) {
+    if (all(abs(x(t) - x(ticks)) >= STEP3_NUMBER_LINE_MIN_TICK_GAP)) {
+      ticks <- c(ticks, t)
+    }
+  }
+  list(domain = inv(lim), x = x, ticks = sort(ticks))
+}
+
+.ev_number_line <- function(v) {
+  scale <- step3_number_line_scale(v)
+  x <- scale$x
+  w <- 600
+  left <- STEP3_NUMBER_LINE_PX[["left"]]
+  right <- STEP3_NUMBER_LINE_PX[["right"]]
   lab <- function(val) formatC(val, digits = 2, format = "f")
   band <- v$band
+  # The CI sits on the axis row, so it reads as a stretch of the same line.
   marks <- list(
     if (length(band) == 2L) htmltools::tags$rect(
       class = "pma-ev-band", x = .ev_r(x(min(band))), y = "14",
@@ -129,14 +157,17 @@ step3_evidence_tiles_ui <- function(tiles, scope) {
                          y1 = "44", y2 = "44"),
     htmltools::tags$line(class = "pma-ev-null", x1 = .ev_r(x(v$null)),
                          x2 = .ev_r(x(v$null)), y1 = "8", y2 = "50"),
+    lapply(scale$ticks, function(t) htmltools::tags$line(
+      class = "pma-ev-axis", x1 = .ev_r(x(t)), x2 = .ev_r(x(t)),
+      y1 = "44", y2 = "49")),
     htmltools::tags$line(class = "pma-ev-ci", x1 = .ev_r(x(v$lower)),
                          x2 = .ev_r(x(v$upper)), y1 = "29", y2 = "29"),
     lapply(c(v$lower, v$upper), function(b) htmltools::tags$line(
       class = "pma-ev-ci", x1 = .ev_r(x(b)), x2 = .ev_r(x(b)),
-      y1 = "23", y2 = "35")),
+      y1 = "23", y2 = "44")),
     if (is.finite(v$estimate)) htmltools::tags$circle(
       class = "pma-ev-est", cx = .ev_r(x(v$estimate)), cy = "29", r = "5"),
-    lapply(unique(c(v$null, band)), function(t) htmltools::tags$text(
+    lapply(scale$ticks, function(t) htmltools::tags$text(
       class = "pma-ev-tick", x = .ev_r(x(t)), y = "64",
       `text-anchor` = "middle", lab(t))))
   label <- sprintf(paste0("Pooled %s %s, 95%% CI %s to %s; no effect at %s%s."),
