@@ -1,8 +1,8 @@
 # test-step3-verdict.R - the verdict card that opens each Step 3 domain tab
-# (R/step3_verdict.R): the Auto / Manual decision, the unrated badge, and the
-# layout rule that the reasoning collapses while every input the reviewer must
-# act on stays outside the collapsed Why?. The reason sentence itself is
-# tested in test-step3-reason.R.
+# (R/step3_verdict.R): the Auto / Manual decision, the unrated badge, and that
+# every domain tab opens on the card. The reason sentence itself is tested in
+# test-step3-reason.R, the page template below the card in
+# test-domain-page.R.
 
 library(testthat)
 
@@ -172,43 +172,14 @@ test_that("the subgroup answer is Manual on the step-3 route only", {
     "inconsistency", .inputs(subgroup_explained = "not_answered")), 0L)
 })
 
-# ----- Layout: verdict first, reasoning collapsed, inputs visible ----------
+# ----- Layout -----------------------------------------------------------------
+# The page below the card - five sections in a fixed order, inputs outside
+# the Technical notes, the confirmation never inside a <details> - is
+# test-domain-page.R's.
 
-.why_blocks <- function(ui) {
-  htmltools::tagQuery(ui)$find("details.pma-why")$selectedTags()
-}
-
-test_that("every domain tab opens on a verdict card and a closed Why?", {
+test_that("every domain tab opens on its verdict card", {
   ui <- step3_ui()
   cards <- htmltools::tagQuery(ui)$find(".pma-verdict-card")$selectedTags()
   expect_setequal(vapply(cards, function(t) t$attribs$id, character(1)),
                   paste0("verdict_card_", names(STEP3_SUMMARY_DOMAINS)))
-  why <- .why_blocks(ui)
-  expect_length(why, 5L)
-  for (w in why) {
-    expect_null(w$attribs$open)
-    expect_identical(w$attribs$id, w$attribs[["data-pma-persist"]])
-  }
-})
-
-test_that("nothing the reviewer must act on is inside a Why?", {
-  html <- paste(vapply(.why_blocks(step3_ui()), as.character, character(1)),
-                collapse = "\n")
-  acted_on <- c(unname(PMA_DOMAIN_CONFIRM_INPUTS), "rob_override",
-                "incon_override", "impre_override", "pubias_override",
-                "rob_dominated_answer", "rob_substantial_answer",
-                "rob_flowchart_rationale", "indirectness",
-                paste0(STEP3_INDIR_SUBDOMAINS), "large_effect",
-                "subgroup_explained", "pubias_wizard")
-  for (id in acted_on) {
-    expect_false(grepl(sprintf("id=\"%s\"", id), html, fixed = TRUE),
-                 info = id)
-  }
-  # ... and the reasoning that moved is in there.
-  for (id in c("rob_evaluation", "incon_evaluation", "impre_evaluation",
-               "indir_flowchart", "indir_subdomain_table",
-               "pubias_flowchart", "threshold_block_impre")) {
-    expect_true(grepl(sprintf("id=\"%s\"", id), html, fixed = TRUE),
-                info = id)
-  }
 })

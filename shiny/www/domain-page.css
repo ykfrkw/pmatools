@@ -1,0 +1,251 @@
+/* domain-page.css — the Step 3 domain page template, its section 2 tiles and
+ * pictures, and the inline glossary.
+ *
+ * Reads the tokens declared in shadcn.css and redefined for dark in
+ * theme.css (--card, --border, --muted, --muted-foreground, --foreground,
+ * --primary, --radius, --accent-ok/-warn/-bad, --info-*, --cert-*) and
+ * defines none, so the dark theme reaches every rule here with no edit.
+ * No hex values.
+ *
+ * Linked once in <head> by pma_domain_page_dependency()
+ * (R/step3_domain_page.R). Markup: R/step3_domain_page.R (page),
+ * R/step3_evidence_ui.R (tiles and pictures), R/glossary.R (definitions).
+ *
+ * Admission rule: a rule belongs here when it styles one of those three
+ * files' classes (pma-dp-*, pma-ev-*, pma-gloss-*). Anything else on a
+ * domain tab keeps its rule where it already is.
+ */
+
+/* ----- Page and mini table of contents --------------------------------- */
+.pma-dp { min-width: 0; }
+
+.pma-dp-toc { margin: 0 0 0.75rem; }
+.pma-dp-toc ol {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem;
+  list-style: none; margin: 0; padding: 0;
+}
+.pma-dp-toc a {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.2rem 0.6rem 0.2rem 0.25rem; min-height: 28px;
+  border: 1px solid hsl(var(--border)); border-radius: 9999px;
+  font-size: 0.82rem; color: hsl(var(--foreground)); text-decoration: none;
+  background: hsl(var(--card));
+}
+.pma-dp-toc a:hover { border-color: hsl(var(--primary) / 0.5); }
+.pma-dp-toc a:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring)); outline-offset: 2px;
+}
+
+.pma-dp-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.35rem; height: 1.35rem; border-radius: 9999px; flex: none;
+  font-size: 0.75rem; font-weight: 700;
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+}
+
+/* ----- Section cards ---------------------------------------------------- */
+.pma-dp-section {
+  border: 1px solid hsl(var(--border)); border-radius: var(--radius);
+  background: hsl(var(--card));
+  padding: 0.6rem 0.9rem; margin: 0 0 0.6rem;
+  scroll-margin-top: 5rem;
+}
+.pma-dp-heading {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin: 0 0 0.5rem; font-size: 1rem; font-weight: 600;
+}
+.pma-dp-question { margin: 0; font-size: 0.95rem; line-height: 1.5; }
+
+/* Numbered question cards in section 3. */
+.pma-dp-qcard {
+  border-left: 4px solid hsl(var(--primary));
+  background: hsl(var(--muted) / 0.6);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.8rem 0.25rem; margin: 0 0 0.6rem;
+}
+.pma-dp-qhead {
+  display: flex; align-items: center; gap: 0.45rem;
+  font-weight: 600; font-size: 0.92rem; margin-bottom: 0.35rem;
+}
+.pma-dp-qnum {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.35rem; height: 1.35rem; border-radius: 4px;
+  border: 1px solid hsl(var(--primary)); font-size: 0.75rem;
+}
+.pma-dp-qcard .shiny-input-container { margin-bottom: 0.4rem; width: 100%; }
+/* Disclosures inside a question card (examples, per-study editor) are a
+   quiet link-like row, not a boxed accordion: they are optional reading. */
+.pma-dp-qcard .pma-edit-details {
+  margin: 0.1rem 0 0.45rem; border: 0; background: none;
+}
+.pma-dp-qcard .pma-edit-details[open] {
+  border: 1px solid hsl(var(--border)); background: hsl(var(--card));
+}
+.pma-dp-qcard .pma-edit-summary { padding: 0.2rem 0.1rem; font-size: 0.85rem; }
+.pma-dp-qcard .pma-card-subtitle { margin-bottom: 0.35rem; }
+.pma-dp-intro { margin: 0 0 0.5rem; font-size: 0.9rem; }
+
+/* Collapsibles: plots, optional settings, the flowchart, technical notes. */
+details.pma-dp-more, details.pma-dp-tech {
+  border: 1px solid hsl(var(--border)); border-radius: var(--radius);
+  margin: 0 0 0.75rem; padding: 0.4rem 0.75rem;
+  background: hsl(var(--card));
+}
+details.pma-dp-more > summary, details.pma-dp-tech > summary {
+  font-size: 0.9rem; cursor: pointer; white-space: normal;
+}
+details.pma-dp-more[open] > summary, details.pma-dp-tech[open] > summary {
+  border-bottom: 1px solid hsl(var(--border));
+  padding-bottom: 0.35rem; margin-bottom: 0.5rem;
+}
+details.pma-dp-more > summary:focus-visible,
+details.pma-dp-tech > summary:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring)); outline-offset: 2px;
+  border-radius: 4px;
+}
+details.pma-dp-tech { background: hsl(var(--muted) / 0.4); }
+.pma-dp-tech-body { font-size: 0.85rem; color: hsl(var(--foreground)); }
+.pma-dp-tech-body p { margin: 0 0 0.5rem; }
+
+.pma-dp-subhead { font-size: 0.9rem; font-weight: 600; margin: 0.5rem 0 0.35rem; }
+.pma-dp-override details { margin: 0.5rem 0; }
+.pma-dp-confirm { margin-top: 0.5rem; }
+
+/* ----- Section 2: stat tiles -------------------------------------------- */
+.pma-ev-tiles {
+  display: grid; gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  margin: 0 0 0.75rem;
+}
+.pma-ev-tile {
+  border: 1px solid hsl(var(--border)); border-radius: var(--radius);
+  padding: 0.45rem 0.65rem; background: hsl(var(--background));
+  min-width: 0;
+}
+.pma-ev-label { font-size: 0.78rem; color: hsl(var(--muted-foreground)); }
+.pma-ev-value {
+  font-size: 1.15rem; font-weight: 650; line-height: 1.3;
+  overflow-wrap: anywhere; color: hsl(var(--foreground));
+}
+.pma-ev-na .pma-ev-value { color: hsl(var(--muted-foreground)); }
+.pma-ev-note { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+
+/* ----- Section 2: pictures ---------------------------------------------- */
+.pma-ev-visual { margin: 0 0 0.25rem; }
+.pma-ev-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem;
+  margin: 0.35rem 0 0; font-size: 0.8rem; color: hsl(var(--muted-foreground));
+}
+.pma-ev-none { font-style: italic; }
+.pma-ev-legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
+.pma-ev-key {
+  display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px;
+  flex: none;
+}
+
+.pma-ev-bar {
+  position: relative; display: flex; height: 1.6rem;
+  border: 1px solid hsl(var(--border)); border-radius: 4px;
+  margin-top: 1.1rem;
+}
+.pma-ev-seg {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 600; min-width: 0; overflow: hidden;
+}
+.pma-ev-seg-high { background: var(--cert-vlow-bg); color: var(--cert-vlow-fg);
+                   box-shadow: inset 0 0 0 1px var(--accent-bad); }
+.pma-ev-seg-low  { background: var(--cert-high-bg); color: var(--cert-high-fg); }
+.pma-ev-zone-above  { background: var(--info-bg); color: var(--info-fg);
+                      box-shadow: inset 0 0 0 1px var(--info-border); }
+.pma-ev-zone-within { background: hsl(var(--muted)); color: hsl(var(--foreground));
+                      box-shadow: inset 0 0 0 1px hsl(var(--border)); }
+.pma-ev-zone-below  { background: var(--cert-low-bg); color: var(--cert-low-fg);
+                      box-shadow: inset 0 0 0 1px var(--accent-warn); }
+.pma-ev-gate {
+  position: absolute; top: -0.35rem; bottom: -0.35rem; width: 0;
+  border-left: 2px dashed hsl(var(--foreground));
+}
+.pma-ev-gate-label {
+  position: absolute; bottom: 100%; left: 0; transform: translateX(-50%);
+  white-space: nowrap; font-size: 0.72rem; color: hsl(var(--foreground));
+}
+.pma-ev-legend-verdict { font-weight: 600; color: hsl(var(--foreground)); }
+
+/* Inline SVG pictures (number line, funnel). Width follows the card. */
+.pma-ev-svg { display: block; width: 100%; max-width: 640px; height: auto; }
+.pma-ev-funnel .pma-ev-svg { max-width: 320px; }
+.pma-ev-svg .pma-ev-band { fill: hsl(var(--muted)); stroke: hsl(var(--border)); }
+.pma-ev-svg .pma-ev-axis { stroke: hsl(var(--border)); stroke-width: 1; }
+.pma-ev-svg .pma-ev-null { stroke: hsl(var(--muted-foreground));
+                           stroke-width: 1.5; stroke-dasharray: 4 3; }
+.pma-ev-svg .pma-ev-ci { stroke: hsl(var(--foreground)); stroke-width: 3; }
+.pma-ev-svg .pma-ev-est { fill: hsl(var(--primary)); stroke: hsl(var(--card));
+                          stroke-width: 1; }
+.pma-ev-svg .pma-ev-tick { fill: hsl(var(--muted-foreground)); font-size: 12px; }
+.pma-ev-key.pma-ev-band { background: hsl(var(--muted));
+                          border: 1px solid hsl(var(--border)); }
+.pma-ev-key-ci { height: 3px; background: hsl(var(--foreground)); }
+.pma-ev-key-null { width: 0; height: 0.8rem; border-radius: 0;
+                   border-left: 2px dashed hsl(var(--muted-foreground)); }
+
+/* Indirectness: the four PICO rows. */
+.pma-ev-pico {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.25rem;
+}
+@media (max-width: 767.98px) {
+  .pma-ev-pico { grid-template-columns: minmax(0, 1fr); }
+}
+.pma-ev-pico-row {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.4rem 0; border-bottom: 1px solid hsl(var(--border));
+  font-size: 0.88rem;
+}
+
+.pma-ev-pico-letter {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 1.8rem; height: 1.8rem; border-radius: 4px; font-weight: 700;
+  background: hsl(var(--muted)); color: hsl(var(--foreground));
+}
+.pma-ev-pico-text { flex: 1 1 auto; min-width: 0; }
+.pma-ev-leaf {
+  flex: none; border-radius: 9999px; padding: 0.1rem 0.55rem;
+  font-size: 0.75rem; font-weight: 600; white-space: nowrap;
+}
+.pma-ev-leaf-not_serious  { background: var(--judg-ns-bg); color: var(--judg-ns-fg); }
+.pma-ev-leaf-serious      { background: var(--judg-s-bg);  color: var(--judg-s-fg); }
+.pma-ev-leaf-very_serious { background: var(--judg-vs-bg); color: var(--judg-vs-fg); }
+.pma-ev-leaf-none { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+
+/* ----- Glossary --------------------------------------------------------- */
+.pma-gloss { position: relative; display: inline; }
+.pma-gloss-btn {
+  display: inline; padding: 0; margin: 0; border: 0; background: none;
+  font: inherit; color: inherit; cursor: help; text-align: inherit;
+  border-bottom: 1px dotted currentColor;
+}
+.pma-gloss-btn dfn { font-style: normal; }
+.pma-gloss-btn:focus-visible {
+  outline: 2px solid hsl(var(--focus-ring)); outline-offset: 2px;
+  border-radius: 2px;
+}
+.pma-gloss-pop {
+  position: absolute; left: 0; top: calc(100% + 0.35rem); z-index: 30;
+  width: max-content; max-width: min(20rem, calc(100vw - 2rem));
+  padding: 0.55rem 0.7rem; border-radius: var(--radius);
+  border: 1px solid hsl(var(--border)); background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 6px 18px hsl(var(--shadow-color) / 0.18);
+  font-size: 0.82rem; font-weight: 400; line-height: 1.45;
+  white-space: normal; text-align: left;
+}
+.pma-gloss-pop[hidden] { display: none; }
+
+/* ----- Phones ----------------------------------------------------------- */
+@media (max-width: 575.98px) {
+  .pma-dp-section { padding: 0.6rem 0.7rem; }
+  .pma-dp-toc a { font-size: 0.76rem; padding-right: 0.45rem; }
+  .pma-ev-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pma-ev-pico-row { flex-wrap: wrap; }
+}

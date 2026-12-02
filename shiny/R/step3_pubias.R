@@ -52,11 +52,12 @@
 # fragment in this app has the same four leading arguments, and a fragment
 # that quietly drops one is a trap for the next reactive that needs it.
 #
-# Returns list(reopen, node). `reopen` is pubias_reopen, the one piece of
-# stored state, so that state$step3_reset() can clear it when the reviewer
-# moves to another outcome. `node` is the pubias_node() reactive, read by the
+# Returns list(reopen, node, k, egger, trimfill). `reopen` is pubias_reopen,
+# the one piece of stored state, so that state$step3_reset() can clear it
+# when the reviewer moves to another outcome. `node` is the pubias_node() reactive, read by the
 # verdict card and the summary panel to show the domain as pending until the
-# wizard reaches its result.
+# wizard reaches its result. `k`, `egger` and `trimfill` are its reactives,
+# read by the evidence tiles of section 2.
 step3_pubias_server <- function(input, output, session, state,
                                 threshold_abs_state,
                                 threshold_baseline_state,
@@ -218,9 +219,9 @@ step3_pubias_server <- function(input, output, session, state,
           # assess_pubias() decide", and lighting the chart is a display
           # concern that must not change what is rated.
           egger_asymmetric  = pubias_egger()$asymmetric,
-          rare_flow         = .rare_active()),
-        caption = pma_algorithm_source("Publication bias",
-                                       rule_set = state$rule_set)),
+          rare_flow         = .rare_active())),
+      # The caption naming the implementing function is in the Technical
+      # notes (output$tech_notes_pubias, R/step3_domain_page_server.R).
       # The chart's second node is the k gate, which is computed rather than
       # asked, so the chart can light the branch but cannot print the number
       # it turned on. It used to be a breadcrumb line; it belongs under the
@@ -854,6 +855,10 @@ step3_pubias_server <- function(input, output, session, state,
 
   # The breadcrumb's stored state, handed back to step3_server() so that
   # state$step3_reset() can clear it, and the node on screen (read-only) for
-  # the verdict card. Nothing else in the wizard escapes.
-  list(reopen = pubias_reopen, node = pubias_node)
+  # the verdict card.
+  # `k`, `egger` and `trimfill` are read-only too: the evidence tiles at the
+  # top of the tab (R/step3_domain_page_server.R) show the numbers the wizard
+  # gates on rather than computing their own.
+  list(reopen = pubias_reopen, node = pubias_node, k = pubias_k,
+       egger = pubias_egger, trimfill = pubias_trimfill_fit)
 }

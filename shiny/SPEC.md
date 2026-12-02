@@ -85,6 +85,12 @@ shiny/
 │   ├── step3_reason.R             # plain-language reason sentence per domain verdict (§3.4.13a)
 │   ├── step3_verdict.R            # domain-tab verdict card, Auto / Manual (§3.4.13a)
 │   ├── step3_summary_panel.R      # live certainty summary panel model + UI (§3.4.13a)
+│   ├── glossary.R                 # {{term}} copy markers -> <dfn> popover buttons (§3.4.13b)
+│   ├── step3_evidence.R           # section-2 models: RoB, Inconsistency, Imprecision (pure, §3.4.13b)
+│   ├── step3_evidence_answers.R   # section-2 models: Indirectness, Publication bias (pure)
+│   ├── step3_evidence_ui.R        # stat tiles and compact SVG pictures for those models
+│   ├── step3_domain_page.R        # the five-section domain page template shells (§3.4.13b)
+│   ├── step3_domain_page_server.R # evidence_<key> and tech_notes_<key> outputs
 │   ├── step4_export.R             # export/download module
 │   ├── ui_helpers.R               # shadcn-style chrome only (card, banner, stepper)
 │   ├── app_shell.R                # page shell: splash, busy bar, header, theme toggle, intro banner, tour stops (§3.1)
@@ -108,7 +114,9 @@ shiny/
 │   ├── flowchart-popover.js       # the Auto / Yes / No popover of a clickable node (§3.4.12)
 │   ├── session.js                 # browser half of Load session (§3.5.7)
 │   ├── pma-ux.css                 # editable nodes, popover, session controls
-│   ├── step3-ui.js                # summary-panel rows, aria-current, phone toggle; Why? state (§3.4.13a)
+│   ├── step3-ui.js                # summary-panel rows, aria-current, phone toggle; open-state of Step 3 disclosures (§3.4.13a)
+│   ├── domain-page.css            # domain page template, evidence tiles/pictures, glossary (§3.4.13b)
+│   ├── glossary.js                # glossary popovers: toggle, Escape, focus return (§3.4.13b)
 │   └── embed-height.js            # posts document height to the WordPress embed
 ├── tests/
 │   ├── testthat.R                 # app suite entrypoint (§8)
@@ -292,8 +300,9 @@ Started from the banner or the header's Tour button. `pma_tour_steps()` emits
 the stops as a hidden `<ol id="pma-tour-steps">`: copy from `EDU_COPY$tour`,
 targets from `PMA_TOUR_TARGETS` (step 1–4, a CSS selector list, and an
 optional fallback selector). Seven stops: Load data → the stepper → Run
-analysis → the Step 3 tab strip → the certainty summary panel → a Why? block
-→ Download ZIP.
+analysis → the Step 3 tab strip → the certainty summary panel → a domain
+page's section index (`.pma-dp-toc`, "The same four sections on every
+domain", §3.4.13b) → Download ZIP.
 
 - **The tour never changes step and never clicks anything in the app.**
   Leaving Step 3 rebuilds it, and its domain confirmations are deliberately
@@ -301,7 +310,7 @@ analysis → the Step 3 tab strip → the certainty summary panel → a Why? blo
   turn "Certainty 6/6" into 0/6 and re-lock the Step 4 export. A stop whose
   element is on screen is spotlit; a stop on another step spotlights that
   step's stepper link with "This is on Step N (Name)…". It does not open a
-  Step 3 tab for the Why? stop either (that marks the tab visited); on
+  Step 3 tab for the section-index stop either (that marks the tab visited); on
   Configuration that stop falls back to the tab strip. `test-app-shell.R`
   asserts `tour.js` contains no `.click()`.
 - Closing returns focus to the opener.
@@ -877,8 +886,8 @@ changes.
 Top: Step header. Then a `bslib::accordion` with 5 panels (one per domain). Below: a sticky **Final certainty** summary card and **Display options** card.
 
 > As built (3.11.0): a seven-tab `tabsetPanel` inside one card, beside a sticky
-> certainty summary panel; each domain tab opens on a verdict card with its
-> reasoning in a collapsed *Why?* (§3.4.13a).
+> certainty summary panel; each domain tab opens on a verdict card (§3.4.13a)
+> followed by the five-section domain page template (§3.4.13b).
 
 #### 3.4.2 Step header copy
 
@@ -1668,6 +1677,12 @@ No new statistics. The comparison is derived from the **rated object** — `.rat
 > (reference, threshold block, facts, flowchart) now sits in a collapsed
 > "Why?" under a verdict card whose one-line reason stays visible. Anything a
 > reviewer answers is still never collapsed.
+>
+> **Amended again (§3.4.13b, unreleased):** the *Why?* block is replaced by
+> the domain page template; the flowchart and facts sit in Decision's closed
+> disclosure, provenance and caveats in a closed Technical notes block, and
+> plots and Core GRADE examples behind closed disclosures. Inputs and the
+> confirm box stay open.
 
 **The operational cap: 25 words.** A `.pma-card-subtitle` is the muted line
 under a control, read while the reviewer decides that control; past one desktop
@@ -2867,6 +2882,13 @@ conditionally (Inconsistency Step 3, the Publication bias wizard) then opens bel
 what the reviewer is reading instead of pushing it down the page.
 `tests/testthat/test-flowchart-ui.R` pins the source order.
 
+**Superseded by the domain page template (§3.4.13b, unreleased): the
+questions now come first.** On all five tabs the flowchart (path lit, no
+caption — the provenance sentence moved to Technical notes) sits in
+Decision's closed `flow_<key>` disclosure *after* the reviewer's answers,
+Publication bias's included; the wizard's own progress is its breadcrumb.
+`test-flowchart-ui.R` now pins questions before flowchart outputs.
+
 `pma_flowchart()` reads `_pmatools_inst/figures/<figkey>.svg` (staged path first, a
 local-development fallback second — the same shape `step1_data.R` uses for `extdata`,
 and deliberately **not** `system.file()`, which `stage_bundle.R` does not rewrite for
@@ -3293,8 +3315,9 @@ under them **one reason sentence** (`verdict_reason_<key>`).
   qualitative assessment is needed", and an assumed answer as "(assumed)".
   Indirectness: "Rated down because of: Outcome (surrogate outcome)." from
   the PICO answer(s) the worst-case fold landed on. A leaf with no sentence
-  falls back to the judgment label and a pointer to *Why?* — never to the
-  package's notes, which stay verbatim in *Why?*.
+  falls back to the judgment label and "The reasoning is under Decision
+  below." — never to the package's notes, which stay verbatim under
+  Decision.
 - *Pending* — Publication bias is rated by `grade_meta()` from the start, on
   answers the package assumes for unanswered questions. Until its wizard
   reaches the result node (`pubias_node() == "result"`, returned by
@@ -3322,20 +3345,17 @@ under them **one reason sentence** (`verdict_reason_<key>`).
   repeats that printed line; it carries no text of its own, so §3.4.11's
   no-tooltip rule still holds.
 
-**The reasoning moves into a collapsed `<details class="pma-why">`**
-(`step3_why_details()`, summary "Why? Show the reasoning"), placed between
-the card and the inputs: the reference line, the threshold block, the
-evaluation (facts, flowchart — the verdict line it used to open with is gone,
-the card above states the judgment once) and, per tab, `indir_flowchart` +
-`indir_subdomain_table`, `impre_rare_sensitivity`, and Publication bias's
-chart with its two computed-node lines and the result evaluation (the
-breadcrumb is now that tab's on-screen progress indicator). Nothing was
-deleted. **Inputs stay outside it**: confirm boxes, overrides and rationales,
-the Fig 7-2 answers, the four PICO radios and the overall rating, the
-subgroup question, the Imprecision inputs, the wizard. This deliberately
-relaxes §3.4.11's "hide never" for *reasoning* on these five tabs — the
-verdict and its one-line reason are what stays visible — and it does not apply
-to anything a reviewer answers.
+**Below the card, every domain tab follows one page template** (§3.4.13b).
+The 3.11.0 collapsed *Why?* block (`step3_why_details()`) is gone; its
+contents were redistributed into the template's sections, not deleted.
+**Inputs are never inside a collapsed block**: confirm boxes, overrides and
+rationales, the Fig 7-2 answers, the four PICO radios, the subgroup question,
+the Imprecision inputs and the wizard stay in the open sections. (The
+Indirectness overall-rating radio is the one input inside a disclosure — Fig
+8-2's — because it is the override of that figure's fold; its confirm box is
+not.) This relaxes §3.4.11's "hide never" for *reasoning* on these five tabs —
+the verdict and its one-line reason are what stays visible — and it does not
+apply to anything a reviewer answers.
 
 The `<details>` are **static** in `step3_ui()`; only the outputs inside are
 re-rendered, so a re-rating never closes one. `www/step3-ui.js` stores each
@@ -3377,9 +3397,77 @@ row per domain (chip, Auto / Manual, reviewed tick) after a Configuration row.
 Tests: `test-step3-reason.R` (every leaf's sentence, the variants, pending,
 unrated, rationale kept as written, and a real rating giving every
 flowcharted domain a leaf sentence), `test-step3-verdict.R` (unrated badge,
-Auto / Manual rules incl. the `flow_path` gating, the inputs-outside-*Why?*
-rule on the built UI) and `test-step3-summary-panel.R` (model, pending row,
-rows, live region, phone toggle).
+Auto / Manual rules incl. the `flow_path` gating, every tab opening on its
+card) and `test-step3-summary-panel.R` (model, pending row, rows, live
+region, phone toggle).
+
+### 3.4.13b The domain page template [unreleased]
+
+Display only: no input or output id was renamed or removed, the confirm and
+override behaviour is unchanged, and nothing reaches `grade_meta()` that did
+not before. Under the verdict card (§3.4.13a), all five domain tabs render
+through `step3_domain_page()` (`R/step3_domain_page.R`) in one fixed order,
+with the same numbered headings (`EDU_COPY$domain_page$sections`):
+
+0. **Mini table of contents** (`.pma-dp-toc`, `step3_domain_toc()`): "1
+   Question · 2 Evidence · 3 Your answers · 4 Decision", in-page links to
+   `#dp_<key>_<section>`. It is the tour's `why` stop.
+1. **The question** — one paragraph from `EDU_COPY$domain_page$question`,
+   with jargon marked `{{term}}` (glossary below).
+2. **The evidence at a glance** — `evidence_<key>` (new outputs): stat tiles
+   plus one compact picture, from pure models that only read the rating's
+   facts (`R/step3_evidence.R`, `R/step3_evidence_answers.R`; painted by
+   `R/step3_evidence_ui.R`; wired in `R/step3_domain_page_server.R`):
+   - RoB: high-RoB studies (n of k), their weight (or count) share, the
+     dominance cut-off, the subgroup test; a weight bar with the cut-off.
+   - Inconsistency: I², τ², k, the prediction interval (back-transformed on
+     ratio measures); a bar of studies above / within / below the band.
+   - Imprecision: the pooled CI, the threshold, the OIS (observed / target);
+     a number line of the CI against the threshold band (log scale on ratios).
+   - Indirectness: the four PICO answers and the leaf each one reached.
+   - Publication bias: k, Egger's p, unpublished studies, the trim-and-fill
+     shift; a small funnel of the study estimates.
+   An unavailable value shows "—" with the reason under it. Every picture is
+   `role="img"` with an `aria-label` stating its numbers and an on-screen
+   legend; colours come only from theme tokens (no hex in the markup).
+3. **Your answers** — numbered question cards (`step3_question_card()`):
+   the domain's inputs, with the Core GRADE examples behind one closed "Show
+   Core GRADE examples" disclosure per question. The forest plots
+   (`more_rob_forest`, `more_incon_forest`, `more_indir_forest`), the
+   Publication bias plot tabs (`more_pubias_plots`) and the OIS settings
+   (`more_impre_ois`) sit in persisted closed disclosures here. Short radios
+   are inline.
+4. **Decision** — a closed disclosure `flow_<key>` ("Show how this was
+   decided: the flowchart and the recorded facts") holding the flowchart
+   (`rob_flowchart`, `incon_flowchart`, `impre_flowchart`, `indir_flowchart`,
+   `pubias_flowchart`; path lit from `flow_path`) and the facts table
+   (`<key>_evaluation`, now facts only under "What the algorithm found"),
+   then the override and rationale, then the **confirm checkbox, which is
+   never inside a `<details>`**.
+5. **Technical notes** — a closed `<details id="tech_<key>">`, always last:
+   `tech_notes_<key>` (the provenance sentence that used to caption each
+   flowchart, under the rating's rule set), function and file names,
+   references, legacy rule-set notes, implementation caveats
+   (`EDU_COPY$domain_page$tech_notes`), and on Indirectness the
+   `indir_subdomain_table` (its package footer is an implementation note).
+
+**Glossary** (`R/glossary.R`, `www/glossary.js`): terms in
+`EDU_COPY$glossary` (I², τ², OIS, threshold, zone, dominance, surrogate,
+prediction interval) render as `<button class="pma-gloss-btn"
+aria-expanded aria-controls><dfn>…</dfn></button>` with a hidden
+`role="note"` popover. Click, Enter or Space toggle it; Escape or a click
+elsewhere closes it and returns focus; one is open at a time; it is nudged
+inside the viewport. No native `title` tooltip. The word "MID" is not used
+(§4.5.1).
+
+Styles: `www/domain-page.css` (`pma-dp-*`, `pma-ev-*`, `pma-gloss-*`, theme
+tokens only), loaded once by `pma_domain_page_dependency()`. No horizontal
+scroll at 375px. Tests: `test-domain-evidence.R` (each model including
+unavailable values, labelled pictures without hex), `test-domain-page.R`
+(glossary parse/render and the template's structure on all five built tabs: section order and headings,
+notes last, TOC present, no input inside the notes, the confirm outside any
+`<details>`, one closed examples disclosure per Indirectness question);
+`test-flowchart-ui.R` checks that questions precede the flowchart.
 
 ### 3.4.14 Banking an outcome — automatic, keyed by uid (v0.5.1)
 

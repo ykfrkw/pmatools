@@ -90,9 +90,10 @@ EDU_COPY <- list(
       body  = paste0("This panel follows the overall certainty as you go. ",
                      "Click a row to open that domain.")),
     why = list(
-      title = "Why? Show the reasoning",
-      body  = paste0("In each domain tab, the verdict can be opened to show ",
-                     "the inputs and the Core GRADE rule that produced it.")),
+      title = "The same four sections on every domain",
+      body  = paste0("Each domain tab reads top to bottom: the question, the ",
+                     "key numbers, your answers, then the decision with its ",
+                     "flowchart. Underlined terms open a definition.")),
     export = list(
       title = "Export",
       body  = paste0("Download the Summary of Findings table, the Evidence ",
@@ -201,7 +202,7 @@ EDU_COPY <- list(
       # EDU_COPY_SUBTITLE_FIELDS; the rest is details-body text (see the
       # comment above that vector).
       examples = list(
-        title  = "Core GRADE examples",
+        title  = "Show Core GRADE examples",
         source = paste0(
           "Paraphrased from Core GRADE 5 (Guyatt et al., BMJ 2025) and the ",
           "Core GRADE Guide, chapter 8."
@@ -559,6 +560,125 @@ EDU_COPY <- list(
       "No outcomes saved yet. Confirm every certainty domain in Step 3 and ",
       "the outcome is saved here automatically."
     )
+  ),
+
+  # ----- The five domain pages (R/step3_domain_page.R) --------------------
+  # Every domain tab is the same five sections in the same order. `sections`
+  # are their headings, `question` is section 1's copy per domain: what the
+  # domain asks and what can move the rating, in two plain sentences.
+  # `{{term}}` / `{{term|shown text}}` marks the first use of a word defined
+  # in `glossary` below; pma_glossary_render() (R/glossary.R) turns it into an
+  # inline definition. Only the FIRST use on a page is marked.
+  #
+  # Implementation detail - function and file names, where pmatools reads the
+  # source its own way, the legacy rule set - never goes in `question`. It
+  # goes in the collapsed Technical notes at the foot of the page, and
+  # `tech_notes` holds the copy for it.
+  domain_page = list(
+    sections = c(question = "The question",
+                 evidence = "The evidence at a glance",
+                 answers  = "Your answers",
+                 decision = "Decision"),
+    toc_short = c(question = "Question", evidence = "Evidence",
+                  answers = "Your answers", decision = "Decision"),
+    tech_title = "Technical notes",
+    question = list(
+      rob = paste0(
+        "Do flaws in how the studies were run make the pooled result ",
+        "untrustworthy? Certainty is rated down when studies at high risk of ",
+        "bias {{dominance|dominate}} the evidence, or when their results ",
+        "differ substantially from those of the low risk of bias studies."),
+      inconsistency = paste0(
+        "Do the studies tell a consistent story? Certainty is rated down when ",
+        "results vary more than chance explains ({{i2|I\u00b2}}) and fall on ",
+        "different sides of your {{threshold|threshold}} (different ",
+        "{{zone|zones}}) with no credible subgroup explanation."),
+      indirectness = paste0(
+        "Do the studies answer your question? Compare their population, ",
+        "intervention, comparator and outcome with yours: certainty is rated ",
+        "down when a difference is likely to change the effect, or when the ",
+        "outcome is a {{surrogate|surrogate}}. The worst of the four answers ",
+        "decides."),
+      imprecision = paste0(
+        "Is the confidence interval narrow enough to support a decision? ",
+        "Certainty is rated down when the interval crosses your ",
+        "{{threshold|threshold}}, or when an implausibly large effect rests on ",
+        "too few participants (the {{ois|optimal information size}})."),
+      pubias = paste0(
+        "Could studies with unwelcome results be missing? Certainty is rated ",
+        "down when most studies are small and industry-sponsored, when the ",
+        "funnel plot is clearly asymmetric (only testable with 10 or more ",
+        "studies), or when unpublished studies are documented.")
+    ),
+    # Moved out of the main flow into the Technical notes of the tab named.
+    tech_notes = list(
+      rob_some_concerns = paste0(
+        "Core GRADE rates risk of bias from a two-way split: Guide Fig 7-2 ",
+        "asks whether the high risk of bias group dominates the evidence. ",
+        "RoB 2 returns three judgments, so \"some concerns\" has to be ",
+        "assigned to one side first; a study with no rating follows the same ",
+        "side."),
+      indir_strata = paste0(
+        "The per-study indirectness levels are pmatools' own three strata for ",
+        "the stratified forest plot, not a published instrument's judgments. ",
+        "They do not feed the rating."),
+      large_effect = paste0(
+        "Core GRADE 2 says to consider rating down when the effect is ",
+        "implausibly large and \"the sample size and number of events ... are ",
+        "limited\"; GRADE guidance 34 (section 4.1) applies the OIS when the ",
+        "authors consider the results implausible. The automatic reading ",
+        "treats a relative risk reduction above 30% (or d of 0.8 or more) as ",
+        "large."),
+      ci_ratio = paste0(
+        "GRADE guidance 34 (section 4.2) offers the CI-ratio rule so authors ",
+        "need not calculate the OIS; when the OIS can be calculated it decides ",
+        "by default. For an odds ratio fit, the risk ratio refit compares the ",
+        "CI ratio with 3 and the fitted scale compares the OR ratio with 2.5."),
+      egger = paste0(
+        "Egger's regression test is run at p < 0.05 and is a pmatools ",
+        "cut-off; Core GRADE does not name one. Trim-and-fill and the ",
+        "missing-results table are reference material outside the Core GRADE ",
+        "algorithm.")
+    )
+  ),
+
+  # ----- Inline definitions (pma_glossary_term(), R/glossary.R) -----------
+  # One entry per term the domain pages mark. `term` is the heading of the
+  # popover, `def` its body. Plain words, no implementation detail. The word
+  # "MID" is not used (shiny/SPEC.md 4.5.1): the screen says threshold.
+  glossary = list(
+    i2 = list(term = "I\u00b2 (I-squared)", def = paste0(
+      "The share of the variation between study results that is more than ",
+      "chance would produce. 0% means the differences are compatible with ",
+      "chance; the higher it is, the more the studies disagree.")),
+    tau2 = list(term = "\u03c4\u00b2 (tau-squared)", def = paste0(
+      "The estimated variance of the true effects across studies, on the ",
+      "analysis scale. It is what makes a prediction interval wider than ",
+      "the confidence interval.")),
+    ois = list(term = "Optimal information size (OIS)", def = paste0(
+      "How many participants (or events) a single adequately powered trial ",
+      "would need. A large effect from fewer than that is easily a chance ",
+      "finding.")),
+    threshold = list(term = "Threshold", def = paste0(
+      "The smallest effect you consider important to patients, set on the ",
+      "Configuration tab. Risk of bias, Inconsistency and Imprecision compare ",
+      "results with it: an effect inside the band around no effect is too ",
+      "small to matter.")),
+    zone = list(term = "Zone", def = paste0(
+      "Where a study's estimate sits relative to the threshold: beyond it in ",
+      "either direction, or inside the band of unimportant effects. Studies ",
+      "in different zones point to different decisions.")),
+    dominance = list(term = "Dominance", def = paste0(
+      "Whether studies at high risk of bias carry so much of the ",
+      "meta-analysis weight that the pooled result rests mainly on them. ",
+      "Judged by their share of the weight against a cut-off.")),
+    surrogate = list(term = "Surrogate outcome", def = paste0(
+      "A measurement that stands in for the outcome patients care about, ",
+      "such as bone density for fractures. Test: would patients take a ",
+      "treatment with harms that changed only this measurement?")),
+    prediction_interval = list(term = "Prediction interval", def = paste0(
+      "Where the true effect of a new study like these would probably fall. ",
+      "Wider than the confidence interval whenever the studies differ."))
   )
 )
 

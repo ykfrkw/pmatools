@@ -1241,29 +1241,6 @@ details > summary {
 .pma-review-done { color: var(--aa-high-fg); background: var(--cert-high-bg); }
 .pma-review-todo { color: var(--aa-low-fg);  background: var(--cert-low-bg); }
 
-/* The Why? panel. Quieter than a form <details>: it holds reasoning, not
-   answers. */
-details.pma-why {
-  background: hsl(var(--card));
-  margin: 0 0 1rem;
-  padding: 0.4rem 0.75rem;
-}
-details.pma-why > summary.pma-why-summary {
-  font-size: 0.88rem;
-  color: hsl(var(--foreground));
-  white-space: normal;
-}
-details.pma-why[open] > summary.pma-why-summary {
-  border-bottom: 1px solid hsl(var(--border));
-  margin-bottom: 0.25rem;
-  padding-bottom: 0.4rem;
-}
-details.pma-why > summary.pma-why-summary:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
 /* ---------------------------------------------------------------------------
    Certainty summary panel (R/step3_summary_panel.R).
 

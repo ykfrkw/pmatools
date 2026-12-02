@@ -53,7 +53,7 @@ PMA_TOUR_TARGETS <- list(
   run_analysis  = list(step = 2L, target = "#run_ma"),
   grade_tabs    = list(step = 3L, target = "#grade_tabs"),
   summary_panel = list(step = 3L, target = ".pma-cert-summary"),
-  why           = list(step = 3L, target = "details.pma-why",
+  why           = list(step = 3L, target = ".pma-dp-toc",
                        fallback = "#grade_tabs"),
   export        = list(step = 4L, target = "#download_zip, #download_zip_ui")
 )

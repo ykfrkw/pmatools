@@ -164,13 +164,15 @@ test_that("the Indirectness tab draws Fig 8-2", {
   src <- paste(readLines(file.path(PMA_APP_ROOT, "R", "step3_grade.R"),
                          warn = FALSE), collapse = "\n")
   expect_match(src, 'shiny::uiOutput("indir_flowchart")', fixed = TRUE)
-  expect_match(src, 'pma_flowchart_details("Indirectness"', fixed = TRUE)
+  expect_match(src, '.domain_flowchart("Indirectness")', fixed = TRUE)
 })
 
-# House rule: on every domain tab the chart comes first and the questions the
-# reviewer answers follow it. Checked on source order, which is render order
-# inside each tabPanel.
-test_that("every domain tab places its questions below its flowchart", {
+# House rule since the domain page template: on every domain tab the
+# questions the reviewer answers (section 3) come BEFORE the decision
+# flowchart and the facts (section 4), so the task is never below the
+# reasoning. Checked on source order, which is render order inside each
+# tabPanel.
+test_that("every domain tab places its questions above its flowchart", {
   src <- paste(readLines(file.path(PMA_APP_ROOT, "R", "step3_grade.R"),
                          warn = FALSE), collapse = "\n")
   position_of <- function(pattern) {
@@ -178,16 +180,19 @@ test_that("every domain tab places its questions below its flowchart", {
     expect_gt(position, 0)
     position
   }
-  expect_lt(position_of('shiny::uiOutput("rob_evaluation")'),
-            position_of('shiny::radioButtons("rob_some_concerns"'))
-  expect_lt(position_of('shiny::uiOutput("incon_evaluation")'),
-            position_of('shiny::radioButtons("subgroup_explained"'))
-  # The subgroup question sits directly under the verdict, not under the
-  # forest plot.
+  expect_lt(position_of('shiny::radioButtons("rob_some_concerns"'),
+            position_of('shiny::uiOutput("rob_flowchart")'))
+  expect_lt(position_of('shiny::radioButtons("subgroup_explained"'),
+            position_of('shiny::uiOutput("incon_flowchart")'))
+  # The subgroup question sits above the forest plot, not under it.
   expect_lt(position_of('shiny::radioButtons("subgroup_explained"'),
             position_of('shiny::imageOutput("incon_forest"'))
-  expect_lt(position_of('shiny::uiOutput("indir_flowchart")'),
-            position_of('shiny::radioButtons("indir_population"'))
+  expect_lt(position_of('shiny::radioButtons("indir_population"'),
+            position_of('shiny::uiOutput("indir_flowchart")'))
+  expect_lt(position_of('shiny::radioButtons("large_effect"'),
+            position_of('shiny::uiOutput("impre_flowchart")'))
+  expect_lt(position_of('shiny::uiOutput("pubias_wizard")'),
+            position_of('shiny::uiOutput("pubias_flowchart")'))
 })
 
 test_that("www/flowchart.js is loaded by Step 3 and is idempotent by design", {
