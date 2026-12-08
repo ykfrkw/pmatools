@@ -2,7 +2,7 @@ Type: Project
 Package: pairwise.meta.analysis.app
 Title: pmatools wizard (Shiny app for pairwise MA + GRADE)
 Version: 3.14.0
-Authors@R: person("Yuki", "Furukawa", email = "furukawa.y.psy@gmail.com",
+Authors@R: person("Yuki", "Furukawa", email = "142593927+ykfrkw@users.noreply.github.com",
                   role = c("aut", "cre"))
 Description: NOT AN R PACKAGE, AND NOT DELETABLE. This file exists so
     rsconnect can read the Imports field below and install those

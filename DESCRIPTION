@@ -2,7 +2,7 @@ Package: pmatools
 Title: Pairwise Meta-Analysis with Certainty Ratings Following the Core
     GRADE Series
 Version: 0.12.1
-Authors@R: person("Yuki", "Furukawa", email = "furukawa.y.psy@gmail.com",
+Authors@R: person("Yuki", "Furukawa", email = "142593927+ykfrkw@users.noreply.github.com",
                   role = c("aut", "cre"))
 Description: End-to-end pairwise meta-analysis pipeline with certainty
     ratings following the Core GRADE series, Summary of Findings table,
