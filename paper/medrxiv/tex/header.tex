@@ -1,0 +1,19 @@
+% Layout for the medRxiv PDF: line numbers and wide line spacing for review.
+\usepackage{lineno}
+\linenumbers
+\linespread{1.6}
+\usepackage{float}
+\floatplacement{figure}{H}
+\usepackage{caption}
+\captionsetup{font=small,labelformat=empty,justification=raggedright,singlelinecheck=false}
+\renewcommand{\arraystretch}{1.15}
+\AtBeginEnvironment{longtable}{\small\linespread{1.15}\selectfont}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\footnotesize pmatools: Core GRADE for pairwise meta-analysis}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{14pt}
+% Japanese placeholder text (acknowledgements pending) needs a CJK font.
+\newfontfamily\jpfont{Hiragino Mincho ProN}

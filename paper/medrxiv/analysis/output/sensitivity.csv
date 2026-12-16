@@ -1,0 +1,6 @@
+"scenario","rating_target","rob","inconsistency","imprecision","publication_bias","certainty"
+"Null threshold","non_null_effect",0,0,0,0,"High"
+"MID OR 1.25 (base case)","important_effect",0,-1,0,0,"Moderate"
+"MID OR 1.5","important_effect",0,-1,0,0,"Moderate"
+"MID OR 2.0","important_effect",0,-1,-1,0,"Low"
+"MID OR 1.25, dominance cut-off 0.65","important_effect",0,-1,0,0,"Moderate"
