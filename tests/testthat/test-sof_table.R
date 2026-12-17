@@ -186,3 +186,77 @@ test_that("no qualitative note when pubias was decided manually", {
   ft <- sof_table(g)
   expect_no_match(.footer_text(ft), "QUALITATIVE ASSESSMENT REQUIRED")
 })
+
+# --- participant total counts only trials that contribute ---------------------
+# {meta} keeps a trial with a missing outcome in n.e / n.c but gives it TE = NA
+# and leaves it out of k. The Summary of Findings N column once summed every
+# row (4,808 instead of 4,762 for the bundled CBT-I depression-response data).
+
+make_data_with_unreported_trial <- function() {
+  data.frame(
+    studlab = rep(c("A", "B", "C", "D"), each = 2),
+    treat   = rep(c("experimental", "control"), 4),
+    n       = c(50, 50, 60, 60, 70, 70, 23, 23),
+    event   = c(10, 15, 15, 20, 20, 25, NA, NA),
+    stringsAsFactors = FALSE
+  )
+}
+
+test_that(".total_n excludes a trial that did not report the outcome", {
+  ma <- run_ma(make_data_with_unreported_trial(), outcome_type = "binary",
+               sm = "OR", random = FALSE, common = TRUE)
+  expect_equal(ma$k, 3L)
+  expect_equal(.total_n(ma), 360)
+  expect_equal(.total_n_strict(ma), 360)
+})
+
+test_that(".total_n is unchanged when every trial reports the outcome", {
+  data <- make_data_with_unreported_trial()
+  data <- data[data$studlab != "D", ]
+  ma <- run_ma(data, outcome_type = "binary", sm = "OR",
+               random = FALSE, common = TRUE)
+  expect_equal(.total_n(ma), 360)
+})
+
+test_that("the SoF table N column agrees with the pooled trials", {
+  ma <- run_ma(make_data_with_unreported_trial(), outcome_type = "binary",
+               sm = "OR", random = FALSE, common = TRUE)
+  g <- suppressWarnings(grade_meta(ma, study_design = "RCT", rob = "no",
+                                   small_values = "desirable",
+                                   rob_rationale = "Consensus RoB2: all domains low risk",
+                                   indirectness = "no",
+                                   outcome_name = "Unreported trial",
+                                   threshold_type = "null"))
+  text <- paste(unlist(sof_table(g)$body$dataset), collapse = " ")
+  expect_match(text, "360", fixed = TRUE)
+  expect_false(grepl("406", text, fixed = TRUE))
+})
+
+test_that(".total_n keeps a double-zero trial but excludes a missing-outcome trial", {
+  data <- data.frame(
+    studlab = rep(c("A", "B", "C", "Z", "M"), each = 2),
+    treat   = rep(c("experimental", "control"), 5),
+    n       = c(50, 50, 60, 60, 70, 70, 30, 30, 23, 23),
+    event   = c(10, 15, 15, 20, 20, 25, 0, 0, NA, NA),
+    stringsAsFactors = FALSE
+  )
+  ma <- run_ma(data, outcome_type = "binary", sm = "OR",
+               random = FALSE, common = TRUE)
+  expect_true(is.na(ma$TE[ma$studlab == "Z"]))  # {meta} drops it from the pool
+  expect_equal(.total_n(ma), 420)               # 360 + 60 (Z); M's 46 excluded
+  expect_equal(.total_n_strict(ma), 420)
+})
+
+test_that(".total_n excludes a continuous trial with a missing mean", {
+  data <- data.frame(
+    studlab = rep(c("A", "B", "M"), each = 2),
+    treat   = rep(c("experimental", "control"), 3),
+    n       = c(40, 40, 50, 50, 20, 20),
+    mean    = c(1, 2, 1.5, 2.5, NA, NA),
+    sd      = c(1, 1, 1, 1, NA, NA),
+    stringsAsFactors = FALSE
+  )
+  ma <- run_ma(data, outcome_type = "continuous", sm = "MD",
+               random = FALSE, common = TRUE)
+  expect_equal(.total_n(ma), 180)
+})

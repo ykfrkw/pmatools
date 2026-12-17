@@ -2,7 +2,7 @@
 #
 # The models in R/step3_evidence.R and R/step3_evidence_answers.R read the
 # package's facts by pattern ("6 of 17 ...", "dominance threshold 55%",
-# "observed 4808 / target 3961 ...", "[1.62, 3.34]"). A wording change in
+# "observed 4762 / target 3961 ...", "[1.62, 3.34]"). A wording change in
 # R/domain_*.R would turn every tile into a dash without any unit test
 # noticing, because those tests feed hand-written facts. This file runs the
 # vendored grade_meta() on the sample dataset (binary, odds ratio, 17

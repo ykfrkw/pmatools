@@ -1,3 +1,16 @@
+# pmatools (development version)
+
+## Fix: Summary of Findings participant total
+
+* **The "No. of participants" column no longer counts trials that did not
+  report the outcome.** {meta} keeps such a trial in `n.e` / `n.c` (TE is
+  `NA`, and it is left out of `k`), and the total summed every row. With the
+  bundled CBT-I depression-response data the table printed 4,808 participants
+  for 17 trials; the 17 pooled trials contain 4,762 (the 46 extra belong to
+  Lopez2019, which reported no response data). `.total_n()`, `.total_n_strict()`
+  and the optimal-information-size percentage now count only studies with an
+  estimate. Data in which every trial reports the outcome are unaffected.
+
 # pmatools 0.12.1
 
 ## Shiny app (3.14.0)
