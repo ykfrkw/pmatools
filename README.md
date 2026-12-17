@@ -1457,7 +1457,7 @@ domain_facts(g, "Imprecision")
 #> 1 confidence_interval 95% confidence interval            OR [1.62, 3.34]  NA
 #> 2 crosses_null        Crosses the null                   no               NA
 #> 3 threshold_position  Position relative to the threshold beyond Thresho~  NA
-#> 4 ois                 Optimal information size           observed 4808 ~   1.21
+#> 4 ois                 Optimal information size           observed 4762 ~   1.20
 #> 5 ois_target_rate     OIS alternative event rate         0.2107 (an inc~   0.211
 #> 6 fig4_path           Core GRADE 2 Fig 4 path            CI does not cr~  NA
 #> 7 ois_used            OIS approach applied               yes              NA

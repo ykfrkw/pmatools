@@ -1673,8 +1673,8 @@ assess_imprecision <- function(meta_obj,
     }
   }
   if (!is.null(ois_n) && is.finite(ois_n) && ois_n > 0) {
-    n_e <- if (!is.null(meta_obj$n.e)) sum(meta_obj$n.e, na.rm = TRUE) else NA
-    n_c <- if (!is.null(meta_obj$n.c)) sum(meta_obj$n.c, na.rm = TRUE) else NA
+    n_e <- .sum_contributing(meta_obj, meta_obj$n.e)
+    n_c <- .sum_contributing(meta_obj, meta_obj$n.c)
     if (!is.na(n_e) && !is.na(n_c)) {
       observed <- as.integer(n_e + n_c)
       return(list(pct      = observed / ois_n,
@@ -1898,8 +1898,8 @@ assess_imprecision <- function(meta_obj,
 # where the number is being displayed rather than decided on -- is .total_n() in
 # R/sof_table.R. Do not swap one for the other.
 .total_n_strict <- function(meta_obj) {
-  n_e <- if (!is.null(meta_obj$n.e)) sum(meta_obj$n.e, na.rm = TRUE) else NA_real_
-  n_c <- if (!is.null(meta_obj$n.c)) sum(meta_obj$n.c, na.rm = TRUE) else NA_real_
+  n_e <- .sum_contributing(meta_obj, meta_obj$n.e, NA_real_)
+  n_c <- .sum_contributing(meta_obj, meta_obj$n.c, NA_real_)
   if (is.na(n_e) || is.na(n_c)) return(NA_real_)
   n_e + n_c
 }
