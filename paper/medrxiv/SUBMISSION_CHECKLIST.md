@@ -60,7 +60,7 @@ Status keys: **OK** — checked against the files in this folder;
 | Every number in Results and Tables 2–3 matches `analysis/output/*.csv` | OK |
 | Participants per outcome (4,762 / 4,721 / 4,542) count only trials contributing to the estimate | OK. The package/app count of 4,808 for response was a defect, corrected in pmatools PR 44 and reported as such in the manuscript. |
 | All 27 journal references retrieved from PubMed / CrossRef (`tools/fetch_references.py` → `references.json`); 3 non-journal items in `references_manual.bib` | OK |
-| Software version and commit stated (0.12.1, d98736c; app 3.14.0) | OK — **update the commit after PR 44 is merged (the fix is not in d98736c); the analysis outputs are unchanged by the fix (SHA-256 manifest identical)** |
+| Software version and commit stated (0.12.1, 3b85095; app 3.14.0) | OK (includes the count fix, PR 44) |
 | No personal data, no e-mail addresses, no local paths in committed files | OK |
 
 ## 6. Before submitting — items only the author can settle (要確認)
@@ -72,9 +72,7 @@ count bug fixed first (PR 44).
    only the placeholder "[要確認: 謝辞はオーナーが確認中]". Per the 2026-12-16
    handoff, permission replies are checked on 2026-12-30 and names without
    permission are dropped.
-2. **Merge PR 44, then update the software commit** in the Declarations (and the
-   test counts if they change: 949 tests, 4,769 package and 3,574 app expectations
-   on the fix branch). The app on shinyapps.io is redeployed separately.
+2. **Redeploy the app to shinyapps.io** from main (3b85095) if not yet done; PR 44 is merged and the manuscript cites its commit.
 3. **Corresponding e-mail** — insert only in a local build (`README.md`); confirm the ORCID and the three affiliations.
 4. The medRxiv form itself (category, declarations, licence = CC BY, Submit) is for the author alone.
 

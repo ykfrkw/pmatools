@@ -71,7 +71,7 @@ Summary of Findings tables follow the Core GRADE 6 layout and plain-language sta
 
 ## Verification
 
-I verified the software in three ways. All analyses used version 0.12.1 (commit d98736c) with R 4.5.1, {meta} 8.3-0 and {metafor} 5.0-1, and can be reproduced with the scripts in the repository's `paper/medrxiv/analysis/` directory.
+I verified the software in three ways. All analyses used version 0.12.1 (commit 3b85095) with R 4.5.1, {meta} 8.3-0 and {metafor} 5.0-1, and can be reproduced with the scripts in the repository's `paper/medrxiv/analysis/` directory.
 
 *Data.* pmatools ships with aggregate data from a published systematic review of CBT-I for major depressive disorder with comorbid insomnia.[@pmid39242039] The file contains, for each of 18 randomised trials, arm-level counts and means as reported by the trials and per-trial RoB 2 ratings. I analysed three outcomes: depression response (binary; 17 trials), depression remission (binary; 16 trials) and depression severity at end of treatment (continuous; 17 trials). One trial reported none of the binary outcomes. Because the data are published aggregate data, no ethical approval was required.
 
@@ -105,7 +105,7 @@ The certainty rating for depression response depended on the threshold (Table 3)
 
 ## Discrepancy found in the web application
 
-The forest plot and domain judgements in the web application matched the R output. The Summary of Findings table did not: it reported 4,808 participants for depression response instead of 4,762. The difference is the 46 participants of the one trial that did not report the outcome. The application keeps such a trial in the data set so that missing evidence can be displayed, and {meta} retains its arm sizes with a missing effect estimate; the participant total summed every row, whereas the number of studies (17) correctly excluded it. The same summation also entered the optimal information size check. The analysis script of this article removes the trial before calling the package, so the figures in this article were not affected. I corrected the count so that only studies contributing an estimate are summed, added regression tests for the package and the application, and confirmed that the outputs of the analysis script are unchanged (pmatools pull request 44, made after version 0.12.1).
+The forest plot and domain judgements in the web application matched the R output. The Summary of Findings table did not: it reported 4,808 participants for depression response instead of 4,762. The difference is the 46 participants of the one trial that did not report the outcome. The application keeps such a trial in the data set so that missing evidence can be displayed, and {meta} retains its arm sizes with a missing effect estimate; the participant total summed every row, whereas the number of studies (17) correctly excluded it. The same summation also entered the optimal information size check. The analysis script of this article removes the trial before calling the package, so the figures in this article were not affected. I corrected the count so that only studies contributing an estimate are summed, added regression tests for the package and the application, and confirmed that the outputs of the analysis script are unchanged (pmatools pull request 44, commit 3b85095).
 
 # Discussion
 
@@ -127,7 +127,7 @@ pmatools makes Core GRADE certainty ratings for pairwise meta-analysis reproduci
 
 # Declarations {.unnumbered}
 
-**Software and data availability.** pmatools is available at https://github.com/ykfrkw/pmatools under a CC BY 4.0 licence; the analyses in this article used version 0.12.1, commit d98736c. The web application is available at https://yukifurukawa.jp/pmatools/. The aggregate trial data are distributed with the package (`inst/extdata/cbti_depression.csv`) and were extracted from published reports. The scripts that reproduce every result, table and figure in this article, their outputs and the R session information are in `paper/medrxiv/analysis/` of the same repository.
+**Software and data availability.** pmatools is available at https://github.com/ykfrkw/pmatools under a CC BY 4.0 licence; the analyses in this article used version 0.12.1, commit 3b85095. The web application is available at https://yukifurukawa.jp/pmatools/. The aggregate trial data are distributed with the package (`inst/extdata/cbti_depression.csv`) and were extracted from published reports. The scripts that reproduce every result, table and figure in this article, their outputs and the R session information are in `paper/medrxiv/analysis/` of the same repository.
 
 **Ethics.** This study used only aggregate data from published trials and did not involve human participants; ethical approval was not required.
 
