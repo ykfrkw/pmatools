@@ -634,17 +634,40 @@ sof_add_notes <- function(x, notes) {
   }
 }
 
-# Package-wide *display* helper: total participants for the N column. Lenient
-# by design -- when the arm totals are missing it falls back to meta_obj$n, so
-# a single-arm meta (metaprop / metamean) still prints its real N instead of
-# "NR". domain_imprecision.R deliberately does NOT use this one: its
+# Studies that actually enter the pooled estimate. {meta} keeps a study whose
+# outcome is missing (NA events or NA mean) in n.e / n.c / studlab but gives it
+# TE = NA and leaves it out of k, so summing n.e + n.c over every row counts the
+# participants of a trial that contributes nothing. Returns a logical vector
+# with one element per study; all TRUE when TE is absent or has an unexpected
+# length (nothing to filter on).
+.contributing_studies <- function(meta_obj) {
+  n_rows <- max(length(meta_obj$n.e), length(meta_obj$n.c), length(meta_obj$n))
+  te <- meta_obj$TE
+  if (is.null(te) || length(te) != n_rows) return(rep(TRUE, n_rows))
+  !is.na(te)
+}
+
+# Sum of a per-study count over the contributing studies only. NA when the
+# count is absent, matching the old "no arm totals" behaviour.
+.sum_contributing <- function(meta_obj, counts, na_value = NA) {
+  if (is.null(counts)) return(na_value)
+  keep <- .contributing_studies(meta_obj)
+  if (length(keep) != length(counts)) keep <- rep(TRUE, length(counts))
+  sum(counts[keep], na.rm = TRUE)
+}
+
+# Package-wide *display* helper: total participants for the N column, counting
+# only the studies that contribute to the pooled estimate (so it agrees with k).
+# Lenient by design -- when the arm totals are missing it falls back to
+# meta_obj$n, so a single-arm meta (metaprop / metamean) still prints its real N
+# instead of "NR". domain_imprecision.R deliberately does NOT use this one: its
 # .total_n_strict() refuses the meta_obj$n fallback, because the "800 (400 per
 # group)" rule of thumb presupposes a genuine two-arm total.
 .total_n <- function(meta_obj) {
-  n_e <- if (!is.null(meta_obj$n.e)) sum(meta_obj$n.e, na.rm = TRUE) else NA
-  n_c <- if (!is.null(meta_obj$n.c)) sum(meta_obj$n.c, na.rm = TRUE) else NA
+  n_e <- .sum_contributing(meta_obj, meta_obj$n.e)
+  n_c <- .sum_contributing(meta_obj, meta_obj$n.c)
   if (!is.na(n_e) && !is.na(n_c)) return(n_e + n_c)
-  if (!is.null(meta_obj$n)) return(sum(meta_obj$n, na.rm = TRUE))
+  if (!is.null(meta_obj$n)) return(.sum_contributing(meta_obj, meta_obj$n))
   NA_integer_
 }
 

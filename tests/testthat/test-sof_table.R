@@ -186,3 +186,48 @@ test_that("no qualitative note when pubias was decided manually", {
   ft <- sof_table(g)
   expect_no_match(.footer_text(ft), "QUALITATIVE ASSESSMENT REQUIRED")
 })
+
+# --- participant total counts only trials that contribute ---------------------
+# {meta} keeps a trial with a missing outcome in n.e / n.c but gives it TE = NA
+# and leaves it out of k. The Summary of Findings N column once summed every
+# row (4,808 instead of 4,762 for the bundled CBT-I depression-response data).
+
+make_data_with_unreported_trial <- function() {
+  data.frame(
+    studlab = rep(c("A", "B", "C", "D"), each = 2),
+    treat   = rep(c("experimental", "control"), 4),
+    n       = c(50, 50, 60, 60, 70, 70, 23, 23),
+    event   = c(10, 15, 15, 20, 20, 25, NA, NA),
+    stringsAsFactors = FALSE
+  )
+}
+
+test_that(".total_n excludes a trial that did not report the outcome", {
+  ma <- run_ma(make_data_with_unreported_trial(), outcome_type = "binary",
+               sm = "OR", random = FALSE, common = TRUE)
+  expect_equal(ma$k, 3L)
+  expect_equal(.total_n(ma), 360)
+  expect_equal(.total_n_strict(ma), 360)
+})
+
+test_that(".total_n is unchanged when every trial reports the outcome", {
+  data <- make_data_with_unreported_trial()
+  data <- data[data$studlab != "D", ]
+  ma <- run_ma(data, outcome_type = "binary", sm = "OR",
+               random = FALSE, common = TRUE)
+  expect_equal(.total_n(ma), 360)
+})
+
+test_that("the SoF table N column agrees with the pooled trials", {
+  ma <- run_ma(make_data_with_unreported_trial(), outcome_type = "binary",
+               sm = "OR", random = FALSE, common = TRUE)
+  g <- suppressWarnings(grade_meta(ma, study_design = "RCT", rob = "no",
+                                   small_values = "desirable",
+                                   rob_rationale = "Consensus RoB2: all domains low risk",
+                                   indirectness = "no",
+                                   outcome_name = "Unreported trial",
+                                   threshold_type = "null"))
+  text <- paste(unlist(sof_table(g)$body$dataset), collapse = " ")
+  expect_match(text, "360", fixed = TRUE)
+  expect_false(grepl("406", text, fixed = TRUE))
+})
