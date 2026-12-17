@@ -140,3 +140,10 @@ statements between function definitions.
 Why prose: these files are read by sessions that begin with no memory of them, and a
 `#4. Function definitions` heading sitting above 400 lines of function definitions tells
 that reader nothing the prose header has not already said.
+
+## 8. Look and feel is shared with nmatools
+
+`docs/DESIGN.md` is the single source of truth for the visual design of this app **and**
+of its sibling, [nmatools](https://github.com/ykfrkw/nmatools) (network MA, `inst/app/`).
+Read it before touching `shiny/www/*.css` or `bs_theme()`; change a token there first,
+then in both apps. nmatools' own `docs/DESIGN.md` only points back here.
