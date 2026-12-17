@@ -13,7 +13,7 @@ link-citations: false
 
 **Methods.** I developed pmatools, an R package with a Shiny web application. It uses {meta} for estimation and adds one decision procedure per Core GRADE domain. Where a flowchart node is qualitative, pmatools proposes a labelled numerical rule that the reviewer can replace with their own answer. I checked agreement of pooled estimates with {meta} called directly and with {metafor}, reproducibility across runs, and the rating procedures in published aggregate data from 17 randomised trials of cognitive behavioural therapy for insomnia in major depression, including a sensitivity analysis over the decision threshold.
 
-**Results.** For two binary outcomes, estimates from the three implementations agreed to within 10^−13^, the level of floating-point rounding; for a continuous outcome {metafor} differed by at most 0.002 standardised mean differences, owing to a different small-sample correction. Repeated runs were byte-identical, and 4,765 package and 3,574 application test expectations passed. Certainty for depression response was moderate (rated down for inconsistency); it was high with a null threshold and low with an odds-ratio threshold of 2.0. The comparison also showed that the web application's Summary of Findings table counted participants of a trial that did not report the outcome (4,808 instead of 4,762); this has been corrected.
+**Results.** For two binary outcomes, estimates from the three implementations agreed to within 10^−13^, the level of floating-point rounding; for a continuous outcome {metafor} differed by at most 0.002 standardised mean differences, owing to a different small-sample correction. Repeated runs were byte-identical, and 4,769 package and 3,574 application test expectations passed. Certainty for depression response was moderate (rated down for inconsistency); it was high with a null threshold and low with an odds-ratio threshold of 2.0. The comparison also showed that the web application's Summary of Findings table counted participants of a trial that did not report the outcome (4,808 instead of 4,762); this has been corrected.
 
 **Conclusions.** pmatools makes Core GRADE ratings for pairwise meta-analysis reproducible from data to Summary of Findings table and records how, and by whom, each judgement was made. Its numerical rules are operational proposals rather than Core GRADE criteria. The software is freely available at https://github.com/ykfrkw/pmatools.
 
@@ -89,7 +89,7 @@ Table 2 shows the results. For depression response and remission, the pooled log
 
 ## Reproducibility
 
-Two independent runs of the analysis script produced byte-identical output files. The package test suite (947 tests, 4,765 expectations) and the application test suite (3,574 expectations) passed without failures or skips.
+Two independent runs of the analysis script produced byte-identical output files. The package test suite (949 tests, 4,769 expectations) and the application test suite (3,574 expectations) passed without failures or skips.
 
 ## Worked application
 

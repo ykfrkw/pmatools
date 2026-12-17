@@ -73,7 +73,7 @@ count bug fixed first (PR 44).
    handoff, permission replies are checked on 2026-12-30 and names without
    permission are dropped.
 2. **Merge PR 44, then update the software commit** in the Declarations (and the
-   test counts if they change: 947 tests, 4,765 package and 3,574 app expectations
+   test counts if they change: 949 tests, 4,769 package and 3,574 app expectations
    on the fix branch). The app on shinyapps.io is redeployed separately.
 3. **Corresponding e-mail** — insert only in a local build (`README.md`); confirm the ORCID and the three affiliations.
 4. The medRxiv form itself (category, declarations, licence = CC BY, Submit) is for the author alone.
