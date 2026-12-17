@@ -21,3 +21,5 @@ Rplots\.pdf$
 # built-in "skip version-control directories" rule does not catch it and check
 # reports a hidden-file NOTE. Harmless in a normal clone, where .git is a dir.
 ^\.git$
+# The medRxiv manuscript, its build and its reproduction scripts.
+^paper$
