@@ -1,7 +1,7 @@
 # DESIGN.md — the shared design system for pmatools and nmatools
 
-Version 0.1.0 (draft, 2026-12-17). Status: **awaiting the owner's decision** on the three
-points in §13.
+Version 0.2.0 (2026-12-17). Status: **approved by the owner** (2026-12-17), including the
+three decisions in §13.
 
 - This file is the **single source of truth** for how the two Shiny apps look:
   pmatools (pairwise, `shiny/`) and nmatools (network, `inst/app/` in
@@ -137,7 +137,7 @@ follows each app's density.
 | step title | `text-xl` | 24px / 1.3 | 600 | pmatools' "Step 1: Data"; not used in nmatools |
 | buttons | – | 14px | 600 primary / 500 secondary | both apps |
 
-- Body size (14 vs 16px) is decision 3; the rest of the scale is shared.
+- Body size (14 vs 16px) differs on purpose (decision 3); the rest of the scale is shared.
 - On-screen text is English in both apps.
 
 ## 4. Spacing, radius, shadow
@@ -257,7 +257,7 @@ CSS.
 
 1. Add the `theme.css` rules: `:focus-visible`, `target-min`, `prefers-reduced-motion`.
 2. Bring the computing display toward pmatools' `busy.css` (top bar and pill).
-3. Values already match this file; nothing changes unless decisions 2 or 3 do.
+3. Values already match this file (decisions 2 and 3 keep nmatools as it is).
 
 ## 12. Changing this file
 
@@ -265,13 +265,13 @@ CSS.
 - nmatools' `docs/DESIGN.md` never copies values (copies drift). nmatools' `docs/5s/DESIGN.md` (approved 2026-12-16) still lists values as the record of its Surface decisions: when a shared value changes here, update that record in the same nmatools PR, and treat this file as the winner if the two ever disagree.
 - If FDS `tokens.json` changes colour or type, revisit §2 and §3.
 
-## 13. Open decisions (2026-12-17)
+## 13. Decisions (approved by the owner, 2026-12-17)
 
-1. **Adopt FDS colour and type (navy #1B2F55, Noto Sans) in pmatools?** Recommended: yes
+1. **Adopt FDS colour and type (navy #1B2F55, Noto Sans) in pmatools.** Decided: yes
    (FDS decision of 2026-12-09; nmatools already approved). pmatools' primary moves from
    near-black to a clear navy, and its face from the system font to Noto Sans. Judgement
    text colours take nmatools' values.
-2. **One corner radius of 6px?** Recommended: yes (nmatools approved it; pmatools'
+2. **One corner radius of 6px.** Decided: yes (nmatools approved it; pmatools'
    buttons are already 6px, only its cards and inputs move from 8px).
-3. **Body size.** Recommended: keep the difference for now (pmatools 16px, nmatools
+3. **Body size.** Decided: keep the difference for now (pmatools 16px, nmatools
    14px) with the rest of the scale shared; align later if use shows a need.
