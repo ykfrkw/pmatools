@@ -13,7 +13,7 @@ link-citations: false
 
 **Methods.** I developed pmatools, an R package with a Shiny web application. It uses {meta} for estimation and adds one decision procedure per Core GRADE domain. Where a flowchart node is qualitative, pmatools proposes a labelled numerical rule that the reviewer can replace with their own answer. I checked agreement of pooled estimates with {meta} called directly and with {metafor}, reproducibility across runs, and the rating procedures in published aggregate data from 17 randomised trials of cognitive behavioural therapy for insomnia in major depression, including a sensitivity analysis over the decision threshold.
 
-**Results.** For two binary outcomes, estimates from the three implementations agreed to within 10^−13^, the level of floating-point rounding; for a continuous outcome {metafor} differed by at most 0.002 standardised mean differences, owing to a different small-sample correction. Repeated runs were byte-identical, and 4,759 package and 3,571 application test expectations passed. Certainty for depression response was moderate (rated down for inconsistency); it was high with a null threshold and low with an odds-ratio threshold of 2.0. The comparison also showed that the web application's Summary of Findings table counted participants of a trial that did not report the outcome (4,808 instead of 4,762).
+**Results.** For two binary outcomes, estimates from the three implementations agreed to within 10^−13^, the level of floating-point rounding; for a continuous outcome {metafor} differed by at most 0.002 standardised mean differences, owing to a different small-sample correction. Repeated runs were byte-identical, and 4,765 package and 3,574 application test expectations passed. Certainty for depression response was moderate (rated down for inconsistency); it was high with a null threshold and low with an odds-ratio threshold of 2.0. The comparison also showed that the web application's Summary of Findings table counted participants of a trial that did not report the outcome (4,808 instead of 4,762); this has been corrected.
 
 **Conclusions.** pmatools makes Core GRADE ratings for pairwise meta-analysis reproducible from data to Summary of Findings table and records how, and by whom, each judgement was made. Its numerical rules are operational proposals rather than Core GRADE criteria. The software is freely available at https://github.com/ykfrkw/pmatools.
 
@@ -89,7 +89,7 @@ Table 2 shows the results. For depression response and remission, the pooled log
 
 ## Reproducibility
 
-Two independent runs of the analysis script produced byte-identical output files. The package test suite (944 tests, 4,759 expectations) and the application test suite (3,571 expectations) passed without failures or skips.
+Two independent runs of the analysis script produced byte-identical output files. The package test suite (947 tests, 4,765 expectations) and the application test suite (3,574 expectations) passed without failures or skips.
 
 ## Worked application
 
@@ -105,7 +105,7 @@ The certainty rating for depression response depended on the threshold (Table 3)
 
 ## Discrepancy found in the web application
 
-The forest plot and domain judgements in the web application matched the R output. The Summary of Findings table did not: it reported 4,808 participants for depression response instead of 4,762. The difference is the 46 participants of the one trial that did not report the outcome; the application keeps such trials in the data set so that missing evidence can be displayed, but its participant total did not exclude them. The R functions count only trials that contribute to the estimate. The figures in this article were produced with the R functions, and the application total will be corrected in the next release.
+The forest plot and domain judgements in the web application matched the R output. The Summary of Findings table did not: it reported 4,808 participants for depression response instead of 4,762. The difference is the 46 participants of the one trial that did not report the outcome. The application keeps such a trial in the data set so that missing evidence can be displayed, and {meta} retains its arm sizes with a missing effect estimate; the participant total summed every row, whereas the number of studies (17) correctly excluded it. The same summation also entered the optimal information size check. The analysis script of this article removes the trial before calling the package, so the figures in this article were not affected. I corrected the count so that only studies contributing an estimate are summed, added regression tests for the package and the application, and confirmed that the outputs of the analysis script are unchanged (pmatools pull request 44, made after version 0.12.1).
 
 # Discussion
 
@@ -130,6 +130,8 @@ pmatools makes Core GRADE certainty ratings for pairwise meta-analysis reproduci
 **Software and data availability.** pmatools is available at https://github.com/ykfrkw/pmatools under a CC BY 4.0 licence; the analyses in this article used version 0.12.1, commit d98736c. The web application is available at https://yukifurukawa.jp/pmatools/. The aggregate trial data are distributed with the package (`inst/extdata/cbti_depression.csv`) and were extracted from published reports. The scripts that reproduce every result, table and figure in this article, their outputs and the R session information are in `paper/medrxiv/analysis/` of the same repository.
 
 **Ethics.** This study used only aggregate data from published trials and did not involve human participants; ethical approval was not required.
+
+**Licence.** This preprint is made available under a CC BY 4.0 licence (Creative Commons Attribution 4.0 International).
 
 **Funding.** This work received no external funding.
 
