@@ -84,7 +84,10 @@ ui <- bslib::page_fluid(
   theme = bslib::bs_theme(
     version    = 5,
     bootswatch = "default",
-    primary    = "#0f172a"
+    primary      = "#1B2F55",
+    "link-color" = "#2D6FA3",
+    base_font    = bslib::font_google("Noto Sans"),
+    heading_font = bslib::font_google("Noto Sans")
   ),
   htmltools::tags$head(
     # The theme / banner boot script must stay first in <head>; the shell's

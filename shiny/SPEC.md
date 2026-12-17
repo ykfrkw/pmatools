@@ -3308,7 +3308,7 @@ The rule is therefore two-directional, and both halves ship together:
 
 The rule is enforced on the source, not on a screenshot: `.pma-confirm`'s left
 border is asserted to be no lighter than `.pma-wizard-question`'s, and no block
-in `R/step3_grade.R` may pair a 4px `#0f172a` left border with a filled ground
+in `R/step3_grade.R` may pair a 4px primary-colour left border with a filled ground
 (`test-confirm-checkbox.R`). The publication-bias callouts are deliberately not
 covered by the second half — `.pubias_egger_callout()` accents in the judgment's
 own green or amber, which is the status vocabulary, not the question's.
@@ -3758,135 +3758,26 @@ so.
 
 ### 4.1 CSS design tokens (`www/shadcn.css`)
 
+The shared design system uses a white page, ink text and navy actions.
+The HSL triplets live in `:root`. Component rules read tokens. The page uses
+Noto Sans with system fallbacks, a 16px body and tabular figures.
+
+- `--muted` and `--secondary` provide panel surfaces. `--accent` follows
+  `--muted` for hover and drag feedback. `--pale` highlights the current
+  step and information notices, both with a primary border.
+- Cards, inputs and standard buttons use a 6px radius. Single-line inputs,
+  selects and Selectize controls are 36px tall. Multi-selects can grow.
+- Standard buttons are at least 36px tall with 16px horizontal padding and
+  14px labels. Primary actions use white text at weight 600 on navy.
+  Disabled primary actions use `--border` and `--muted-foreground` at full
+  opacity. Secondary buttons use ink at weight 500 on white with a line
+  border. Small buttons retain their compact sizing.
+
 ```css
-:root {
-  /* Base shadcn-like palette */
-  --background:            0 0% 100%;
-  --foreground:            222 47% 11%;
-  --card:                  0 0% 100%;
-  --card-foreground:       222 47% 11%;
-  --popover:               0 0% 100%;
-  --popover-foreground:    222 47% 11%;
-  --primary:               222 47% 11%;
-  --primary-foreground:    210 40% 98%;
-  --secondary:             210 40% 96%;
-  --secondary-foreground:  222 47% 11%;
-  --muted:                 210 40% 96%;
-  --muted-foreground:      215 16% 40%;   /* v0.5.1: was 47% (4.72:1 on white) */
-  --accent:                210 40% 96%;
-  --accent-foreground:     222 47% 11%;
-  --destructive:           0 84% 60%;
-  --destructive-foreground:210 40% 98%;
-  --border:                214 32% 91%;
-  --input:                 214 32% 91%;
-  --ring:                  222 47% 11%;
-  --radius:                0.5rem;
-
-  /* GRADE certainty palette (CINeMA pastel; identical to pmatools v0.1.0 SoF) */
-  --grade-high-bg:      #d7e8d3;  --grade-high-fg:      #238b21;
-  --grade-moderate-bg:  #cccce9;  --grade-moderate-fg:  #01008b;
-  --grade-low-bg:       #f8edd7;  --grade-low-fg:       #daa521;
-  --grade-vlow-bg:      #e8d0d0;  --grade-vlow-fg:      #8b0000;
-
-  /* RoB palette: re-uses CINeMA tones for Low / Some / High */
-  --rob-low-bg:    var(--grade-high-bg);    --rob-low-fg:    var(--grade-high-fg);
-  --rob-some-bg:   var(--grade-low-bg);     --rob-some-fg:   var(--grade-low-fg);
-  --rob-high-bg:   var(--grade-vlow-bg);    --rob-high-fg:   var(--grade-vlow-fg);
-
-  /* Type scale */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-               "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-* { box-sizing: border-box; }
-
-body {
-  font-family: var(--font-sans);
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-}
-
-/* Card */
-.pma-card {
-  background: hsl(var(--card));
-  color: hsl(var(--card-foreground));
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius);
-  padding: 1.5rem;
-  margin-bottom: 1rem;
-}
-.pma-card-header { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.75rem; }
-.pma-card-subtitle { font-size: 0.875rem; color: hsl(var(--muted-foreground)); margin-bottom: 1rem; }
-
-/* Badge */
-.pma-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.625rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.025em;
-}
-.pma-badge.grade-high     { background: var(--grade-high-bg);     color: var(--grade-high-fg); }
-.pma-badge.grade-moderate { background: var(--grade-moderate-bg); color: var(--grade-moderate-fg); }
-.pma-badge.grade-low      { background: var(--grade-low-bg);      color: var(--grade-low-fg); }
-.pma-badge.grade-vlow     { background: var(--grade-vlow-bg);     color: var(--grade-vlow-fg); }
-
-/* Stepper */
-.pma-stepper { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; align-items: center; }
-.pma-step { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem;
-            color: hsl(var(--muted-foreground)); }
-.pma-step.current { color: hsl(var(--foreground)); font-weight: 600; }
-.pma-step.done    { color: hsl(var(--grade-high-fg)); }
-.pma-step .num { width: 1.5rem; height: 1.5rem; border-radius: 9999px;
-                 display: inline-flex; align-items: center; justify-content: center;
-                 background: hsl(var(--muted)); }
-.pma-step.current .num { background: hsl(var(--primary));
-                          color: hsl(var(--primary-foreground)); }
-.pma-step.done .num    { background: var(--grade-high-bg);
-                          color: var(--grade-high-fg); }
-
-/* Banner (used for Indirectness review reminder) */
-.pma-banner {
-  background: var(--grade-low-bg);
-  border-left: 4px solid var(--grade-low-fg);
-  color: var(--grade-low-fg);
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius);
-  margin-bottom: 1rem;
-}
-
-/* Button overrides (work with bslib bs5 .btn) */
-.btn-primary {
-  background: hsl(var(--primary));
-  border-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-}
-.btn-primary:hover { opacity: 0.9; }
-
-/* Accordion overrides */
-.accordion-button:not(.collapsed) {
-  background: hsl(var(--accent));
-  color: hsl(var(--foreground));
-}
-
-/* Inline help icon */
-.pma-help { color: hsl(var(--muted-foreground)); cursor: help; margin-left: 0.25rem; }
-.pma-help:hover { color: hsl(var(--foreground)); }
-
-/* flextable output: page font on screen, Arial in the .docx (v0.5.1) */
 .tabwid table,
 .tabwid p,
 .tabwid span { font-family: var(--font-sans); }
 ```
-
-**`--muted-foreground` is darker than shadcn's [v0.5.1].** `215 16% 40%`, not the
-`47%` this token carries upstream. Nearly everything it colours is set between
-0.75rem and 0.875rem — card subtitles, step labels, table captions, the help
-icon — and 47% is 4.72:1 on white, an AA pass with no margin at small sizes.
-40% is 6.08:1.
 
 **flextable output takes the page font [v0.5.1].** `pmatools` sets every table it
 builds in Arial (`SPEC.md` §4.6) because those tables exist to be dropped into a
@@ -3915,7 +3806,7 @@ reload alone re-serves the old stylesheet.
 
 | tokens | use |
 |---|---|
-| `--cert-{high,moderate,low,vlow}-{bg,fg}` | every on-screen certainty badge. Same pastels as `--grade-*`, text darkened to ≥ 6:1 (the `--grade-*-fg` green and amber fail AA on their own pastel). `--grade-*` stays the exported SoF palette; `--aa-*-fg` are aliases. |
+| `--cert-{high,moderate,low,vlow}-{bg,fg}` | certainty badges and their risk-of-bias aliases match the pastel flextable exports. `--aa-*-fg` are aliases. |
 | `--judg-{ns,s,vs}-{bg,fg}` | judgment chips: not serious / serious / very serious |
 | `--accent-{ok,warn,bad}` | status dots, bars, borders (≥ 3:1 on `--card`) |
 | `--success-*`, `--warn-*`, `--info-*` | notice surfaces (banners, rare-events card, Manual pill) |
@@ -3934,8 +3825,9 @@ form controls. No stylesheet carries a dark selector
 not: no R code reads a theme. Plot images and `.tabwid` tables sit on
 `--figure-surface` with padding and a radius.
 
-Measured contrast (WCAG 2.x): body text 17.9:1; `--muted-foreground` 6.1:1
-on `--card`; certainty chips 6.1–9.7:1; focus ring 6.8:1.
+Measured contrast (WCAG 2.x, shared design system of `docs/DESIGN.md`): body text
+15.75:1; `--muted-foreground` 6.22:1 on `--card`; certainty chips 6.09–9.74:1; focus
+ring 13.25:1. Values come from `docs/DESIGN.md` §2 — change them there first.
 
 **Accessibility rules**: `:focus-visible` outlines everywhere;
 small controls (`.btn-sm`, copy button, summary rows, stepper links, DataTables
@@ -3953,8 +3845,10 @@ ui <- bslib::page_fluid(
   theme = bslib::bs_theme(
     version    = 5,
     bootswatch = "default",
-    primary    = "#0f172a",
-    base_font  = bslib::font_google("Inter")
+    primary      = "#1B2F55",
+    "link-color" = "#2D6FA3",
+    base_font    = bslib::font_google("Noto Sans"),
+    heading_font = bslib::font_google("Noto Sans")
   ),
   htmltools::tags$head(htmltools::includeCSS("www/shadcn.css")),
   ...
