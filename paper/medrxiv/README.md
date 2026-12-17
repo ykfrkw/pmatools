@@ -1,8 +1,8 @@
 # medRxiv manuscript
 
 Draft preprint describing pmatools, its numerical verification and a worked
-application. **Not submitted.** Submission is on hold at the author's request;
-the open items are listed in `SUBMISSION_CHECKLIST.md` §6.
+application. **Not submitted.** Ready for the author's final check; the only open item is
+the acknowledgements. The remaining steps are in `SUBMISSION_CHECKLIST.md` §6.
 
 | Path | What it is |
 |---|---|
@@ -26,5 +26,6 @@ sh paper/medrxiv/build.sh
 
 `build.sh` needs pandoc 3 and xelatex (TinyTeX is enough) and the fonts Times
 New Roman and Hiragino Mincho ProN (macOS). The corresponding author's e-mail is
-deliberately a placeholder in the committed files; insert it only in a local
-build for submission.
+deliberately a placeholder in the committed files. For the submission PDF, put
+the address in a file outside the repository and run
+`CORRESPONDING_EMAIL_FILE=/path/to/email.txt OUTPUT_PDF=/path/to/out.pdf sh paper/medrxiv/build.sh`.
