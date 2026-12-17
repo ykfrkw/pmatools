@@ -634,14 +634,26 @@ sof_add_notes <- function(x, notes) {
   }
 }
 
-# Studies that actually enter the pooled estimate. {meta} keeps a study whose
-# outcome is missing (NA events or NA mean) in n.e / n.c / studlab but gives it
-# TE = NA and leaves it out of k, so summing n.e + n.c over every row counts the
-# participants of a trial that contributes nothing. Returns a logical vector
-# with one element per study; all TRUE when TE is absent or has an unexpected
-# length (nothing to filter on).
+# Studies whose outcome data are present. {meta} keeps a study whose outcome is
+# missing (NA events or NA mean/SD) in n.e / n.c / studlab, so summing n.e + n.c
+# over every row counts the participants of a trial that reported nothing. A
+# double-zero trial (0 events in both arms) did report the outcome and stays in
+# the total, as Cochrane / GRADE Summary of Findings tables count it, even
+# though {meta} gives it TE = NA. Falls back to "TE is not NA" only when none of
+# the outcome fields exist; all TRUE when nothing can be filtered on.
 .contributing_studies <- function(meta_obj) {
   n_rows <- max(length(meta_obj$n.e), length(meta_obj$n.c), length(meta_obj$n))
+  fields <- list(
+    binary     = list(meta_obj$event.e, meta_obj$event.c),
+    continuous = list(meta_obj$mean.e, meta_obj$sd.e,
+                      meta_obj$mean.c, meta_obj$sd.c)
+  )
+  for (group in fields) {
+    present <- Filter(function(x) !is.null(x) && length(x) == n_rows, group)
+    if (length(present) > 0L) {
+      return(Reduce(`&`, lapply(present, function(x) !is.na(x))))
+    }
+  }
   te <- meta_obj$TE
   if (is.null(te) || length(te) != n_rows) return(rep(TRUE, n_rows))
   !is.na(te)

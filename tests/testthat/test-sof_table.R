@@ -231,3 +231,32 @@ test_that("the SoF table N column agrees with the pooled trials", {
   expect_match(text, "360", fixed = TRUE)
   expect_false(grepl("406", text, fixed = TRUE))
 })
+
+test_that(".total_n keeps a double-zero trial but excludes a missing-outcome trial", {
+  data <- data.frame(
+    studlab = rep(c("A", "B", "C", "Z", "M"), each = 2),
+    treat   = rep(c("experimental", "control"), 5),
+    n       = c(50, 50, 60, 60, 70, 70, 30, 30, 23, 23),
+    event   = c(10, 15, 15, 20, 20, 25, 0, 0, NA, NA),
+    stringsAsFactors = FALSE
+  )
+  ma <- run_ma(data, outcome_type = "binary", sm = "OR",
+               random = FALSE, common = TRUE)
+  expect_true(is.na(ma$TE[ma$studlab == "Z"]))  # {meta} drops it from the pool
+  expect_equal(.total_n(ma), 420)               # 360 + 60 (Z); M's 46 excluded
+  expect_equal(.total_n_strict(ma), 420)
+})
+
+test_that(".total_n excludes a continuous trial with a missing mean", {
+  data <- data.frame(
+    studlab = rep(c("A", "B", "M"), each = 2),
+    treat   = rep(c("experimental", "control"), 3),
+    n       = c(40, 40, 50, 50, 20, 20),
+    mean    = c(1, 2, 1.5, 2.5, NA, NA),
+    sd      = c(1, 1, 1, 1, NA, NA),
+    stringsAsFactors = FALSE
+  )
+  ma <- run_ma(data, outcome_type = "continuous", sm = "MD",
+               random = FALSE, common = TRUE)
+  expect_equal(.total_n(ma), 180)
+})
