@@ -48,7 +48,7 @@ Status keys: **OK** — checked against the files in this folder;
 
 - **Title:** pmatools: development and verification of an open-source R package and web application that applies the Core GRADE series to pairwise meta-analysis
 - **Author:** Yuki Furukawa — ORCID: 0000-0003-1317-0220 (ORCID public record; Europe PMC record of PMID 42232685) — **AUTHOR: confirm**
-- **Affiliations:** (1) Department of Psychiatry and Psychotherapy, TUM School of Medicine and Health, Technical University of Munich, Munich, Germany; (2) German Center for Mental Health (DZPG), partner site Munich-Augsburg, Germany; (3) Department of Neuropsychiatry, The University of Tokyo, Tokyo, Japan — matches the affiliations in PMID 42232685 (EClinicalMedicine 2026), 41953819 and 41585458; **AUTHOR: confirm all three are current**
+- **Affiliation:** Department of Neuropsychiatry, The University of Tokyo, Tokyo, Japan (corresponding address 7-3-1 Hongo, Bunkyo-ku, Tokyo 113-8655, Japan) — author-decided 2026-12-18: University of Tokyo only; TUM and DZPG removed
 - **Corresponding author e-mail:** **AUTHOR** — left as a placeholder in the PDF title page on purpose (no e-mail addresses are committed to GitHub). Insert it only when building the final PDF locally from a file outside the repository (see `README.md`).
 - **Abstract:** sections Background / Methods / Results / Conclusions of `manuscript.md` (295 words).
 - **Keywords:** GRADE; certainty of evidence; meta-analysis; systematic review; R package; reproducibility; Summary of Findings
@@ -73,7 +73,7 @@ count bug fixed first (PR 44).
    handoff, permission replies are checked on 2026-12-30 and names without
    permission are dropped.
 2. **Redeploy the app to shinyapps.io** from main (3b85095) if not yet done; PR 44 is merged and the manuscript cites its commit.
-3. **Corresponding e-mail** — insert only in a local build (`README.md`); confirm the ORCID and the three affiliations.
+3. **Corresponding e-mail** — insert only in a local build (`README.md`); confirm the ORCID. Affiliation settled 2026-12-18 (University of Tokyo only). Rebuild `manuscript.pdf` with `build.sh`: the committed PDF still shows the three earlier affiliations.
 4. The medRxiv form itself (category, declarations, licence = CC BY, Submit) is for the author alone.
 
 Also for the author's eye (not blocking): the medRxiv category; whether to keep line numbers; and that the ratings in the worked example are illustrative, not a re-rating of the 2024 review.

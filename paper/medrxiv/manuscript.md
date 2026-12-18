@@ -1,7 +1,7 @@
 ---
 title: "pmatools: development and verification of an open-source R package and web application that applies the Core GRADE series to pairwise meta-analysis"
 author:
-  - Yuki Furukawa^1,2,3^
+  - Yuki Furukawa
 bibliography: [references.json, references_manual.bib]
 csl: american-medical-association.csl
 link-citations: false
