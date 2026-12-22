@@ -1,5 +1,13 @@
 # pmatools (development version)
 
+## Shared design system
+
+* The Shiny app now uses navy actions, Noto Sans, tabular figures and
+  6px corners. Standard buttons and single-line controls are 36px tall.
+  Disabled primary actions show a muted label on a solid background.
+* Pastel certainty and indirectness tables now use the same judgement
+  text colours on screen and in Word exports. Ratings are unchanged.
+
 ## Fix: Summary of Findings participant total
 
 * **The "No. of participants" column no longer counts trials that did not

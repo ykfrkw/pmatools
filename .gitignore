@@ -44,3 +44,6 @@ gitignore/
 
 # Claude Code session artifacts
 .claude/
+
+# Built manuscript PDF: build it locally with paper/medrxiv/build.sh, do not commit
+paper/medrxiv/manuscript.pdf

@@ -39,9 +39,9 @@ CERTAINTY_SYMBOLS_UNICODE <- c(
 # classic: saturated backgrounds, white text — matches netmetaviz classic palette
 CERTAINTY_PALETTES <- list(
   pastel = list(
-    "High"     = list(bg = "#d7e8d3", text = "#238b21"),
+    "High"     = list(bg = "#d7e8d3", text = "#1e5e2a"),
     "Moderate" = list(bg = "#cccce9", text = "#01008b"),
-    "Low"      = list(bg = "#f8edd7", text = "#daa521"),
+    "Low"      = list(bg = "#f8edd7", text = "#6b4e00"),
     "Very Low" = list(bg = "#e8d0d0", text = "#8b0000")
   ),
   classic = list(

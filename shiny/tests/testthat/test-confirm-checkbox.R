@@ -111,7 +111,7 @@ test_that("no read-only Step 3 block wears the question's accent", {
                          warn = FALSE),
                collapse = "\n")
 
-  # #0f172a IS --primary (222 47% 11%), so a 4px left border in it is the
+  # A 4px left border in the current or former primary colour is the
   # wizard question's accent spelled as a literal. Both blocks that carried it
   # -- output$threshold_equiv and output$ois_rrr_equiv -- are derivations of
   # the box directly above them and are now body copy under it.
@@ -119,7 +119,8 @@ test_that("no read-only Step 3 block wears the question's accent", {
   # Scoped to that colour on purpose: .pubias_egger_callout() accents in the
   # judgment's own green or amber, which is the status vocabulary and not this
   # rule's business.
-  expect_no_match(src, "border-left: 4px solid #0f172a", fixed = TRUE)
+  expect_no_match(tolower(src), "border-left: 4px solid #0f172a", fixed = TRUE)
+  expect_no_match(tolower(src), "border-left: 4px solid #1b2f55", fixed = TRUE)
 })
 
 test_that("the boxing helper has exactly one implementation", {

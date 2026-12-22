@@ -23,3 +23,4 @@ Rplots\.pdf$
 ^\.git$
 # The medRxiv manuscript, its build and its reproduction scripts.
 ^paper$
+^docs$

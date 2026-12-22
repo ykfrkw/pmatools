@@ -23,8 +23,8 @@ INDIRECTNESS_LEVEL_COLUMNS <- c(
   "Rate down twice"  = "very_serious"
 )
 INDIRECTNESS_ANSWER_COLORS <- list(
-  "not_serious"  = list(on = "#d7e8d3", off = "#f3f8f2", text = "#238b21"),
-  "serious"      = list(on = "#f8edd7", off = "#fdfaf3", text = "#8a6d1f"),
+  "not_serious"  = list(on = "#d7e8d3", off = "#f3f8f2", text = "#1e5e2a"),
+  "serious"      = list(on = "#f8edd7", off = "#fdfaf3", text = "#6b4e00"),
   "very_serious" = list(on = "#e8d0d0", off = "#faf2f2", text = "#8b0000")
 )
 
@@ -33,8 +33,8 @@ INDIRECTNESS_ANSWER_COLORS <- list(
 # "extremely_serious" (-3) is a manual override only, and shares the red of
 # -2 rather than inventing a fifth swatch the palette has no room for.
 INDIRECTNESS_OVERALL_COLORS <- list(
-  "not_serious"       = list(bg = "#d7e8d3", text = "#238b21"),
-  "serious"           = list(bg = "#f8edd7", text = "#8a6d1f"),
+  "not_serious"       = list(bg = "#d7e8d3", text = "#1e5e2a"),
+  "serious"           = list(bg = "#f8edd7", text = "#6b4e00"),
   "very_serious"      = list(bg = "#e8d0d0", text = "#8b0000"),
   "extremely_serious" = list(bg = "#e8d0d0", text = "#8b0000")
 )

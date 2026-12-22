@@ -74,9 +74,9 @@
   border-left: 3px solid hsl(var(--border));
   padding-left: 0.4rem;
 }
-.pma-map-detected .pma-map-status { border-left-color: var(--grade-high-fg); }
+.pma-map-detected .pma-map-status { border-left-color: var(--cert-high-fg); }
 .pma-map-guessed  .pma-map-status,
-.pma-map-ambiguous .pma-map-status { border-left-color: var(--grade-low-fg); }
+.pma-map-ambiguous .pma-map-status { border-left-color: var(--cert-low-fg); }
 .pma-map-chosen   .pma-map-status { border-left-color: hsl(var(--ring)); }
 .pma-map-missing  .pma-map-status { border-left-color: hsl(var(--destructive)); }
 .pma-map-absent   .pma-map-status { color: hsl(var(--muted-foreground)); }
@@ -106,7 +106,7 @@
   border-radius: 4px;
   margin-bottom: 0.5rem;
 }
-.pma-check-ok  { border-left-color: var(--grade-high-fg); background: hsl(var(--muted) / 0.6); }
+.pma-check-ok  { border-left-color: var(--cert-high-fg); background: hsl(var(--muted) / 0.6); }
 .pma-check-bad { border-left-color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.08); }
 .pma-check-list { list-style: none; padding: 0; margin: 0 0 0.5rem; font-size: 0.875rem; }
 .pma-check-list li { padding: 0.2rem 0; color: hsl(var(--foreground)); }
@@ -124,7 +124,7 @@
   color: hsl(var(--foreground));
 }
 .pma-finding-error .pma-finding-tag { border-color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.1); }
-.pma-finding-warning .pma-finding-tag { border-color: var(--grade-low-fg); }
+.pma-finding-warning .pma-finding-tag { border-color: var(--cert-low-fg); }
 .pma-check-preview {
   overflow-x: auto;
   max-width: 100%;

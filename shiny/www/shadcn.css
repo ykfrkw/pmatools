@@ -2,48 +2,34 @@
 
 :root {
   --background:               0 0% 100%;
-  --foreground:               222 47% 11%;
+  --foreground:               217 47% 15%;
   --card:                     0 0% 100%;
-  --card-foreground:          222 47% 11%;
-  --primary:                  222 47% 11%;
-  --primary-foreground:       210 40% 98%;
-  --secondary:                210 40% 96%;
-  --secondary-foreground:     222 47% 11%;
-  --muted:                    210 40% 96%;
-  /* Darkened one step from shadcn's 47%. Most of what this token colours is
-     set at 0.75-0.875rem -- captions, footnotes, step labels -- and 47% is
-     4.72:1 on white, an AA pass with nothing to spare. 40% is 6.08:1, and
-     close enough to the #555555 of the flextable footers that a note under a
-     table and a note inside it no longer read at different weights. */
-  --muted-foreground:         215 16% 40%;
-  --accent:                   210 40% 96%;
-  --accent-foreground:        222 47% 11%;
-  --destructive:              0 84% 60%;
+  --card-foreground:          217 47% 15%;
+  --primary:                  219 52% 22%;
+  --primary-foreground:       0 0% 100%;
+  --secondary:                210 50% 97%;
+  --secondary-foreground:     217 47% 15%;
+  --muted:                    210 50% 97%;
+  --muted-foreground:         221 18% 41%;
+  --accent:                   var(--muted);
+  --pale:                     205 62% 91%;
+  --accent-foreground:        217 47% 15%;
+  --destructive:              3 71% 41%;
   --destructive-foreground:   210 40% 98%;
-  --border:                   214 32% 91%;
-  --input:                    214 32% 91%;
-  --ring:                     222 47% 11%;
-  --radius:                   0.5rem;
-
-  /* GRADE certainty palette (CINeMA pastel; matches pmatools SoF) */
-  --grade-high-bg:      #d7e8d3;  --grade-high-fg:      #238b21;
-  --grade-moderate-bg:  #cccce9;  --grade-moderate-fg:  #01008b;
-  --grade-low-bg:       #f8edd7;  --grade-low-fg:       #daa521;
-  --grade-vlow-bg:      #e8d0d0;  --grade-vlow-fg:      #8b0000;
+  --border:                   214 27% 83%;
+  --input:                    214 27% 83%;
+  --ring:                     219 52% 22%;
+  --radius:                   0.375rem;
 
   --rob-low-bg:    var(--cert-high-bg);     --rob-low-fg:    var(--cert-high-fg);
   --rob-some-bg:   var(--cert-low-bg);      --rob-some-fg:   var(--cert-low-fg);
   --rob-high-bg:   var(--cert-vlow-bg);     --rob-high-fg:   var(--cert-vlow-fg);
 
-  /* Certainty and judgment colours FOR TEXT ON SCREEN. The --grade-* pair
-     above is the exported SoF palette, and two of its foregrounds (green,
-     amber) fall short of WCAG AA on their own pastel; these keep the pastel
-     and darken the text to >= 6:1. Every on-screen chip, badge and pill reads
-     these. The app is light only (www/theme.css). */
-  --cert-high-bg:     #d7e8d3;  --cert-high-fg:     #1b5e1a;
+  /* Shared judgement palette for badges and pastel flextable exports. */
+  --cert-high-bg:     #d7e8d3;  --cert-high-fg:     #1e5e2a;
   --cert-moderate-bg: #cccce9;  --cert-moderate-fg: #01008b;
-  --cert-low-bg:      #f8edd7;  --cert-low-fg:      #7a4f00;
-  --cert-vlow-bg:     #e8d0d0;  --cert-vlow-fg:     #7a0000;
+  --cert-low-bg:      #f8edd7;  --cert-low-fg:      #6b4e00;
+  --cert-vlow-bg:     #e8d0d0;  --cert-vlow-fg:     #8b0000;
   /* Judgment chips: Not serious / Serious / Very serious. */
   --judg-ns-bg: var(--cert-high-bg);  --judg-ns-fg: var(--cert-high-fg);
   --judg-s-bg:  var(--cert-low-bg);   --judg-s-fg:  var(--cert-low-fg);
@@ -55,26 +41,24 @@
   /* Notice surfaces. */
   --success-bg: var(--cert-high-bg);  --success-fg: var(--cert-high-fg);
   --warn-bg:    #fff8e6;  --warn-fg: #7a4f00;  --warn-border: #efd99c;
-  --info-bg:    #dbeafe;  --info-fg: #1e3a8a;  --info-border: #93c5fd;
-  /* Keyboard focus ring, separate from --ring so it can be a hue that reads
-     against both the page and a dark primary button. */
-  --focus-ring: 221 83% 45%;
+  --info-bg:    hsl(var(--pale));  --info-fg: hsl(var(--foreground));  --info-border: hsl(var(--primary));
+  --focus-ring: 219 52% 22%;
   /* Plots and flextable tables are drawn on white; this is the surface they
      sit on in either theme. */
   --figure-surface: #ffffff;
   --figure-foreground: #111827;
-  --shadow-color: 222 47% 11%;
+  --shadow-color: 217 47% 15%;
 
   /* Spacing, radius and type scales for new rules. */
   --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem;
   --space-4: 1rem;    --space-5: 1.5rem; --space-6: 2rem;
   --radius-sm: 0.25rem; --radius-lg: 0.75rem; --radius-pill: 9999px;
-  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem;
-  --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --text-xs: 0.75rem; --text-sm: 0.8125rem; --text-base: 1rem;
+  --text-md: 0.9375rem; --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --control-height: 2.25rem;
   --target-min: 24px;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-               "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-sans: "Noto Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -82,6 +66,8 @@
 
 body {
   font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
 }
@@ -89,7 +75,7 @@ body {
 /* flextable output (Evidence Profile, Summary of Findings, Indirectness).
    The builders name Arial because these tables are made for the exported
    .docx, where a word processor resolves a named face and not a CSS stack.
-   On screen that left an Arial table sitting in a system-ui page, so the
+   On screen that left an Arial table sitting in a Noto Sans page, so the
    family -- and only the family -- is restyled back to the page font here.
    flextable emits its per-cell styles as a <style> block inside .tabwid,
    scoped to generated single-class selectors on the <span>s; the descendant
@@ -112,11 +98,11 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
   color: hsl(var(--card-foreground));
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
-  padding: 1.25rem 1.5rem;
+  padding: var(--space-4);
   margin-bottom: 1rem;
 }
-.pma-card-header   { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.5rem; }
-.pma-card-subtitle { font-size: 0.875rem; color: hsl(var(--muted-foreground)); margin-bottom: 0.75rem; }
+.pma-card-header   { font-size: var(--text-md); line-height: 1.4; font-weight: 600; margin-bottom: 0.5rem; }
+.pma-card-subtitle { font-size: var(--text-sm); color: hsl(var(--muted-foreground)); margin-bottom: 0.75rem; }
 
 /* ---------------------------------------------------------------------------
    Step 2 sidebar action bar.
@@ -128,7 +114,7 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
 
    The negative margins bleed the bar out to the card's edges, which is what
    makes the border read as the card's own footer rather than a box inside it;
-   they mirror .pma-card's 1.25rem 1.5rem padding and have to move with it.
+   they mirror .pma-card's space-4 padding and have to move with it.
    Sticky positioning needs no ancestor to have overflow other than visible --
    .pma-card sets none, and the bar sits outside the accordion.
    --------------------------------------------------------------------------- */
@@ -136,8 +122,8 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
   position: sticky;
   bottom: 0;
   z-index: 5;
-  margin: 1rem -1.5rem -1.25rem;
-  padding: 0.85rem 1.5rem;
+  margin: var(--space-4) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: 0.85rem var(--space-4);
   background: hsl(var(--card));
   border-top: 1px solid hsl(var(--border));
 }
@@ -183,8 +169,8 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
   display: inline-flex;
   align-items: center;
   padding: 0.15rem 0.65rem;
-  border-radius: 9999px;
-  font-size: 0.78rem;
+  border-radius: var(--radius);
+  font-size: var(--text-xs);
   font-weight: 500;
   letter-spacing: 0.02em;
   /* The longest badge -- "source: pmatools convention, not Core GRADE" -- is
@@ -209,14 +195,15 @@ h5 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.4rem; }
 
 /* Stepper */
 .pma-stepper { display: flex; gap: 0.4rem; margin-bottom: 1.5rem; align-items: center;
-               font-size: 0.85rem; flex-wrap: wrap; }
+               font-size: var(--text-sm); flex-wrap: wrap; }
 .pma-step    { display: inline-flex; align-items: center; gap: 0.4rem;
                color: hsl(var(--muted-foreground));
                padding: 0.25rem 0.5rem; border-radius: var(--radius);
                transition: background 0.15s ease; }
 .pma-step:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
 .pma-step.current { color: hsl(var(--foreground)); font-weight: 600;
-                    background: hsl(var(--muted)); }
+                    background: hsl(var(--pale));
+                    border: 1px solid hsl(var(--primary)); }
 .pma-step.done    { color: var(--success-fg); }
 .pma-step .num    { width: 1.4rem; height: 1.4rem; border-radius: 9999px;
                      display: inline-flex; align-items: center; justify-content: center;
@@ -453,6 +440,15 @@ a.pma-domain-jump { font-weight: 600; text-decoration: underline; }
 }
 
 /* Buttons (work alongside bslib bs5 .btn) */
+.btn-primary:not(.btn-sm),
+.btn-secondary:not(.btn-sm) {
+  min-height: var(--control-height);
+  padding: 0.375rem var(--space-4);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.btn-primary:not(.btn-sm) { font-weight: 600; }
 .btn-primary {
   background: hsl(var(--primary));
   border-color: hsl(var(--primary));
@@ -463,28 +459,46 @@ a.pma-domain-jump { font-weight: 600; text-decoration: underline; }
   filter: brightness(1.1);
   color: hsl(var(--primary-foreground)) !important;
 }
-/* Disabled primary action (the wizard's Next while the step is incomplete).
-   Scoped to .btn-primary on purpose: Back and the small .btn-secondary
-   buttons are never disabled and must not be faded. The :hover/:focus rule
-   above uses !important, so the disabled colours have to as well. */
+/* Override Bootstrap's disabled fade and allow the cursor on native buttons. */
 .btn-primary:disabled,
 .btn-primary[disabled],
-.btn-primary:disabled:hover,
-.btn-primary[disabled]:hover,
-.btn-primary:disabled:focus,
-.btn-primary[disabled]:focus {
-  background: hsl(var(--primary)) !important;
-  border-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground)) !important;
-  opacity: 0.4;
+.btn-primary.disabled {
+  background: hsl(var(--border)) !important;
+  border-color: hsl(var(--border));
+  color: hsl(var(--muted-foreground)) !important;
+  opacity: 1;
   filter: none;
   cursor: not-allowed;
   box-shadow: none;
 }
-.btn-secondary {
+button.btn-primary:disabled,
+input.btn-primary:disabled { pointer-events: auto; }
+
+.btn-secondary:not(.btn-sm) {
+  background: hsl(var(--background));
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+.btn-secondary:not(.btn-sm):hover { background: hsl(var(--muted)); }
+.btn-secondary.btn-sm {
   background: hsl(var(--secondary));
   border-color: hsl(var(--border));
   color: hsl(var(--secondary-foreground));
+}
+
+input.form-control,
+.form-select:not([multiple]):not([size]),
+.shiny-input-container select.form-control:not([multiple]):not([size]),
+.shiny-input-container .selectize-control.single .selectize-input {
+  height: var(--control-height);
+  padding-block: 0.3125rem;
+}
+input.form-control, textarea.form-control, .form-select {
+  border-color: hsl(var(--input));
+  border-radius: var(--radius);
+}
+input.form-control:focus, textarea.form-control:focus, .form-select:focus {
+  border-color: hsl(var(--primary));
 }
 
 /* Verbatim text styling */
@@ -516,7 +530,8 @@ details summary {
 details > div { padding-top: 0.75rem; }
 
 /* DT table tweaks */
-table.dataTable th { background: hsl(var(--muted)); }
+table.dataTable { font-size: var(--text-sm); line-height: 1.45; }
+table.dataTable th { background: hsl(var(--muted)); font-weight: 600; }
 
 /* Phase 6: summary bar + accordion */
 .pma-summary-bar {
@@ -965,7 +980,7 @@ details > summary {
   -moz-appearance: none;
   appearance: none;
   width: 100%;
-  min-height: 34px;
+  min-height: var(--control-height);
   padding: 0.375rem 2rem 0.375rem 0.75rem;
   font-family: inherit;
   font-size: inherit;
@@ -1010,7 +1025,7 @@ details > summary {
    different glyphs inside the same card.) */
 .shiny-input-container .selectize-input {
   background: hsl(var(--background));
-  min-height: 34px;
+  min-height: var(--control-height);
   color: hsl(var(--foreground));
   border: 1px solid hsl(var(--input));
   border-radius: var(--radius);
@@ -1158,11 +1173,6 @@ details > summary {
    with the judgment, one reason sentence, an Auto / Manual pill and the
    reviewed state; the domain page template follows (www/domain-page.css).
 
-   The chip / pill text colours here are darker than the shared --grade-*-fg
-   tokens: those are the SoF palette and two of them (green, amber) fall short
-   of WCAG AA at this size on their own pastel. The darker text is scoped to
-   the new card and panel so the exported tables and existing badges keep
-   their colours.
    --------------------------------------------------------------------------- */
 :root {
   /* Aliases of the --cert-*-fg tokens at the top of this file, which every
