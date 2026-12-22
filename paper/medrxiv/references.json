@@ -1,0 +1,2386 @@
+[
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid11113947",
+  "title": "A simple method for converting an odds ratio to effect size for use in meta-analysis",
+  "author": [
+   {
+    "family": "Chinn",
+    "given": "S"
+   }
+  ],
+  "container-title-short": "Stat Med",
+  "container-title": "Statistics in medicine",
+  "publisher-place": "England",
+  "ISSN": "0277-6715",
+  "issued": {
+   "date-parts": [
+    [
+     2000,
+     11,
+     30
+    ]
+   ]
+  },
+  "page": "3127-31",
+  "volume": "19",
+  "issue": "22",
+  "PMID": "11113947",
+  "DOI": "10.1002/1097-0258(20001130)19:22<3127::aid-sim784>3.0.co;2-m",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid12958120",
+  "title": "Measuring inconsistency in meta-analyses",
+  "author": [
+   {
+    "family": "Higgins",
+    "given": "Julian P T"
+   },
+   {
+    "family": "Thompson",
+    "given": "Simon G"
+   },
+   {
+    "family": "Deeks",
+    "given": "Jonathan J"
+   },
+   {
+    "family": "Altman",
+    "given": "Douglas G"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2003,
+     9,
+     6
+    ]
+   ]
+  },
+  "page": "557-60",
+  "volume": "327",
+  "issue": "7414",
+  "PMID": "12958120",
+  "PMCID": "PMC192859",
+  "DOI": "10.1136/bmj.327.7414.557",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid18436948",
+  "title": "GRADE: an emerging consensus on rating quality of evidence and strength of recommendations",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon H"
+   },
+   {
+    "family": "Oxman",
+    "given": "Andrew D"
+   },
+   {
+    "family": "Vist",
+    "given": "Gunn E"
+   },
+   {
+    "family": "Kunz",
+    "given": "Regina"
+   },
+   {
+    "family": "Falck-Ytter",
+    "given": "Yngve"
+   },
+   {
+    "family": "Alonso-Coello",
+    "given": "Pablo"
+   },
+   {
+    "family": "Schünemann",
+    "given": "Holger J"
+   },
+   {
+    "family": "GRADE Working Group"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2008,
+     4,
+     26
+    ]
+   ]
+  },
+  "page": "924-6",
+  "volume": "336",
+  "issue": "7650",
+  "PMID": "18436948",
+  "PMCID": "PMC2335261",
+  "DOI": "10.1136/bmj.39489.470347.AD",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid21784880",
+  "title": "Recommendations for examining and interpreting funnel plot asymmetry in meta-analyses of randomised controlled trials",
+  "author": [
+   {
+    "family": "Sterne",
+    "given": "Jonathan A C"
+   },
+   {
+    "family": "Sutton",
+    "given": "Alex J"
+   },
+   {
+    "family": "Ioannidis",
+    "given": "John P A"
+   },
+   {
+    "family": "Terrin",
+    "given": "Norma"
+   },
+   {
+    "family": "Jones",
+    "given": "David R"
+   },
+   {
+    "family": "Lau",
+    "given": "Joseph"
+   },
+   {
+    "family": "Carpenter",
+    "given": "James"
+   },
+   {
+    "family": "Rücker",
+    "given": "Gerta"
+   },
+   {
+    "family": "Harbord",
+    "given": "Roger M"
+   },
+   {
+    "family": "Schmid",
+    "given": "Christopher H"
+   },
+   {
+    "family": "Tetzlaff",
+    "given": "Jennifer"
+   },
+   {
+    "family": "Deeks",
+    "given": "Jonathan J"
+   },
+   {
+    "family": "Peters",
+    "given": "Jaime"
+   },
+   {
+    "family": "Macaskill",
+    "given": "Petra"
+   },
+   {
+    "family": "Schwarzer",
+    "given": "Guido"
+   },
+   {
+    "family": "Duval",
+    "given": "Sue"
+   },
+   {
+    "family": "Altman",
+    "given": "Douglas G"
+   },
+   {
+    "family": "Moher",
+    "given": "David"
+   },
+   {
+    "family": "Higgins",
+    "given": "Julian P T"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2011,
+     7,
+     22
+    ]
+   ]
+  },
+  "page": "d4002",
+  "volume": "343",
+  "PMID": "21784880",
+  "DOI": "10.1136/bmj.d4002",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid21839614",
+  "title": "GRADE guidelines 6. Rating the quality of evidence--imprecision",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon H"
+   },
+   {
+    "family": "Oxman",
+    "given": "Andrew D"
+   },
+   {
+    "family": "Kunz",
+    "given": "Regina"
+   },
+   {
+    "family": "Brozek",
+    "given": "Jan"
+   },
+   {
+    "family": "Alonso-Coello",
+    "given": "Pablo"
+   },
+   {
+    "family": "Rind",
+    "given": "David"
+   },
+   {
+    "family": "Devereaux",
+    "given": "P J"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   },
+   {
+    "family": "Freyschuss",
+    "given": "Bo"
+   },
+   {
+    "family": "Vist",
+    "given": "Gunn"
+   },
+   {
+    "family": "Jaeschke",
+    "given": "Roman"
+   },
+   {
+    "family": "Williams",
+    "given": "John W",
+    "suffix": "Jr"
+   },
+   {
+    "family": "Murad",
+    "given": "Mohammad Hassan"
+   },
+   {
+    "family": "Sinclair",
+    "given": "David"
+   },
+   {
+    "family": "Falck-Ytter",
+    "given": "Yngve"
+   },
+   {
+    "family": "Meerpohl",
+    "given": "Joerg"
+   },
+   {
+    "family": "Whittington",
+    "given": "Craig"
+   },
+   {
+    "family": "Thorlund",
+    "given": "Kristian"
+   },
+   {
+    "family": "Andrews",
+    "given": "Jeff"
+   },
+   {
+    "family": "Schünemann",
+    "given": "Holger J"
+   }
+  ],
+  "container-title-short": "J Clin Epidemiol",
+  "container-title": "Journal of clinical epidemiology",
+  "publisher-place": "United States",
+  "ISSN": "0895-4356",
+  "issued": {
+   "date-parts": [
+    [
+     2011,
+     12
+    ]
+   ]
+  },
+  "epub-date": {
+   "date-parts": [
+    [
+     2011,
+     8,
+     11
+    ]
+   ]
+  },
+  "page": "1283-93",
+  "volume": "64",
+  "issue": "12",
+  "PMID": "21839614",
+  "DOI": "10.1016/j.jclinepi.2011.01.012",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid23623694",
+  "title": "The GRADE approach is reproducible in assessing the quality of evidence of quantitative evidence syntheses",
+  "author": [
+   {
+    "family": "Mustafa",
+    "given": "Reem A"
+   },
+   {
+    "family": "Santesso",
+    "given": "Nancy"
+   },
+   {
+    "family": "Brozek",
+    "given": "Jan"
+   },
+   {
+    "family": "Akl",
+    "given": "Elie A"
+   },
+   {
+    "family": "Walter",
+    "given": "Stephen D"
+   },
+   {
+    "family": "Norman",
+    "given": "Geoff"
+   },
+   {
+    "family": "Kulasegaram",
+    "given": "Mahan"
+   },
+   {
+    "family": "Christensen",
+    "given": "Robin"
+   },
+   {
+    "family": "Guyatt",
+    "given": "Gordon H"
+   },
+   {
+    "family": "Falck-Ytter",
+    "given": "Yngve"
+   },
+   {
+    "family": "Chang",
+    "given": "Stephanie"
+   },
+   {
+    "family": "Murad",
+    "given": "Mohammad Hassan"
+   },
+   {
+    "family": "Vist",
+    "given": "Gunn E"
+   },
+   {
+    "family": "Lasserson",
+    "given": "Toby"
+   },
+   {
+    "family": "Gartlehner",
+    "given": "Gerald"
+   },
+   {
+    "family": "Shukla",
+    "given": "Vijay"
+   },
+   {
+    "family": "Sun",
+    "given": "Xin"
+   },
+   {
+    "family": "Whittington",
+    "given": "Craig"
+   },
+   {
+    "family": "Post",
+    "given": "Piet N"
+   },
+   {
+    "family": "Lang",
+    "given": "Eddy"
+   },
+   {
+    "family": "Thaler",
+    "given": "Kylie"
+   },
+   {
+    "family": "Kunnamo",
+    "given": "Ilkka"
+   },
+   {
+    "family": "Alenius",
+    "given": "Heidi"
+   },
+   {
+    "family": "Meerpohl",
+    "given": "Joerg J"
+   },
+   {
+    "family": "Alba",
+    "given": "Ana C"
+   },
+   {
+    "family": "Nevis",
+    "given": "Immaculate F"
+   },
+   {
+    "family": "Gentles",
+    "given": "Stephen"
+   },
+   {
+    "family": "Ethier",
+    "given": "Marie-Chantal"
+   },
+   {
+    "family": "Carrasco-Labra",
+    "given": "Alonso"
+   },
+   {
+    "family": "Khatib",
+    "given": "Rasha"
+   },
+   {
+    "family": "Nesrallah",
+    "given": "Gihad"
+   },
+   {
+    "family": "Kroft",
+    "given": "Jamie"
+   },
+   {
+    "family": "Selk",
+    "given": "Amanda"
+   },
+   {
+    "family": "Brignardello-Petersen",
+    "given": "Romina"
+   },
+   {
+    "family": "Schünemann",
+    "given": "Holger J"
+   }
+  ],
+  "container-title-short": "J Clin Epidemiol",
+  "container-title": "Journal of clinical epidemiology",
+  "publisher-place": "United States",
+  "ISSN": "0895-4356",
+  "issued": {
+   "date-parts": [
+    [
+     2013,
+     7
+    ]
+   ]
+  },
+  "epub-date": {
+   "date-parts": [
+    [
+     2013,
+     4,
+     23
+    ]
+   ]
+  },
+  "page": "736-42; quiz 742.e1-5",
+  "volume": "66",
+  "issue": "7",
+  "PMID": "23623694",
+  "DOI": "10.1016/j.jclinepi.2013.02.004",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid24548571",
+  "title": "The Hartung-Knapp-Sidik-Jonkman method for random effects meta-analysis is straightforward and considerably outperforms the standard DerSimonian-Laird method",
+  "author": [
+   {
+    "family": "IntHout",
+    "given": "Joanna"
+   },
+   {
+    "family": "Ioannidis",
+    "given": "John P A"
+   },
+   {
+    "family": "Borm",
+    "given": "George F"
+   }
+  ],
+  "container-title-short": "BMC Med Res Methodol",
+  "container-title": "BMC medical research methodology",
+  "publisher-place": "England",
+  "ISSN": "1471-2288",
+  "issued": {
+   "date-parts": [
+    [
+     2014,
+     2,
+     18
+    ]
+   ]
+  },
+  "page": "25",
+  "volume": "14",
+  "PMID": "24548571",
+  "PMCID": "PMC4015721",
+  "DOI": "10.1186/1471-2288-14-25",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid29650528",
+  "title": "Practical guide to the meta-analysis of rare events",
+  "author": [
+   {
+    "family": "Efthimiou",
+    "given": "Orestis"
+   }
+  ],
+  "container-title-short": "Evid Based Ment Health",
+  "container-title": "Evidence-based mental health",
+  "publisher-place": "England",
+  "ISSN": "1362-0347",
+  "issued": {
+   "date-parts": [
+    [
+     2018,
+     5
+    ]
+   ]
+  },
+  "epub-date": {
+   "date-parts": [
+    [
+     2018,
+     4,
+     12
+    ]
+   ]
+  },
+  "page": "72-76",
+  "volume": "21",
+  "issue": "2",
+  "PMID": "29650528",
+  "PMCID": "PMC10270432",
+  "DOI": "10.1136/eb-2018-102911",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid30067315",
+  "title": "A comparison of heterogeneity variance estimators in simulated random-effects meta-analyses",
+  "author": [
+   {
+    "family": "Langan",
+    "given": "Dean"
+   },
+   {
+    "family": "Higgins",
+    "given": "Julian P T"
+   },
+   {
+    "family": "Jackson",
+    "given": "Dan"
+   },
+   {
+    "family": "Bowden",
+    "given": "Jack"
+   },
+   {
+    "family": "Veroniki",
+    "given": "Areti Angeliki"
+   },
+   {
+    "family": "Kontopantelis",
+    "given": "Evangelos"
+   },
+   {
+    "family": "Viechtbauer",
+    "given": "Wolfgang"
+   },
+   {
+    "family": "Simmonds",
+    "given": "Mark"
+   }
+  ],
+  "container-title-short": "Res Synth Methods",
+  "container-title": "Research synthesis methods",
+  "publisher-place": "England",
+  "ISSN": "1759-2879",
+  "issued": {
+   "date-parts": [
+    [
+     2019,
+     3
+    ]
+   ]
+  },
+  "epub-date": {
+   "date-parts": [
+    [
+     2018,
+     9,
+     6
+    ]
+   ]
+  },
+  "page": "83-98",
+  "volume": "10",
+  "issue": "1",
+  "PMID": "30067315",
+  "DOI": "10.1002/jrsm.1316",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid31462531",
+  "title": "RoB 2: a revised tool for assessing risk of bias in randomised trials",
+  "author": [
+   {
+    "family": "Sterne",
+    "given": "Jonathan A C"
+   },
+   {
+    "family": "Savović",
+    "given": "Jelena"
+   },
+   {
+    "family": "Page",
+    "given": "Matthew J"
+   },
+   {
+    "family": "Elbers",
+    "given": "Roy G"
+   },
+   {
+    "family": "Blencowe",
+    "given": "Natalie S"
+   },
+   {
+    "family": "Boutron",
+    "given": "Isabelle"
+   },
+   {
+    "family": "Cates",
+    "given": "Christopher J"
+   },
+   {
+    "family": "Cheng",
+    "given": "Hung-Yuan"
+   },
+   {
+    "family": "Corbett",
+    "given": "Mark S"
+   },
+   {
+    "family": "Eldridge",
+    "given": "Sandra M"
+   },
+   {
+    "family": "Emberson",
+    "given": "Jonathan R"
+   },
+   {
+    "family": "Hernán",
+    "given": "Miguel A"
+   },
+   {
+    "family": "Hopewell",
+    "given": "Sally"
+   },
+   {
+    "family": "Hróbjartsson",
+    "given": "Asbjørn"
+   },
+   {
+    "family": "Junqueira",
+    "given": "Daniela R"
+   },
+   {
+    "family": "Jüni",
+    "given": "Peter"
+   },
+   {
+    "family": "Kirkham",
+    "given": "Jamie J"
+   },
+   {
+    "family": "Lasserson",
+    "given": "Toby"
+   },
+   {
+    "family": "Li",
+    "given": "Tianjing"
+   },
+   {
+    "family": "McAleenan",
+    "given": "Alexandra"
+   },
+   {
+    "family": "Reeves",
+    "given": "Barnaby C"
+   },
+   {
+    "family": "Shepperd",
+    "given": "Sasha"
+   },
+   {
+    "family": "Shrier",
+    "given": "Ian"
+   },
+   {
+    "family": "Stewart",
+    "given": "Lesley A"
+   },
+   {
+    "family": "Tilling",
+    "given": "Kate"
+   },
+   {
+    "family": "White",
+    "given": "Ian R"
+   },
+   {
+    "family": "Whiting",
+    "given": "Penny F"
+   },
+   {
+    "family": "Higgins",
+    "given": "Julian P T"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2019,
+     8,
+     28
+    ]
+   ]
+  },
+  "page": "l4898",
+  "volume": "366",
+  "PMID": "31462531",
+  "DOI": "10.1136/bmj.l4898",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid31563865",
+  "title": "How to perform a meta-analysis with R: a practical tutorial",
+  "author": [
+   {
+    "family": "Balduzzi",
+    "given": "Sara"
+   },
+   {
+    "family": "Rücker",
+    "given": "Gerta"
+   },
+   {
+    "family": "Schwarzer",
+    "given": "Guido"
+   }
+  ],
+  "container-title-short": "Evid Based Ment Health",
+  "container-title": "Evidence-based mental health",
+  "publisher-place": "England",
+  "ISSN": "1362-0347",
+  "issued": {
+   "date-parts": [
+    [
+     2019,
+     11
+    ]
+   ]
+  },
+  "epub-date": {
+   "date-parts": [
+    [
+     2019,
+     9,
+     28
+    ]
+   ]
+  },
+  "page": "153-160",
+  "volume": "22",
+  "issue": "4",
+  "PMID": "31563865",
+  "PMCID": "PMC10231495",
+  "DOI": "10.1136/ebmental-2019-300117",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid32243458",
+  "title": "CINeMA: An approach for assessing confidence in the results of a network meta-analysis",
+  "author": [
+   {
+    "family": "Nikolakopoulou",
+    "given": "Adriani"
+   },
+   {
+    "family": "Higgins",
+    "given": "Julian P T"
+   },
+   {
+    "family": "Papakonstantinou",
+    "given": "Theodoros"
+   },
+   {
+    "family": "Chaimani",
+    "given": "Anna"
+   },
+   {
+    "family": "Del Giovane",
+    "given": "Cinzia"
+   },
+   {
+    "family": "Egger",
+    "given": "Matthias"
+   },
+   {
+    "family": "Salanti",
+    "given": "Georgia"
+   }
+  ],
+  "container-title-short": "PLoS Med",
+  "container-title": "PLoS medicine",
+  "publisher-place": "United States",
+  "ISSN": "1549-1277",
+  "issued": {
+   "date-parts": [
+    [
+     2020,
+     4,
+     3
+    ]
+   ]
+  },
+  "page": "e1003082",
+  "volume": "17",
+  "issue": "4",
+  "PMID": "32243458",
+  "PMCID": "PMC7122720",
+  "DOI": "10.1371/journal.pmed.1003082",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid32778601",
+  "title": "Development of the Instrument to assess the Credibility of Effect Modification Analyses (ICEMAN) in randomized controlled trials and meta-analyses",
+  "author": [
+   {
+    "family": "Schandelmaier",
+    "given": "Stefan"
+   },
+   {
+    "family": "Briel",
+    "given": "Matthias"
+   },
+   {
+    "family": "Varadhan",
+    "given": "Ravi"
+   },
+   {
+    "family": "Schmid",
+    "given": "Christopher H"
+   },
+   {
+    "family": "Devasenapathy",
+    "given": "Niveditha"
+   },
+   {
+    "family": "Hayward",
+    "given": "Rodney A"
+   },
+   {
+    "family": "Gagnier",
+    "given": "Joel"
+   },
+   {
+    "family": "Borenstein",
+    "given": "Michael"
+   },
+   {
+    "family": "van der Heijden",
+    "given": "Geert J M G"
+   },
+   {
+    "family": "Dahabreh",
+    "given": "Issa J"
+   },
+   {
+    "family": "Sun",
+    "given": "Xin"
+   },
+   {
+    "family": "Sauerbrei",
+    "given": "Willi"
+   },
+   {
+    "family": "Walsh",
+    "given": "Michael"
+   },
+   {
+    "family": "Ioannidis",
+    "given": "John P A"
+   },
+   {
+    "family": "Thabane",
+    "given": "Lehana"
+   },
+   {
+    "family": "Guyatt",
+    "given": "Gordon H"
+   }
+  ],
+  "container-title-short": "CMAJ",
+  "container-title": "CMAJ : Canadian Medical Association journal = journal de l'Association medicale canadienne",
+  "publisher-place": "Canada",
+  "ISSN": "0820-3946",
+  "issued": {
+   "date-parts": [
+    [
+     2020,
+     8,
+     10
+    ]
+   ]
+  },
+  "page": "E901-E906",
+  "volume": "192",
+  "issue": "32",
+  "PMID": "32778601",
+  "PMCID": "PMC7829020",
+  "DOI": "10.1503/cmaj.200077",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid37984978",
+  "title": "ROB-ME: a tool for assessing risk of bias due to missing evidence in systematic reviews with meta-analysis",
+  "author": [
+   {
+    "family": "Page",
+    "given": "Matthew J"
+   },
+   {
+    "family": "Sterne",
+    "given": "Jonathan A C"
+   },
+   {
+    "family": "Boutron",
+    "given": "Isabelle"
+   },
+   {
+    "family": "Hróbjartsson",
+    "given": "Asbjørn"
+   },
+   {
+    "family": "Kirkham",
+    "given": "Jamie J"
+   },
+   {
+    "family": "Li",
+    "given": "Tianjing"
+   },
+   {
+    "family": "Lundh",
+    "given": "Andreas"
+   },
+   {
+    "family": "Mayo-Wilson",
+    "given": "Evan"
+   },
+   {
+    "family": "McKenzie",
+    "given": "Joanne E"
+   },
+   {
+    "family": "Stewart",
+    "given": "Lesley A"
+   },
+   {
+    "family": "Sutton",
+    "given": "Alex J"
+   },
+   {
+    "family": "Bero",
+    "given": "Lisa"
+   },
+   {
+    "family": "Dunn",
+    "given": "Adam G"
+   },
+   {
+    "family": "Dwan",
+    "given": "Kerry"
+   },
+   {
+    "family": "Elbers",
+    "given": "Roy G"
+   },
+   {
+    "family": "Kanukula",
+    "given": "Raju"
+   },
+   {
+    "family": "Meerpohl",
+    "given": "Joerg J"
+   },
+   {
+    "family": "Turner",
+    "given": "Erick H"
+   },
+   {
+    "family": "Higgins",
+    "given": "Julian P T"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2023,
+     11,
+     20
+    ]
+   ]
+  },
+  "page": "e076754",
+  "volume": "383",
+  "PMID": "37984978",
+  "DOI": "10.1136/bmj-2023-076754",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid38750630",
+  "title": "The impact of continuity correction methods in Cochrane reviews with single-zero trials with rare events: A meta-epidemiological study",
+  "author": [
+   {
+    "family": "Tsujimoto",
+    "given": "Yasushi"
+   },
+   {
+    "family": "Tsutsumi",
+    "given": "Yusuke"
+   },
+   {
+    "family": "Kataoka",
+    "given": "Yuki"
+   },
+   {
+    "family": "Shiroshita",
+    "given": "Akihiro"
+   },
+   {
+    "family": "Efthimiou",
+    "given": "Orestis"
+   },
+   {
+    "family": "Furukawa",
+    "given": "Toshi A"
+   }
+  ],
+  "container-title-short": "Res Synth Methods",
+  "container-title": "Research synthesis methods",
+  "publisher-place": "England",
+  "ISSN": "1759-2879",
+  "issued": {
+   "date-parts": [
+    [
+     2024,
+     9
+    ]
+   ]
+  },
+  "epub-date": {
+   "date-parts": [
+    [
+     2024,
+     5,
+     15
+    ]
+   ]
+  },
+  "page": "769-779",
+  "volume": "15",
+  "issue": "5",
+  "PMID": "38750630",
+  "DOI": "10.1002/jrsm.1720",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid39242039",
+  "title": "Cognitive behavioral therapy for insomnia to treat major depressive disorder with comorbid insomnia: A systematic review and meta-analysis",
+  "author": [
+   {
+    "family": "Furukawa",
+    "given": "Yuki"
+   },
+   {
+    "family": "Nagaoka",
+    "given": "Daiki"
+   },
+   {
+    "family": "Sato",
+    "given": "Shunichi"
+   },
+   {
+    "family": "Toyomoto",
+    "given": "Rie"
+   },
+   {
+    "family": "Takashina",
+    "given": "Hikari N"
+   },
+   {
+    "family": "Kobayashi",
+    "given": "Kei"
+   },
+   {
+    "family": "Sakata",
+    "given": "Masatsugu"
+   },
+   {
+    "family": "Nakajima",
+    "given": "Shun"
+   },
+   {
+    "family": "Ito",
+    "given": "Masami"
+   },
+   {
+    "family": "Yamamoto",
+    "given": "Ryuichiro"
+   },
+   {
+    "family": "Hara",
+    "given": "Shintaro"
+   },
+   {
+    "family": "Sakakibara",
+    "given": "Eisuke"
+   },
+   {
+    "family": "Perlis",
+    "given": "Michael"
+   },
+   {
+    "family": "Kasai",
+    "given": "Kiyoto"
+   }
+  ],
+  "container-title-short": "J Affect Disord",
+  "container-title": "Journal of affective disorders",
+  "publisher-place": "Netherlands",
+  "ISSN": "0165-0327",
+  "issued": {
+   "date-parts": [
+    [
+     2024,
+     12,
+     15
+    ]
+   ]
+  },
+  "epub-date": {
+   "date-parts": [
+    [
+     2024,
+     9,
+     4
+    ]
+   ]
+  },
+  "page": "359-366",
+  "volume": "367",
+  "PMID": "39242039",
+  "DOI": "10.1016/j.jad.2024.09.017",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid40233981",
+  "title": "Why Core GRADE is needed: introduction to a new series in <i>The BMJ</i>",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     4,
+     15
+    ]
+   ]
+  },
+  "page": "e081902",
+  "volume": "389",
+  "PMID": "40233981",
+  "DOI": "10.1136/bmj-2024-081902",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid40262844",
+  "title": "Core GRADE 1: overview of the Core GRADE approach",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   },
+   {
+    "family": "Brignardello-Petersen",
+    "given": "Romina"
+   },
+   {
+    "family": "Mustafa",
+    "given": "Reem A"
+   },
+   {
+    "family": "Rylance",
+    "given": "Jamie"
+   },
+   {
+    "family": "Foroutan",
+    "given": "Farid"
+   },
+   {
+    "family": "Prasad",
+    "given": "Manya"
+   },
+   {
+    "family": "Agarwal",
+    "given": "Arnav"
+   },
+   {
+    "family": "De Beer",
+    "given": "Hans"
+   },
+   {
+    "family": "Murad",
+    "given": "M Hassan"
+   },
+   {
+    "family": "Schandelmaier",
+    "given": "Stefan"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "Yao",
+    "given": "Liang"
+   },
+   {
+    "family": "Jaeschke",
+    "given": "Roman"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Zeng",
+    "given": "Linan"
+   },
+   {
+    "family": "Parpia",
+    "given": "Sameer"
+   },
+   {
+    "family": "D'Souza",
+    "given": "Rohan"
+   },
+   {
+    "family": "Rind",
+    "given": "David"
+   },
+   {
+    "family": "Chu",
+    "given": "Derek K"
+   },
+   {
+    "family": "Eachempati",
+    "given": "Prashanti"
+   },
+   {
+    "family": "Prasad",
+    "given": "Kameshwar"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     4,
+     22
+    ]
+   ]
+  },
+  "page": "e081903",
+  "volume": "389",
+  "PMID": "40262844",
+  "DOI": "10.1136/bmj-2024-081903",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid40300802",
+  "title": "Core GRADE 2: choosing the target of certainty rating and assessing imprecision",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Zeng",
+    "given": "Linan"
+   },
+   {
+    "family": "Brignardello-Petersen",
+    "given": "Romina"
+   },
+   {
+    "family": "Prasad",
+    "given": "Manya"
+   },
+   {
+    "family": "De Beer",
+    "given": "Hans"
+   },
+   {
+    "family": "Murad",
+    "given": "M Hassan"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "Agarwal",
+    "given": "Arnav"
+   },
+   {
+    "family": "Yao",
+    "given": "Liang"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   },
+   {
+    "family": "Rylance",
+    "given": "Jamie"
+   },
+   {
+    "family": "Mustafa",
+    "given": "Reem A"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Eachempati",
+    "given": "Prashanti"
+   },
+   {
+    "family": "Zhai",
+    "given": "Chunjuan"
+   },
+   {
+    "family": "Zhang",
+    "given": "Lingli"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     4,
+     29
+    ]
+   ]
+  },
+  "page": "e081904",
+  "volume": "389",
+  "PMID": "40300802",
+  "DOI": "10.1136/bmj-2024-081904",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid40328467",
+  "title": "Core GRADE 3: rating certainty of evidence-assessing inconsistency",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Schandelmaier",
+    "given": "Stefan"
+   },
+   {
+    "family": "Brignardello-Petersen",
+    "given": "Romina"
+   },
+   {
+    "family": "De Beer",
+    "given": "Hans"
+   },
+   {
+    "family": "Prasad",
+    "given": "Manya"
+   },
+   {
+    "family": "Murad",
+    "given": "M Hassan"
+   },
+   {
+    "family": "Eachempati",
+    "given": "Prashanti"
+   },
+   {
+    "family": "Chu",
+    "given": "Derek K"
+   },
+   {
+    "family": "D'Souza",
+    "given": "Rohan"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   },
+   {
+    "family": "Yao",
+    "given": "Liang"
+   },
+   {
+    "family": "Mustafa",
+    "given": "Reem A"
+   },
+   {
+    "family": "Parpia",
+    "given": "Sameer"
+   },
+   {
+    "family": "Santaguida",
+    "given": "Pasqualina"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     5,
+     6
+    ]
+   ]
+  },
+  "page": "e081905",
+  "volume": "389",
+  "PMID": "40328467",
+  "DOI": "10.1136/bmj-2024-081905",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid40360206",
+  "title": "Core GRADE 4: rating certainty of evidence-risk of bias, publication bias, and reasons for rating up certainty",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Wang",
+    "given": "Ying"
+   },
+   {
+    "family": "Eachempati",
+    "given": "Prashanti"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "Murad",
+    "given": "M Hassan"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   },
+   {
+    "family": "Chu",
+    "given": "Derek K"
+   },
+   {
+    "family": "Florez",
+    "given": "Ivan D"
+   },
+   {
+    "family": "Hemkens",
+    "given": "Lars G"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   },
+   {
+    "family": "Yao",
+    "given": "Liang"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   },
+   {
+    "family": "Brignardello-Petersen",
+    "given": "Romina"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     5,
+     13
+    ]
+   ]
+  },
+  "page": "e083864",
+  "volume": "389",
+  "PMID": "40360206",
+  "DOI": "10.1136/bmj-2024-083864",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid40393729",
+  "title": "Core GRADE 5: rating certainty of evidence-assessing indirectness",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "De Beer",
+    "given": "Hans"
+   },
+   {
+    "family": "Owen",
+    "given": "Andrew"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   },
+   {
+    "family": "Murad",
+    "given": "M Hassan"
+   },
+   {
+    "family": "Karthikeyan",
+    "given": "Ganesan"
+   },
+   {
+    "family": "Cuello",
+    "given": "Carlos"
+   },
+   {
+    "family": "Prasad",
+    "given": "Manya"
+   },
+   {
+    "family": "Kim",
+    "given": "Kevin"
+   },
+   {
+    "family": "Ali",
+    "given": "Dalal S"
+   },
+   {
+    "family": "Agarwal",
+    "given": "Arnav"
+   },
+   {
+    "family": "Hemkens",
+    "given": "Lars G"
+   },
+   {
+    "family": "Yao",
+    "given": "Liang"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   },
+   {
+    "family": "Rylance",
+    "given": "Jamie"
+   },
+   {
+    "family": "Chu",
+    "given": "Derek K"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Djulbegovic",
+    "given": "Benjamin"
+   },
+   {
+    "family": "Mustafa",
+    "given": "Reem A"
+   },
+   {
+    "family": "Zeng",
+    "given": "Linan"
+   },
+   {
+    "family": "Eachempati",
+    "given": "Prashanti"
+   },
+   {
+    "family": "Rochwerg",
+    "given": "Bram"
+   },
+   {
+    "family": "Prasad",
+    "given": "Kameshwar"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   },
+   {
+    "family": "Brignardello-Petersen",
+    "given": "Romina"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     5,
+     20
+    ]
+   ]
+  },
+  "page": "e083865",
+  "volume": "389",
+  "PMID": "40393729",
+  "DOI": "10.1136/bmj-2024-083865",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid40425239",
+  "title": "Core GRADE 6: presenting the evidence in summary of findings tables",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Yao",
+    "given": "Liang"
+   },
+   {
+    "family": "Murad",
+    "given": "M Hassan"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   },
+   {
+    "family": "De Beer",
+    "given": "Hans"
+   },
+   {
+    "family": "Schandelmaier",
+    "given": "Stefan"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "Zeng",
+    "given": "Linan"
+   },
+   {
+    "family": "Prasad",
+    "given": "Manya"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Mustafa",
+    "given": "Reem A"
+   },
+   {
+    "family": "Agarwal",
+    "given": "Arnav"
+   },
+   {
+    "family": "Devji",
+    "given": "Tahira"
+   },
+   {
+    "family": "Florez",
+    "given": "Ivan D"
+   },
+   {
+    "family": "Djulbegovic",
+    "given": "Benjamin"
+   },
+   {
+    "family": "Chu",
+    "given": "Derek K"
+   },
+   {
+    "family": "Rochwerg",
+    "given": "Bram"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   },
+   {
+    "family": "Brignardello-Petersen",
+    "given": "Romina"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     5,
+     27
+    ]
+   ]
+  },
+  "page": "e083866",
+  "volume": "389",
+  "PMID": "40425239",
+  "DOI": "10.1136/bmj-2024-083866",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid40461180",
+  "title": "Core GRADE 7: principles for moving from evidence to recommendations and decisions",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "Agarwal",
+    "given": "Arnav"
+   },
+   {
+    "family": "Yao",
+    "given": "Liang"
+   },
+   {
+    "family": "Eachempati",
+    "given": "Prashanti"
+   },
+   {
+    "family": "Zeng",
+    "given": "Linan"
+   },
+   {
+    "family": "Chu",
+    "given": "Derek K"
+   },
+   {
+    "family": "D'Souza",
+    "given": "Rohan"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   },
+   {
+    "family": "Murad",
+    "given": "M Hassan"
+   },
+   {
+    "family": "Schandelmaier",
+    "given": "Stefan"
+   },
+   {
+    "family": "Rylance",
+    "given": "Jamie"
+   },
+   {
+    "family": "Djulbegovic",
+    "given": "Benjamin"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor M"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   },
+   {
+    "family": "Brignardello-Petersen",
+    "given": "Romina"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     6,
+     3
+    ]
+   ]
+  },
+  "page": "e083867",
+  "volume": "389",
+  "PMID": "40461180",
+  "DOI": "10.1136/bmj-2024-083867",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid41386580",
+  "title": "A decision algorithm for assessing indirectness in core GRADE",
+  "author": [
+   {
+    "family": "Guyatt",
+    "given": "Gordon"
+   },
+   {
+    "family": "Eachempati",
+    "given": "Prashanti"
+   },
+   {
+    "family": "Hultcrantz",
+    "given": "Monica"
+   },
+   {
+    "family": "Montori",
+    "given": "Victor"
+   },
+   {
+    "family": "Vandvik",
+    "given": "Per Olav"
+   },
+   {
+    "family": "Iorio",
+    "given": "Alfonso"
+   },
+   {
+    "family": "Agoritsas",
+    "given": "Thomas"
+   }
+  ],
+  "container-title-short": "J Clin Epidemiol",
+  "container-title": "Journal of clinical epidemiology",
+  "publisher-place": "United States",
+  "ISSN": "0895-4356",
+  "issued": {
+   "date-parts": [
+    [
+     2026,
+     2
+    ]
+   ]
+  },
+  "epub-date": {
+   "date-parts": [
+    [
+     2025,
+     12,
+     10
+    ]
+   ]
+  },
+  "page": "112099",
+  "volume": "190",
+  "PMID": "41386580",
+  "DOI": "10.1016/j.jclinepi.2025.112099",
+  "type": "article-journal"
+ },
+ {
+  "source": "PubMed",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     16
+    ]
+   ]
+  },
+  "id": "pmid9310563",
+  "title": "Bias in meta-analysis detected by a simple, graphical test",
+  "author": [
+   {
+    "family": "Egger",
+    "given": "M"
+   },
+   {
+    "family": "Davey Smith",
+    "given": "G"
+   },
+   {
+    "family": "Schneider",
+    "given": "M"
+   },
+   {
+    "family": "Minder",
+    "given": "C"
+   }
+  ],
+  "container-title-short": "BMJ",
+  "container-title": "BMJ (Clinical research ed.)",
+  "publisher-place": "England",
+  "ISSN": "0959-8138",
+  "issued": {
+   "date-parts": [
+    [
+     1997,
+     9,
+     13
+    ]
+   ]
+  },
+  "page": "629-34",
+  "volume": "315",
+  "issue": "7109",
+  "PMID": "9310563",
+  "PMCID": "PMC2127453",
+  "DOI": "10.1136/bmj.315.7109.629",
+  "type": "article-journal"
+ },
+ {
+  "type": "journal-article",
+  "title": "Conducting Meta-Analyses in R with the <b>metafor</b> Package",
+  "author": [
+   {
+    "given": "Wolfgang",
+    "family": "Viechtbauer",
+    "sequence": "first",
+    "affiliation": [],
+    "role": [
+     {
+      "vocabulary": "crossref",
+      "role": "author"
+     }
+    ]
+   }
+  ],
+  "container-title": "Journal of Statistical Software",
+  "container-title-short": "J. Stat. Soft.",
+  "volume": "36",
+  "issue": "3",
+  "issued": {
+   "date-parts": [
+    [
+     2010
+    ]
+   ]
+  },
+  "DOI": "10.18637/jss.v036.i03",
+  "id": "viechtbauer2010"
+ }
+]
