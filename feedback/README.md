@@ -116,7 +116,7 @@ Each step is the maintainer's. Do it for one repository first.
 4. Set the repository variables `ANTHROPIC_FEDERATION_RULE_ID` (in each environment, its own), `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`. They are identifiers, not secrets.
 5. Allow GitHub Actions to create pull requests (Settings, Actions, General).
 6. Copy `workflow/feedback-loop.yml` to `.github/workflows/` and set `LOOP_REF` to a reviewed commit of this repository.
-7. Build the image in `container/` once and run the unchanged tests in it. They have to pass, or every repair is refused. Start with pmatools: on Linux, nmatools has two rounding differences in `test-bcnma-equivalence.R`, and `test-plot-trim-margins.R` needs `pdftools`, which its `DESCRIPTION` does not name.
+7. Build the image in `container/` once and run the unchanged tests in it. They have to pass, or every repair is refused. Start with one tool.
 8. Set the repository variable `FEEDBACK_LOOP` to `on`. File one report yourself and follow it to the draft.
 
 To switch off, delete the variable `FEEDBACK_LOOP`.
