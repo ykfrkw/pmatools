@@ -60,7 +60,7 @@ Status keys: **OK** — checked against the files in this folder;
 | Every number in Results and Tables 2–3 matches `analysis/output/*.csv` | OK |
 | Participants per outcome (4,762 depression response / 4,564 depression severity / 4,721 insomnia remission / 4,542 insomnia severity) count only trials contributing to the estimate | OK. The package/app count of 4,808 for response was a defect, corrected in pmatools PR 44 and reported as such in the manuscript. |
 | All 27 journal references retrieved from PubMed / CrossRef (`tools/fetch_references.py` → `references.json`); 3 non-journal items in `references_manual.bib` | OK |
-| Software version and commit stated (0.13.0; app 3.15.0) | AUTHOR: the merge commit is a placeholder in *Software and data availability*. Fill it in after the 0.13.0 pull request is merged. Figures 1 and 2 are screen captures of app 3.14.0, as Figure 1 states. |
+| Software version and commit stated (0.13.0, ad5c30f; app 3.15.0) | OK. Figures 1 and 2 are screen captures of app 3.14.0, as Figure 1 states. |
 | No personal data, no e-mail addresses, no local paths in committed files | OK |
 
 ## 6. Before submitting — items only the author can settle (要確認)
@@ -72,7 +72,7 @@ count bug fixed first (PR 44).
    only the placeholder "[要確認: 謝辞はオーナーが確認中]". Per the 2026-12-16
    handoff, permission replies are checked on 2026-12-30 and names without
    permission are dropped.
-2. **Redeploy the app to shinyapps.io** from main once the 0.13.0 pull request is merged; the manuscript cites that version.
+2. **Redeploy the app to shinyapps.io** from main (ad5c30f or later); the manuscript cites that version.
 3. **Corresponding e-mail** — insert only in a local build (`README.md`); confirm the ORCID. Affiliation settled 2026-12-18 (University of Tokyo only). Rebuild `manuscript.pdf` with `build.sh`: a PDF built before 2026-12-25 has the wrong outcome names and three outcomes instead of four.
 4. The medRxiv form itself (category, declarations, licence = CC BY, Submit) is for the author alone.
 
