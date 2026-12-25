@@ -1,0 +1,17 @@
+{
+  "tool": "pmatools",
+  "repo": "ykfrkw/pmatools",
+  "screens": ["Step 1: Data", "Step 2: Meta-analysis", "Step 3: GRADE", "Step 4: Export", "R package (console)", "Not sure"],
+  "data_columns": ["studlab", "study", "year", "author", "treat", "arm", "event", "events", "n", "mean", "sd", "event.e", "n.e", "event.c", "n.c", "mean.e", "sd.e", "mean.c", "sd.c", "te", "sete", "rob", "indirectness", "subgroup"],
+  "source_dirs": ["R", "shiny/R"],
+  "may_edit": ["R/*.R", "shiny/R/*.R"],
+  "new_test": {"package": "tests/testthat/test-report-{issue}.R", "app": "shiny/tests/testthat/test-report-{issue}.R"},
+  "run_one_test": {
+    "package": ["Rscript", "-e", "pkgload::load_all('.', quiet = TRUE); testthat::test_file('{test}', stop_on_failure = TRUE)"],
+    "app": ["Rscript", "-e", "testthat::test_file('{test}', stop_on_failure = TRUE)"]
+  },
+  "run_all_tests": [
+    ["Rscript", "-e", "testthat::test_local('.', reporter = 'summary', stop_on_failure = TRUE)"],
+    ["Rscript", "shiny/tests/testthat.R"]
+  ]
+}

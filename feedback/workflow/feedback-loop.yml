@@ -1,0 +1,230 @@
+# Problem reports: collect -> read -> (person) -> fix -> verify -> draft.
+#
+# NOT ACTIVE HERE. GitHub runs a workflow only from .github/workflows/ on the default
+# branch, and this one also needs the repository variable FEEDBACK_LOOP = on. The
+# steps to switch it on are in feedback/README.md. The same file serves every tool.
+#
+# Rules this file keeps, to check on every edit:
+# - a job that calls a model has no write permission and gets no repository token;
+# - a job with a write permission calls no model and runs no code from the change;
+# - text from a report is never put into a ${{ }} expression or a shell command.
+name: Problem report loop
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Number of the report to work on again
+        required: true
+        type: number
+
+permissions: {}
+
+concurrency:
+  # Per report: a run that waits for the maintainer must not hold up the next report.
+  group: feedback-loop-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+env:
+  TOOL: ${{ github.event.repository.name }}
+  ISSUE: ${{ github.event.issue.number || inputs.issue }}
+  LOOP_REPO: ykfrkw/pmatools
+  # Commit of ykfrkw/pmatools whose feedback/ folder runs. Set when switching on.
+  LOOP_REF: "0000000000000000000000000000000000000000"
+  REPORTS_PER_DAY: 10
+
+jobs:
+  collect:
+    if: >-
+      vars.FEEDBACK_LOOP == 'on' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.issue.user.type == 'User' &&
+        contains(github.event.issue.labels.*.name, 'problem-report')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - &loop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.LOOP_REPO }}
+          ref: ${{ env.LOOP_REF }}
+          sparse-checkout: feedback
+          path: loop
+          persist-credentials: false
+      - name: Stop when too many reports came in today
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          count=$(gh api -X GET "repos/$GITHUB_REPOSITORY/issues" \
+            -f labels=problem-report -f state=all -f per_page=100 -f since="$since" \
+            --jq "[.[] | select(.created_at > \"$since\")] | length")
+          [ "$count" -le "$REPORTS_PER_DAY" ] || { echo "More than $REPORTS_PER_DAY reports in 24 hours."; exit 1; }
+      - name: Take the snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" > issue.json
+          env -u GH_TOKEN python3 loop/feedback/loop/collect.py --tool "$TOOL" --issue-json issue.json --out snapshot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: snapshot, path: snapshot, retention-days: 7 }
+
+  read:
+    needs: collect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: feedback-read
+    permissions:
+      contents: read
+      id-token: write # the job's identity for the Claude API; gives no access to GitHub
+    outputs:
+      status: ${{ steps.check.outputs.status }}
+    steps:
+      - *loop
+      - &tool
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: tool, persist-credentials: false }
+      - &snapshot
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: snapshot, path: snapshot }
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - &sdk
+        run: python -m pip install --quiet -r loop/feedback/requirements.txt
+      - name: Read the report
+        env: &claude
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          ANTHROPIC_IDENTITY_TOKEN_FILE: /tmp/identity
+        run: |
+          sh loop/feedback/loop/fetch_identity.sh
+          python loop/feedback/loop/read_report.py --snapshot snapshot/snapshot.json --out reading.json
+      - name: Check the reading
+        id: check
+        run: |
+          mkdir brief
+          python loop/feedback/loop/check_reading.py --tool "$TOOL" --snapshot snapshot/snapshot.json \
+            --reading reading.json --repo tool --out brief/brief.json >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: brief, path: brief, retention-days: 30 }
+
+  sort:
+    needs: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Label the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ needs.read.outputs.status == 'ready' && 'loop - waiting for go-ahead' || 'loop - needs a person' }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=$LABEL" --silent
+
+  fix:
+    needs: read
+    if: needs.read.outputs.status == 'ready'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # The maintainer is the required reviewer of this environment: the job starts on
+    # a tap. Taking the reviewer off makes this step automatic.
+    environment: feedback-fix
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      result: ${{ steps.fix.outputs.result }}
+    steps:
+      - *loop
+      - *tool
+      - *snapshot
+      - &brief
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: brief, path: brief }
+      - *python
+      - *sdk
+      - &image
+        name: Build the container for R
+        run: |
+          mkdir image
+          cp loop/feedback/container/Dockerfile image/
+          cp tool/DESCRIPTION image/package.dcf
+          [ ! -f tool/shiny/DESCRIPTION ] || cp tool/shiny/DESCRIPTION image/app.dcf
+          docker build --quiet --tag report-tests image
+      - name: Repair the problem
+        id: fix
+        env: *claude
+        run: |
+          sh loop/feedback/loop/fetch_identity.sh
+          mkdir repair
+          python loop/feedback/loop/fix_report.py --tool "$TOOL" --brief brief/brief.json \
+            --data snapshot/data.csv --repo tool --image report-tests --out repair/note.json >> "$GITHUB_OUTPUT"
+          git -C tool add --all
+          git -C tool diff --cached --binary --no-renames HEAD > repair/change.patch
+          git -C tool rev-parse HEAD > repair/base.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: repair, path: repair, retention-days: 30 }
+
+  verify:
+    needs: fix
+    if: needs.fix.outputs.result == 'fixed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - *loop
+      - &repair
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: repair, path: repair }
+      - *tool
+      - &apply
+        name: Apply the change and check its limits
+        run: |
+          [ "$(git -C tool rev-parse HEAD)" = "$(cat repair/base.txt)" ]
+          git -C tool apply --index "$PWD/repair/change.patch"
+          python3 loop/feedback/loop/check_patch.py --tool "$TOOL" --issue "$ISSUE" --repo tool
+      - *image
+      - name: Test the change
+        run: python3 loop/feedback/loop/verify_fix.py --tool "$TOOL" --issue "$ISSUE" --repo tool --image report-tests
+
+  draft:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - *loop
+      - *repair
+      - *brief
+      - *tool
+      - *apply
+      - name: Open the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 loop/feedback/loop/draft_text.py --brief brief/brief.json --note repair/note.json --out text
+          branch="feedback/report-$ISSUE-$GITHUB_RUN_ID"
+          cd tool
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --quiet -b "$branch"
+          git commit --quiet --file ../text/title.txt
+          gh auth setup-git
+          git push --quiet origin "$branch"
+          gh pr create --draft --base "$BASE" --head "$branch" \
+            --title "$(cat ../text/title.txt)" --body-file ../text/body.md
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=loop - draft ready" --silent
