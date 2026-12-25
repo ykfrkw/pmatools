@@ -156,13 +156,15 @@ them — two binary, one continuous — are enough to show the shape:
 
 ```r
 raw  <- read.csv(system.file("extdata/cbti_depression.csv", package = "pmatools"))
-arms <- data.frame(studlab = raw$study, treat = raw$treatment, rob = raw$rob_d)
+# Depression and insomnia outcomes were rated for risk of bias separately.
+arms     <- data.frame(studlab = raw$study, treat = raw$treatment, rob = raw$rob_d)
+arms_ins <- transform(arms, rob = raw$rob_i)
 
 long <- rbind(
   cbind(arms, outcome = "Depression response",
         n = raw$n_randomized, event = raw$d_r,
         mean = NA_real_, sd = NA_real_),
-  cbind(arms, outcome = "Depression remission",
+  cbind(arms_ins, outcome = "Insomnia remission",
         n = raw$n_randomized, event = raw$n_remission,
         mean = NA_real_, sd = NA_real_),
   cbind(arms, outcome = "Depression severity",
@@ -179,10 +181,10 @@ data <- ingest_data(long, format = "long",
 ma_list <- run_ma_multi(
   data,
   sm           = list("Depression response"  = "OR",     # or one value for all
-                      "Depression remission" = "OR",
+                      "Insomnia remission"   = "OR",
                       "Depression severity"  = "SMD"),
   outcome_type = list("Depression response"  = "binary",
-                      "Depression remission" = "binary",
+                      "Insomnia remission"   = "binary",
                       "Depression severity"  = "continuous")
 )
 
@@ -203,7 +205,7 @@ set <- grade_meta_multi(
   per_outcome = list(
     "Depression response"  = list(rob = rob_of("Depression response"),
                                   ois_p0 = 0.25, ois_p1 = 0.40),
-    "Depression remission" = list(rob = rob_of("Depression remission"),
+    "Insomnia remission"   = list(rob = rob_of("Insomnia remission"),
                                   ois_p0 = 0.18, ois_p1 = 0.30),
     "Depression severity"  = list(rob             = rob_of("Depression severity"),
                                   threshold       = 0.2,
@@ -230,7 +232,7 @@ print(set)                                   # certainty / rating target / analy
 #>   #  Outcome / certainty / rating target / analysis set
 #>   1  Depression response  [primary]
 #>      Moderate   | Important effect         | all studies
-#>   2  Depression remission
+#>   2  Insomnia remission
 #>      High       | Important effect         | all studies
 #>   3  Depression severity
 #>      Moderate   | Important effect         | all studies
@@ -238,7 +240,7 @@ print(set)                                   # certainty / rating target / analy
 #>      <not reported> | -                        | -
 #> ----------------------------------------------------------
 
-set <- reorder_outcomes(set, c("Depression response", "Depression remission",
+set <- reorder_outcomes(set, c("Depression response", "Insomnia remission",
                                "Depression severity", "Quality of life"))
 grade_table(set, style = "bmj")              # rows follow set$order
 export_bundle(set, output_dir = "outputs", bundle_name = "all_outcomes")
@@ -1949,11 +1951,11 @@ run that block first, then continue here.
 
 ```r
 names(ma_list)
-#> [1] "Depression response"  "Depression remission" "Depression severity"
+#> [1] "Depression response" "Insomnia remission"  "Depression severity"
 
 ## Order and grouping ------------------------------------------------------
 set <- reorder_outcomes(set, c("Depression severity", "Depression response",
-                               "Depression remission", "Quality of life"))
+                               "Insomnia remission", "Quality of life"))
 set <- set_primary(set, "Depression response")
 
 ## Outputs -----------------------------------------------------------------
@@ -2368,7 +2370,8 @@ grade_meta(
   ## Imprecision
   imprecision   = NULL,            # scalar override (bypasses the Fig 4 flowchart)
   imprecision_rationale = NULL,    # required for a scalar override
-  outcome_type  = "relative",      # "relative" (OR/RR/HR) | "absolute" (MD/SMD)
+  outcome_type  = NULL,            # "relative" (OR/RR/HR) | "absolute" (MD/SMD);
+                                   # NULL follows the effect measure
   ois_events    = NULL,            # binary: target events (direct)
   ois_n         = NULL,            # continuous: target N (direct)
   ois_alpha     = 0.05,            # type I error
@@ -2377,7 +2380,7 @@ grade_meta(
   ois_p1        = NULL,            # experimental event rate (binary); wins over ois_rrr
   ois_rrr       = 0.20,            # binary: modest RRR the OIS is powered for (Core GRADE 2)
   ois_delta     = NULL,            # Threshold (continuous)
-  ois_sd        = NULL,            # pooled SD (continuous)
+  ois_sd        = NULL,            # pooled SD (MD), 1 (SMD), SD / mean (RoM)
 
   ## Event rate columns
   baseline_risk = NULL,            # numeric | "simple" | "metaprop" | NULL;

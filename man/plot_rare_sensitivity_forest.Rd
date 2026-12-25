@@ -21,8 +21,9 @@ plot_rare_sensitivity_forest(
 
 \item{xlim}{Optional x-axis limits on the back-transformed scale.}
 
-\item{threshold_lines}{Optional positive log-scale threshold. Drawn at
-exp(-threshold) and exp(threshold).}
+\item{threshold_lines}{Optional positive log-scale threshold, drawn at
+exp(-threshold) and exp(threshold), or its two sides c(lower, upper) on
+the log scale.}
 
 \item{favors_left, favors_right}{Optional labels shown on the left and right
 of the x-axis.}

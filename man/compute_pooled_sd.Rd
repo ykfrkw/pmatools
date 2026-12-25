@@ -25,5 +25,6 @@ Across studies, the per-study pooled SDs are averaged with weights equal to
 the total per-study sample size (\eqn{n_e + n_c}).
 
 If \code{sd.e}/\code{sd.c} are unavailable, falls back to
-\code{weighted.mean(seTE * sqrt(n_total), n_total)}.
+\code{weighted.mean(seTE * sqrt(n_total / 4), n_total)}, which is exact for a
+mean difference with equal arms.
 }

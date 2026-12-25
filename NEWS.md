@@ -1,4 +1,98 @@
-# pmatools (development version)
+# pmatools 0.13.0
+
+## Breaking: ratings and tables that were wrong
+
+An independent recomputation of the package's numbers found the errors below.
+Most of them gave a wrong result with no warning. Re-run any analysis that
+matches a "who is affected" line. Fits with an odds ratio, a risk ratio or an
+SMD from complete two-arm trials, rated against a ratio or SMD threshold, are
+unchanged; the depression-response example keeps every number.
+
+**Who is affected, and what changes:**
+
+1. **Non-randomised evidence in the evidence profile.** The profile started
+   every body of evidence at High, so a rating of Low was printed as High. It
+   now starts at the design the rating used.
+2. **Risk of bias dominance for a common-effect fit.** The weight share of high
+   risk of bias studies was read from the random-effects weights even when the
+   rated model was common-effect (78% where the rated model gave 6%).
+3. **Hartung-Knapp with double-zero trials.** `run_ma()` counted rows, not
+   pooled studies, and switched the Hartung-Knapp interval on for a two-study
+   pool. It now counts the studies {meta} can pool and warns
+   (`pmatools_studies_not_pooled`) when some cannot be.
+4. **Absolute-risk thresholds (`threshold_scale = "ard"`).** The decrease side
+   was the reciprocal of the increase side. At a baseline risk of 6% and a
+   threshold of 5 percentage points the lower threshold was RR 0.55 (a
+   difference of 2.7 points) instead of 0.17. Both sides are converted
+   separately and returned as `threshold_bounds`. **This can change ratings.**
+   The application now passes the absolute number straight through.
+5. **Optimal information size for ratios of means.** It combined a log-scale
+   threshold with the raw pooled SD, so the target depended on the unit of
+   measurement (3.1 million participants where 311 were needed). It uses the
+   coefficient of variation. When arm-level SDs are missing,
+   `compute_pooled_sd()` returned about twice the SD; that fallback is fixed
+   too.
+6. **Responder conversion of a mean difference.** Chinn's formula was applied
+   to the raw difference (odds ratio 1,415 instead of 2.48). The difference is
+   divided by the pooled SD first, and the footnote states that SD.
+7. **`MH_no_cc` on the risk-ratio scale** was fitted with a correction. The
+   exact Mantel-Haenszel fit without one is used.
+8. **`outcome_type`** defaulted to `"relative"`, so an SMD or a mean difference rated
+   without it was given the binary information-size rules. The default is now
+   `NULL` and follows the effect measure; a value that contradicts the measure
+   is replaced, with a warning (`pmatools_outcome_type_mismatch`).
+9. **Egger's test** was not run for Mantel-Haenszel, Peto or common-effect fits
+   or when one study was not estimable, and publication bias was rated without
+   it. It runs on the pooled studies in every case.
+10. **`combine_arms()`** kept the participants of a row without a mean or SD in
+    the combined `n`.
+11. **A control group entered twice** is still combined, but now warned about
+    (`pmatools_identical_arm_rows`).
+12. **Wide data with a column named `n`** (or `event`, `mean`, `sd`, `treat`)
+    overwrote both arms' values. The column is ignored with a warning.
+13. **Text files with an apostrophe in a study name** (O'Brien) failed to read
+    or lost rows.
+14. **Only one of `experimental_label` / `control_label` supplied.** It was
+    ignored, and the arms could be swapped. The other one is inferred, or the
+    call aborts.
+15. **`analysis.R` without `grade_args`** wrote the string `"NULL"` for unset
+    arguments. The arguments of the original call are recorded and replayed.
+16. **Studies set aside with {meta}'s `exclude =`** were counted in the
+    participants.
+17. **No events in the control arms.** Absolute effects were printed as "0 per
+    1,000 (0; 0)". The cells are empty and a footnote asks for
+    `baseline_risk`.
+18. **The continuity-correction sentence** said that no correction was applied
+    even when the primary method applies one.
+19. **Trim-and-fill across the null** was described as "-67% larger".
+20. **Missing-results status.** Only the nearer of the two tipping points was
+    judged, so a table that should be amber could be green.
+21. **The trim-and-fill forest plot** quoted the random-effects estimate for a
+    common-effect fit.
+22. **`run_rare_ma(primary_method = )`** silently used another method when the
+    chosen one gave no estimate. It warns, and an unknown id aborts.
+23. **The low risk of bias restriction that could not be carried out** was
+    footnoted as "rob_refit = FALSE". The footnote gives the real reason.
+24. **Per-study indirectness with a low risk of bias refit** stopped with an
+    error. The ratings follow the studies that were kept.
+
+New regression tests: `tests/testthat/test-statistics_audit.R`, numbered as
+above.
+
+## Shiny app (3.15.0)
+
+* Follows items 4, 5 and 6: the absolute threshold is judged exactly on both
+  sides, so the note about the approximate side is gone; the standard deviation
+  offered for a ratio of means is its coefficient of variation. Rate
+  outcomes saved before this version again if they used an absolute threshold.
+
+## Documentation
+
+* `n_remission` and `severity_endpoint_*` in the sample data are **insomnia**
+  outcomes. The README called the first "Depression remission", and the
+  manuscript in `paper/medrxiv/` reported both as depression outcomes. The
+  manuscript now reports depression response, depression severity, insomnia
+  remission and insomnia severity.
 
 ## Shared design system
 

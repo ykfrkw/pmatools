@@ -1355,7 +1355,7 @@ assess_imprecision <- function(meta_obj,
       "uncertainty-eg, \"may\" rather than \"likely\"'. Read the plain ",
       "language summary in the SoF table (sof_table(style = 'bmj')) against ",
       "the message you intend to convey, and override with imprecision = ",
-      "'serious' + imprecision_rationale if it applies.]"
+      "'very_serious' + imprecision_rationale if it applies.]"
     )
   } else ""
 

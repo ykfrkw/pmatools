@@ -38,7 +38,7 @@ grade_meta(
   threshold_sides = c("both", "worse_only"),
   plain_language_frame = NULL,
   outcome_name = NULL,
-  outcome_type = c("relative", "absolute"),
+  outcome_type = NULL,
   ois_events = NULL,
   ois_n = NULL,
   ois_alpha = 0.05,
@@ -573,8 +573,11 @@ family was named, because those two travel together by construction.}
 
 \item{outcome_name}{Optional label for the outcome (used in SoF table).}
 
-\item{outcome_type}{\code{"relative"} (RR/OR/HR, null = 1) or
-\code{"absolute"} (MD/SMD, null = 0). Default \code{"relative"}.}
+\item{outcome_type}{\code{"relative"} (RR/OR/HR/IRR, null = 1) or
+\code{"absolute"} (MD/SMD/RoM/RD). Selects the optimal-information-size
+formula. Default \code{NULL}: read off the effect measure of
+\code{meta_obj}. A value that contradicts the effect measure is replaced
+with a warning.}
 
 \item{ois_events}{For binary outcomes: target number of events for the
 Optimal Information Size (OIS). Takes precedence over auto-calculated OIS.}
