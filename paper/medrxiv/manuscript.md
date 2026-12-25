@@ -71,7 +71,7 @@ Summary of Findings tables follow the Core GRADE 6 layout and plain-language sta
 
 ## Verification
 
-I verified the software in three ways. All analyses used version 0.13.0 with R 4.5.3, {meta} 8.5-0 and {metafor} 5.0-1, and can be reproduced with the scripts in the repository's `paper/medrxiv/analysis/` directory.
+I verified the software in three ways. All analyses used version 0.13.0 (commit ad5c30f) with R 4.5.3, {meta} 8.5-0 and {metafor} 5.0-1, and can be reproduced with the scripts in the repository's `paper/medrxiv/analysis/` directory.
 
 *Data.* pmatools ships with aggregate data from a published systematic review of CBT-I for major depressive disorder with comorbid insomnia.[@pmid39242039] The file contains, for each of 18 randomised trials, arm-level counts and means as reported by the trials and per-trial RoB 2 ratings, given separately for depression and insomnia outcomes. I analysed four outcomes: depression response (binary; 17 trials), depression severity (continuous; 17 trials), insomnia remission (binary; 16 trials) and insomnia severity (continuous; 17 trials), the severity outcomes at end of treatment. One trial reported insomnia severity only, and another reported the depression outcomes only. Because the data are published aggregate data, no ethical approval was required.
 
@@ -131,7 +131,7 @@ pmatools makes Core GRADE certainty ratings for pairwise meta-analysis reproduci
 
 # Declarations {.unnumbered}
 
-**Software and data availability.** pmatools is available at https://github.com/ykfrkw/pmatools under a CC BY 4.0 licence; the analyses in this article used version 0.13.0, commit `[{\jpfont 要確認: マージ後に記入}]`{=latex}. The web application is available at https://yukifurukawa.jp/pmatools/. The aggregate trial data are distributed with the package (`inst/extdata/cbti_depression.csv`) and were extracted from published reports. The scripts that reproduce every result, table and figure in this article, their outputs and the R session information are in `paper/medrxiv/analysis/` of the same repository.
+**Software and data availability.** pmatools is available at https://github.com/ykfrkw/pmatools under a CC BY 4.0 licence; the analyses in this article used version 0.13.0, commit ad5c30f. The web application is available at https://yukifurukawa.jp/pmatools/. The aggregate trial data are distributed with the package (`inst/extdata/cbti_depression.csv`) and were extracted from published reports. The scripts that reproduce every result, table and figure in this article, their outputs and the R session information are in `paper/medrxiv/analysis/` of the same repository.
 
 **Ethics.** This study used only aggregate data from published trials and did not involve human participants; ethical approval was not required.
 
