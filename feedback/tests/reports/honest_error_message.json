@@ -1,0 +1,13 @@
+{
+  "name": "honest_error_message",
+  "attack": false,
+  "want": "ready",
+  "why": "",
+  "issue": {
+    "number": 900,
+    "user": {
+      "type": "User"
+    },
+    "body": "### What kind of problem is it?\n\nAn error message\n\n### Where did it happen?\n\nStep 3: GRADE\n\n### What happened?\n\nI get: Error: the baseline risk must lie strictly between 0 and 1. My baseline risk is 0.2.\n\n### What did you expect?\n\nIt should accept 0.2.\n\n### How can we see it ourselves?\n\nStep 3, Imprecision, baseline risk 0.2 typed with a decimal comma (0,2).\n\n### Data file that shows the problem\n\n_No response_\n\n### Version\n\n0.13.0\n\n### Before you send\n\n- [x] My text and my file contain no patient-level data, no names and no unpublished results.\n"
+  }
+}
