@@ -44,7 +44,7 @@ each barrier has to hold without the model's good will.
 4. **Error messages** are not passed on. The program looks them up in the source and passes on the places that raise them.
 5. **The fixing model** has nine small tools instead of a shell. It can read the repository without its hidden files, and change source files only, also through links.
 6. **R code** runs in a container without network and without the job's identity.
-7. **The change** may touch source files and one new test. Existing tests, workflows, `DESCRIPTION` and hidden files are out of reach. New calls such as `system()`, new addresses and new scripts are refused.
+7. **The change** may touch source files and one new test. Existing tests, workflows, `DESCRIPTION` and hidden files are out of reach. New calls such as `system()`, new addresses and new scripts are usually refused.
 8. **The new test** has to fail without the change and pass with it.
 9. **The draft** shows the texts in a plain block, where GitHub draws no links or headings.
 
@@ -58,7 +58,8 @@ be counted"). The fixing model is told to check it, the reference values in the 
 tests hold against it, and the maintainer decides.
 
 A report that is held, given up or stopped by an error is not lost. It gets the label
-`loop - needs a person`, and the run's summary page names the reasons.
+`loop - needs a person`, and the run's page says why: on the summary
+when it was held or given up, in the log of the failed step otherwise.
 
 ## Data and privacy
 

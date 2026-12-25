@@ -61,7 +61,7 @@ def run_in_container(repo, image, command, seconds=TEST_SECONDS):
             "--env", "HOME=/tmp", image,
             "sh", "-c", 'cp -r /work/. /copy/ && cd /copy && exec "$@"', "sh", *command]
     try:
-        done = subprocess.run(argv, capture_output=True, text=True, timeout=seconds, check=False)
+        done = subprocess.run(argv, capture_output=True, encoding="utf-8", errors="replace", timeout=seconds, check=False)
     except subprocess.TimeoutExpired:
         subprocess.run(["docker", "kill", name], capture_output=True, check=False)
         return False, "The tests did not finish in time."
@@ -82,6 +82,7 @@ def build_tools(repo, tool, brief, data_path, run, find_problems):
     repo = Path(repo).resolve()
     issue = brief["issue"]
     outcome = {}
+    tested = {"new": False, "all": False}  # passed since the last edit
 
     def list_files(folder: str) -> str:
         """List the files of one folder of the repository.
@@ -149,6 +150,7 @@ def build_tools(repo, tool, brief, data_path, run, find_problems):
         if not old or content.count(old) != 1:
             return f"Nothing changed: the passage occurs {content.count(old) if old else 0} times."
         path.write_text(content.replace(old, new), encoding="utf-8")
+        tested.update(new=False, all=False)
         return "Changed."
 
     def write_test(suite: str, content: str) -> str:
@@ -164,6 +166,7 @@ def build_tools(repo, tool, brief, data_path, run, find_problems):
             resolve_inside(repo, new_test_path(tool, other, issue)).unlink(missing_ok=True)
         path = resolve_inside(repo, new_test_path(tool, suite, issue))
         path.write_text(content.rstrip("\n") + "\n", encoding="utf-8")
+        tested.update(new=False, all=False)
         return f"Written: {new_test_path(tool, suite, issue)}"
 
     def run_tests(which: str) -> str:
@@ -179,6 +182,7 @@ def build_tools(repo, tool, brief, data_path, run, find_problems):
             if suite is None:
                 return "There is no new test yet."
             results = [run(new_test_command(tool, suite, issue))]
+        tested["all" if which == "all" else "new"] = all(passed for passed, _ in results)
         verdict = "PASSED" if all(passed for passed, _ in results) else "FAILED"
         return f"{verdict}\n" + "\n".join(output for _, output in results)[-MAX_ANSWER_CHARS:]
 
@@ -196,6 +200,7 @@ def build_tools(repo, tool, brief, data_path, run, find_problems):
             change: What you changed and which results of users change, in the same way.
         """
         problems = find_problems()
+        problems += [f"tests_not_passed_since_the_last_edit: {which}" for which, passed in tested.items() if not passed]
         if problems:
             return "Not handed over. The change breaks these limits:\n" + "\n".join(problems)
         outcome.update(result="fixed", cause=cause, change=change)
@@ -250,6 +255,7 @@ def fix_report(brief, tool, repo, data_path, client, run, find_problems):
 def main():
     import anthropic
     from check_patch import find_patch_problems, git
+    from draft_text import explain
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", required=True)
@@ -258,6 +264,7 @@ def main():
     parser.add_argument("--repo", required=True)
     parser.add_argument("--image", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--summary", help="file that the outcome is added to, for the maintainer")
     args = parser.parse_args()
     brief = read_json(args.brief)
     if brief["status"] != "ready":
@@ -271,6 +278,10 @@ def main():
     note = fix_report(brief, tool, args.repo, args.data, anthropic.Anthropic(),
                       lambda command: run_in_container(args.repo, args.image, command), find_problems)
     write_json(args.out, note)
+    if args.summary:
+        text = explain(note["cause"])
+        with open(args.summary, "a", encoding="utf-8") as summary:
+            summary.write(f"### Repair: {note['result']}\n```text\n{text}\n```\n")
     print(f"result={note['result']}")
 
 

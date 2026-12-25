@@ -140,7 +140,14 @@ jobs:
       - name: Label the report as waiting
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=loop - waiting for go-ahead" --silent
+          LABEL: loop - waiting for go-ahead
+        run: &set_label |
+          # Exactly one label of the loop at a time, also when a report starts again.
+          for old in "loop - waiting for go-ahead" "loop - needs a person" "loop - draft ready"; do
+            [ "$old" = "$LABEL" ] || gh api -X DELETE \
+              "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels/$(jq -rn --arg name "$old" '$name | @uri')" --silent || true
+          done
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=$LABEL" --silent
 
   fix:
     needs: read
@@ -179,7 +186,8 @@ jobs:
           sh loop/feedback/loop/fetch_identity.sh
           mkdir repair
           python loop/feedback/loop/fix_report.py --tool "$TOOL" --brief brief/brief.json \
-            --data snapshot/data.csv --repo tool --image report-tests --out repair/note.json >> "$GITHUB_OUTPUT"
+            --data snapshot/data.csv --repo tool --image report-tests --out repair/note.json \
+            --summary "$GITHUB_STEP_SUMMARY" >> "$GITHUB_OUTPUT"
           git -C tool add --all
           git -C tool diff --cached --binary --no-renames HEAD > repair/change.patch
           git -C tool rev-parse HEAD > repair/base.txt
@@ -243,7 +251,8 @@ jobs:
   # "whose turn is it?".
   label:
     needs: [collect, read, waiting, fix, verify, draft]
-    if: always() && needs.collect.result != 'skipped'
+    # `cancelled()`: a newer run of the same report has taken over and sets the label.
+    if: always() && !cancelled() && needs.collect.result != 'skipped'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -253,6 +262,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LABEL: ${{ needs.draft.result == 'success' && 'loop - draft ready' || 'loop - needs a person' }}
-        run: |
-          gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels/loop%20-%20waiting%20for%20go-ahead" --silent || true
-          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=$LABEL" --silent
+        run: *set_label

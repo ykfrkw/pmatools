@@ -85,6 +85,8 @@ def test_a_repair_passes_the_limits(repo):
     assert tools["replace_text"]("R/run_ma.R", "x / 3", "x / 2") == "Changed."
     assert tools["write_test"]("package", "expect_equal(half(4), 2)") == f"Written: {TEST_FILE}"
     assert tools["run_tests"]("new").startswith("PASSED")
+    assert "tests_not_passed_since_the_last_edit: all" in tools["finish"]("a", "b")
+    assert tools["run_tests"]("all").startswith("PASSED")
     assert tools["finish"]("It divided by three.", "It divides by two.") == "Handed over. Stop here."
     assert outcome["result"] == "fixed"
 

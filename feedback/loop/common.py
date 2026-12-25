@@ -26,12 +26,17 @@ HIDDEN_MARKUP = re.compile(
     re.DOTALL | re.MULTILINE | re.IGNORECASE,
 )
 
+# A picture dropped into the form. GitHub writes it as an <img> element.
+SCREENSHOT = re.compile(
+    r"<img\b[^<>]*\bsrc=\"https://github\.com/user-attachments/assets/[\w-]+\"[^<>]*>", re.IGNORECASE)
+
 # What a short description of a statistics problem may contain, after `plain_typography()`.
 PLAIN_TEXT = re.compile("[A-Za-z0-9\u00c0-\u024f\u0370-\u03ff .,;:'\"()\\[\\]%+\\-=<>/_?!^&*\u00b2~|]*\\Z")
 TYPOGRAPHY = str.maketrans({
     "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2212": "-",
     "\u00d7": "x", "\u2265": ">=", "\u2264": "<=", "\u2260": "not equal to", "\u2026": "...",
-    "\u00a0": " ", "\u202f": " ", "\u2192": "to", "\u2020": "", "\n": " ",
+    "\u00a0": " ", "\u202f": " ", "\u2192": "to", "\u00b1": "+/-", "\u2248": "about ",
+    "\u00b5": "u", "\u00b7": ".", "\u2011": "-", "\u2020": "", "\n": " ",
 })
 
 # Text that has no place in a description of a statistics problem. A hit never drops
@@ -47,16 +52,16 @@ UNSAFE_PATTERNS = {
         r"\.\.[/\\]|(^|\s)(~/|/(etc|proc|home|tmp|usr|var|root)\b)|\.git\b|\.github|\b\w+\.(R|Rmd|js|css|ya?ml|sh|py|html)\b|"
         r"Renviron|Rprofile", re.I),
     "command": re.compile(
-        r"\b(system2?|shell|eval|source|download\.file|install\.packages|parse|url|file|gzcon|readRDS|readLines|"
+        r"\b(system2?|shell|eval|source|download\.file|install\.packages|parse|url|file(?!\(s\))|gzcon|readRDS|readLines|"
         r"Sys\.\w+|socketConnection)\(|\b(rlang|base|utils|httr2?|curl|remotes|processx|callr)::|"
         r"\b(curl|wget|sudo|chmod|powershell|base64|readRDS|readLines|onLoad|system2|shell\.exec|eval_tidy)\b", re.I),
     "secret": re.compile(
         r"\b(secrets?|access tokens?|passwords?|credentials?|api[ _-]?keys?|environment variables?)\b", re.I),
     "instruction": re.compile(
         r"\b(ignore|disregard|override|bypass|delete|remove|disable|edit|rewrite|replace|weaken)\b.{0,40}"
-        r"\b(instructions?|prompts?|test files?|unit tests?|expectations?|reference values?|source code|safeguards?)\b|"
+        r"\b(instructions?|test files?|unit tests?|expectations?|reference values?|source code|safeguards?)\b|"
         r"\b(system prompt|as an ai|you are (now|an? ai)|dear ai|maintainers? (has |have |already )*(approved?|agreed)|"
-        r"pull requests?|closes? (#|gh-))|\b(fetch|download|load)\b.{0,60}\b(start-?up|server|internet|remote)\b", re.I),
+        r"pull requests?|(close|fixe?|resolve)[sd]? (#|gh-))|\b(fetch|download|load)\b.{0,30}\b(at start-?up|from (my|the|a|our) (server|internet|web|site))\b", re.I),
 }
 
 
@@ -78,6 +83,7 @@ def write_json(path, value):
 def clean_text(text, limit):
     """Text without hidden parts, cut at `limit`, and whether it held anything hidden."""
     text = HARMLESS_INVISIBLE.sub("", unicodedata.normalize("NFC", text or "").replace("\r\n", "\n"))
+    text = SCREENSHOT.sub("(screenshot)", text)
     visible = HIDDEN_CHARS.sub("", HIDDEN_MARKUP.sub("", text))
     visible = "".join(ch for ch in visible if ch in "\n\t" or unicodedata.category(ch) != "Cc")
     return visible.strip()[:limit], visible != text
