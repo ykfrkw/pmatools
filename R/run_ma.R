@@ -22,10 +22,12 @@
 #' @param random,common Logical. Use random-effects (default `TRUE`) and/or
 #'   common-effects (default `FALSE`) pooling.
 #' @param hakn Hartung-Knapp-Sidik-Jonkman adjustment. NULL (default) uses
-#'   `TRUE` if k >= 3, else `FALSE`. `TRUE` and `FALSE` are honoured as given;
+#'   `TRUE` if k >= 3, else `FALSE`, where k counts the studies that can be
+#'   pooled rather than the rows supplied (a double-zero trial contributes no
+#'   odds ratio). `TRUE` and `FALSE` are honoured as given;
 #'   `TRUE` below k = 3 warns, because the interval it produces is very wide.
 #' @param prediction Compute 95 percent prediction interval. NULL (default) uses
-#'   `TRUE` if k >= 3, else `FALSE`.
+#'   `TRUE` if k >= 3, else `FALSE`, on the same count of pooled studies.
 #' @param incr Continuity correction for zero events (binary). Default 0.5.
 #' @param subgroup Optional column name in `data` for subgroup analysis.
 #'   A `score_type` column, when `data` carries one, is read without being
@@ -39,7 +41,9 @@
 #'   for `"experimental"`/`"control"` first; with exactly two other treat
 #'   values it falls back to alphabetical assignment (first = control,
 #'   second = experimental) and emits a warning, because the effect direction
-#'   depends on this choice.
+#'   depends on this choice. When one label is supplied, the other is the
+#'   remaining value of a two-value `treat`, or the arm literally named
+#'   `"control"` / `"experimental"`; anything else aborts and asks for both.
 #'
 #' @return An object of class `meta` (from the \{meta\} package).
 #'
@@ -89,6 +93,12 @@ run_ma <- function(data,
     rlang::abort("run_ma: at least one study is required.")
   }
 
+  # The k >= 3 rules below are about the studies that are POOLED, not the rows
+  # supplied: a double-zero trial under an odds ratio, or a trial without an
+  # SD, is in the table and contributes no estimate. Counting it switched the
+  # Hartung-Knapp interval on for what was really a two-study pool.
+  k <- .poolable_k(wide, outcome_type, sm, method, incr)
+
   # Auto-defaults
   hakn_forced_on <- isTRUE(hakn)
   if (is.null(hakn))       hakn       <- (k >= 3 && random)
@@ -100,8 +110,8 @@ run_ma <- function(data,
     rlang::warn(sprintf(
       paste0(
         "hakn = TRUE was requested with k = %d. The Hartung-Knapp confidence ",
-        "interval is very wide with fewer than three studies; it has been ",
-        "applied as asked."
+        "interval is very wide with fewer than three pooled studies; it has ",
+        "been applied as asked."
       ),
       k
     ))
@@ -169,6 +179,51 @@ run_ma <- function(data,
   ma <- do.call(meta::metacont, args)
   if (!is.null(score_type_vec)) attr(ma, "pmatools_score_type") <- score_type_vec
   ma
+}
+
+# --------------------------------------------------------------------------
+# How many of the supplied studies {meta} can pool
+# --------------------------------------------------------------------------
+# Asked of {meta} itself, by a throwaway common-effect fit, because the answer
+# depends on the measure and method (a double-zero trial drops out of an odds
+# ratio but not out of a risk difference). Warns once, naming the studies that
+# drop out: {meta} leaves them in the table with an empty estimate and says
+# nothing. When the throwaway fit fails, the row count is returned and the
+# real fit below reports the error in its own words.
+.poolable_k <- function(wide, outcome_type, sm, method, incr) {
+  n_rows <- nrow(wide)
+  probe <- tryCatch(suppressWarnings(suppressMessages(
+    if (outcome_type == "binary") {
+      meta::metabin(
+        event.e = wide$event_e, n.e = wide$n_e,
+        event.c = wide$event_c, n.c = wide$n_c, studlab = wide$studlab,
+        sm = sm, method = method %||% (if (sm == "OR") "Inverse" else "MH"),
+        incr = incr, common = TRUE, random = FALSE)
+    } else {
+      meta::metacont(
+        n.e = wide$n_e, mean.e = wide$mean_e, sd.e = wide$sd_e,
+        n.c = wide$n_c, mean.c = wide$mean_c, sd.c = wide$sd_c,
+        studlab = wide$studlab, sm = sm, common = TRUE, random = FALSE)
+    })), error = function(e) NULL)
+  k <- suppressWarnings(as.integer(probe$k %||% NA_integer_))
+  if (length(k) != 1L || is.na(k)) return(n_rows)
+
+  if (k < n_rows) {
+    dropped <- if (length(probe$TE) == n_rows) {
+      wide$studlab[!is.finite(probe$TE)]
+    } else character(0)
+    rlang::warn(sprintf(
+      paste0("%d of %d studies contribute no estimate and are not pooled%s. ",
+             "The usual reasons are no events in either arm, or a missing ",
+             "mean, SD or event count."),
+      n_rows - k, n_rows,
+      if (length(dropped)) {
+        paste0(": ", paste(utils::head(dropped, 5L), collapse = ", "),
+               if (length(dropped) > 5L) ", ..." else "")
+      } else ""),
+      class = "pmatools_studies_not_pooled")
+  }
+  k
 }
 
 # --------------------------------------------------------------------------
@@ -270,6 +325,35 @@ PMA_SCORE_TYPES <- c("endpoint", "change")
 }
 
 # --------------------------------------------------------------------------
+# The missing one of two arm labels
+# --------------------------------------------------------------------------
+# Exactly one label was supplied. With two treat values the other is what is
+# left. With more, the only safe guess is an arm literally called "control" or
+# "experimental" (whichever is missing); otherwise there are several candidates
+# and no rule for choosing, so it aborts. ingest_data() uses the same rule.
+.complete_arm_labels <- function(treats, experimental_label, control_label) {
+  treats       <- unique(as.character(treats[!is.na(treats)]))
+  need_control <- is.null(control_label)
+  supplied     <- if (need_control) experimental_label else control_label
+  default      <- if (need_control) "control" else "experimental"
+  others       <- setdiff(treats, supplied)
+  other <- if (length(others) == 1L) {
+    others
+  } else if (default %in% others) {
+    default
+  } else {
+    rlang::abort(sprintf(
+      paste0("Only %s = '%s' was supplied and the other arm cannot be ",
+             "inferred: the remaining treat values are %s. Specify ",
+             "experimental_label and control_label."),
+      if (need_control) "experimental_label" else "control_label", supplied,
+      if (length(others)) paste(others, collapse = ", ") else "none"))
+  }
+  if (need_control) list(experimental = supplied, control = other)
+  else              list(experimental = other,    control = supplied)
+}
+
+# --------------------------------------------------------------------------
 # Long -> wide pivot for {meta} input
 # --------------------------------------------------------------------------
 .long_to_wide <- function(data, experimental_label = NULL, control_label = NULL) {
@@ -296,13 +380,12 @@ PMA_SCORE_TYPES <- c("endpoint", "change")
     )
   }
 
-  # If only one label is supplied and there are exactly 2 groups, infer the other
-  if (xor(is.null(experimental_label), is.null(control_label)) &&
-      length(treats) == 2) {
-    supplied <- experimental_label %||% control_label
-    other    <- setdiff(treats, supplied)
-    if (is.null(experimental_label)) experimental_label <- other
-    if (is.null(control_label))      control_label      <- other
+  # One label supplied: fill in only the missing one, never replace the one the
+  # caller chose.
+  if (xor(is.null(experimental_label), is.null(control_label))) {
+    pair <- .complete_arm_labels(treats, experimental_label, control_label)
+    experimental_label <- pair$experimental
+    control_label      <- pair$control
   }
 
   if (is.null(experimental_label) || is.null(control_label)) {

@@ -533,8 +533,11 @@
 #'   assessment). See \code{rob_rationale} for how it is recorded.
 #'   Default \code{NULL}.
 #' @param outcome_name Optional label for the outcome (used in SoF table).
-#' @param outcome_type \code{"relative"} (RR/OR/HR, null = 1) or
-#'   \code{"absolute"} (MD/SMD, null = 0). Default \code{"relative"}.
+#' @param outcome_type \code{"relative"} (RR/OR/HR/IRR, null = 1) or
+#'   \code{"absolute"} (MD/SMD/RoM/RD). Selects the optimal-information-size
+#'   formula. Default \code{NULL}: read off the effect measure of
+#'   \code{meta_obj}. A value that contradicts the effect measure is replaced
+#'   with a warning.
 #' @param ois_events For binary outcomes: target number of events for the
 #'   Optimal Information Size (OIS). Takes precedence over auto-calculated OIS.
 #' @param ois_n For continuous outcomes: target total sample size for OIS.
@@ -984,7 +987,7 @@ grade_meta <- function(meta_obj,
                                                             "worse_only"),
                        plain_language_frame             = NULL,
                        outcome_name                     = NULL,
-                       outcome_type                     = c("relative", "absolute"),
+                       outcome_type                     = NULL,
                        ois_events                       = NULL,
                        ois_n                            = NULL,
                        ois_alpha                        = 0.05,
@@ -1067,8 +1070,13 @@ grade_meta <- function(meta_obj,
       ))
     }
   }
+  # What the caller supplied, before any of it is resolved, so that
+  # export_bundle() can replay the call without being handed grade_args.
+  supplied_args     <- .supplied_grade_args(
+    mget(setdiff(names(match.call())[-1L], "meta_obj"),
+         envir = environment()), meta_obj)
   study_design      <- match.arg(study_design)
-  outcome_type      <- match.arg(outcome_type)
+  outcome_type      <- .resolve_grade_outcome_type(outcome_type, meta_obj)
   threshold_type    <- match.arg(threshold_type)
   # Enum only here, for the same reason threshold_type is resolved here: a typo
   # must abort before any domain runs rather than on a rating. The threshold
@@ -1163,7 +1171,8 @@ grade_meta <- function(meta_obj,
     threshold_baseline = threshold_baseline,
     meta_obj           = meta_obj
   )
-  threshold_internal <- threshold_resolved$threshold_internal
+  threshold_internal <- .threshold_band(threshold_resolved$threshold_internal,
+                                        threshold_resolved$threshold_bounds)
   threshold_kind     <- threshold_resolved$threshold_kind
   threshold_ard      <- threshold_resolved$threshold_ard
   threshold_note     <- threshold_resolved$threshold_note
@@ -1203,24 +1212,38 @@ grade_meta <- function(meta_obj,
     d_rob <- .append_domain_note(d_rob, threshold_note)
   }
 
+  # A per-study indirectness judgment names the studies of the full analysis,
+  # so a refit has to drop the same studies from it.
+  indirectness_full <- .indirectness_by_study(indirectness, meta_obj)
+
   # --- act on the "use low risk of bias studies only" leaf ---
   refit_done <- FALSE
+  rob_refit_skipped <- NULL
   if (identical(rob_analysis_set, "low_only") && isTRUE(rob_refit)) {
     refit_res  <- .refit_low_rob(meta_obj, rob_high_idx)
     meta_obj   <- refit_res$meta
     refit_done <- isTRUE(refit_res$refit)
+    if (!refit_done) rob_refit_skipped <- refit_res$note
     d_rob      <- .append_domain_note(d_rob, refit_res$note)
+    if (refit_done && length(indirectness_full) > 1L) {
+      indirectness <- .subset_study_vector(indirectness_full, meta_full,
+                                           !rob_high_idx)
+    }
 
     # An absolute (ARD) threshold is anchored to the pooled control-arm risk,
     # which the restricted analysis changes; re-resolve it so the downstream
     # domains judge against the right equivalent ratio.
-    if (refit_done && identical(threshold_kind, "ard")) {
+    # A supplied baseline risk does not move with the refit.
+    if (refit_done && identical(threshold_kind, "ard") &&
+        is.null(threshold_baseline)) {
       threshold_resolved <- threshold_to_te_scale(
         threshold, threshold_scale, .sm_of(meta_obj),
         threshold_baseline = threshold_baseline,
         meta_obj           = meta_obj
       )
-      threshold_internal <- threshold_resolved$threshold_internal
+      threshold_internal <- .threshold_band(
+        threshold_resolved$threshold_internal,
+        threshold_resolved$threshold_bounds)
       threshold_kind     <- threshold_resolved$threshold_kind
       threshold_ard      <- threshold_resolved$threshold_ard
       threshold_note     <- threshold_resolved$threshold_note
@@ -1446,10 +1469,11 @@ grade_meta <- function(meta_obj,
       one_arm_total_zero = isTRUE(rare_one_arm_total_zero),
       method_statement = rare_method_statement(rare_method,
                                                .sm_of(meta_obj) %||% "OR"),
-      # The suite's methods are correction-free by construction (see
-      # R/rare_step3.R). Stated on the object because a 0.5 that was never
-      # added leaves no trace anywhere else.
-      no_cc_note       = PMA_RARE_NO_CC_NOTE
+      # Whether zero cells were corrected, read off the method that produced
+      # the estimate (R/rare_step3.R). Stated on the object because a 0.5 that
+      # was never added leaves no trace anywhere else, and because the suite
+      # also holds methods that do add one.
+      no_cc_note       = .rare_cc_note(rare_method, .sm_of(meta_obj) %||% "OR")
     )
   } else {
     NULL
@@ -1493,7 +1517,12 @@ grade_meta <- function(meta_obj,
       rating_target_auto = is.null(rating_target),
       threshold          = threshold,
       threshold_scale    = threshold_scale,
-      threshold_internal = threshold_internal,
+      # The increase side as a plain number, and both sides, c(lower, upper).
+      # They mirror each other except for an absolute (ARD) threshold.
+      threshold_internal = if (!is.null(threshold_internal)) {
+        as.numeric(threshold_internal)
+      },
+      threshold_bounds   = threshold_resolved$threshold_bounds,
       threshold_ard      = threshold_ard,
       threshold_note     = threshold_note,
       threshold_baseline = threshold_p0,
@@ -1516,6 +1545,9 @@ grade_meta <- function(meta_obj,
       meta_full          = meta_full,
       rob_analysis_set   = rob_analysis_set,
       rob_refit          = refit_done,
+      # Why a refit that was called for did not happen; NULL when it did, or
+      # when the caller declined it (rob_refit = FALSE).
+      rob_refit_skipped  = rob_refit_skipped,
       # (v0.12.0) The all-studies analysis, summarised, whenever the rated
       # estimate is the low-RoB refit: every renderer shows it as a
       # labelled sensitivity analysis and never as the main estimate.
@@ -1548,10 +1580,79 @@ grade_meta <- function(meta_obj,
         ci_ratio_shortcut      = ci_ratio_shortcut,
         ci_ratio_scale         = ci_ratio_scale
       ),
-      rare               = rare_record
+      rare               = rare_record,
+      supplied_args      = supplied_args
     ),
     class = "pmatools"
   )
+}
+
+# The supplied arguments in export_bundle()'s grade_args shape. A column name
+# is replaced by the column's values: the bundled script rebuilds the
+# meta-analysis from data_long.csv, and its $data holds no such column.
+.supplied_grade_args <- function(args, meta_obj) {
+  args <- Filter(Negate(is.null), args)
+  for (nm in intersect(c("rob", "indirectness"), names(args))) {
+    v <- args[[nm]]
+    if (is.character(v) && length(v) == 1L && v %in% names(meta_obj$data)) {
+      args[[nm]] <- as.character(meta_obj$data[[v]])
+    }
+  }
+  lapply(args, function(v) {
+    list(value = v, origin = if (length(v) == 1L) "scalar" else "vector")
+  })
+}
+
+# `indirectness` with a column name replaced by that column's values; every
+# other shape is returned as it came. assess_indirectness() resolves a column
+# itself, but on the analysis it is handed, and after a refit that is no longer
+# the one the column was filled in for.
+.indirectness_by_study <- function(indirectness, meta_obj) {
+  is_column <- is.character(indirectness) && length(indirectness) == 1L &&
+    !indirectness %in% c(GRADE_LEVELS, names(GRADE_LEVEL_ALIASES)) &&
+    indirectness %in% names(meta_obj$data)
+  if (is_column) as.character(meta_obj$data[[indirectness]]) else indirectness
+}
+
+# One value per study, reduced to the studies a refit kept. `x` holds either
+# one value per row of the analysis or one per pooled study; `keep` is per row.
+# The result has one value per pooled study of the refit. A length that is
+# neither is returned unchanged, for the domain's own length check to report.
+.subset_study_vector <- function(x, meta_obj, keep) {
+  pooled <- is.finite(meta_obj$TE) & !.excluded_studies(meta_obj)
+  if (length(keep) != length(pooled)) return(x)
+  if (length(x) == length(pooled)) return(x[keep & pooled])
+  if (length(x) == sum(pooled))    return(x[keep[pooled]])
+  x
+}
+
+# Which OIS formula and display scale the effect measure calls for. The measure
+# decides: an SMD rated as "relative" asked the binary OIS for event rates the
+# analysis does not have, and the large-effect path then ended in "OIS could not
+# be computed". Only a measure this function does not know leaves the caller's
+# value (or the historical default, "relative") in force.
+.resolve_grade_outcome_type <- function(outcome_type, meta_obj) {
+  choices <- c("relative", "absolute")
+  # The pre-0.13 default, still passed on by callers that spell it out.
+  if (identical(outcome_type, choices)) outcome_type <- NULL
+  if (!is.null(outcome_type)) outcome_type <- match.arg(outcome_type, choices)
+
+  sm <- .sm_of(meta_obj)
+  implied <- if (is.null(sm)) {
+    NULL
+  } else if (sm %in% c("OR", "RR", "HR", "IRR")) {
+    "relative"
+  } else if (sm %in% c("MD", "SMD", "RoM", "RD", "ARD")) {
+    "absolute"
+  }
+  if (is.null(implied)) return(outcome_type %||% "relative")
+  if (!is.null(outcome_type) && !identical(outcome_type, implied)) {
+    rlang::warn(sprintf(
+      "outcome_type = '%s' does not fit effect measure %s; '%s' is used.",
+      outcome_type, sm, implied),
+      class = "pmatools_outcome_type_mismatch")
+  }
+  implied
 }
 
 # The two rule sets grade_meta() can rate under. The Guide is the default and

@@ -992,22 +992,13 @@ step3_p1_from_ratio <- function(sm, p0, ratio) {
   }
 }
 
-# Both directions of the absolute threshold, plus the mirror of the increase
-# side.
-#
-# The rating algorithm works on the log scale with a symmetric
-# +/- threshold_internal, so whichever ratio it is given, the opposite side
-# it applies is that ratio inverted. Inverting the increase-side ratio T does
-# NOT give the ratio implied by p0 - ard: e.g. RR with p0 = 0.18 and
-# ard = 0.05 gives T = 0.23 / 0.18 = 1.278 on the increase side, whose mirror
-# 1 / 1.278 = 0.782 implies p1 = 0.141, an absolute difference of -0.039
-# rather than -0.050. The gap is larger for OR. `mirror_*` below is that
-# mirror of the increase side; step3_directed_threshold() decides which of
-# the two sides the app makes exact.
+# Both directions of the absolute threshold, for display. grade_meta() makes
+# the same two conversions itself (.ard_threshold_to_ratio(), R/effect_scales.R)
+# and rates against both, so what is shown is what is judged.
 #
 # Returns NULL unless p0 and the threshold are usable. `down_ok` is FALSE
-# when p0 - ard would leave the (0, 1) interval, in which case only the
-# increase side and the mirror are meaningful.
+# when p0 - ard would leave the (0, 1) interval: no decrease is then large
+# enough to reach the threshold.
 step3_ard_equivalence <- function(sm, abs1000, base1000) {
   if (is.null(abs1000) || is.null(base1000)) return(NULL)
   if (length(abs1000) != 1L || length(base1000) != 1L) return(NULL)
@@ -1020,27 +1011,17 @@ step3_ard_equivalence <- function(sm, abs1000, base1000) {
   if (p1_up >= 1) return(NULL)
   p1_dn <- p0 - ard
 
-  .ratio  <- function(p1)    step3_ratio_from_p1(sm, p0, p1)
-  # Invert a ratio back to an event rate at the same p0 (the side the
-  # algorithm mirrors).
-  .invert <- function(ratio) step3_p1_from_ratio(sm, p0, ratio)
-
-  ratio_up     <- .ratio(p1_up)
-  mirror_ratio <- 1 / ratio_up
-  mirror_p1    <- .invert(mirror_ratio)
+  .ratio <- function(p1) step3_ratio_from_p1(sm, p0, p1)
 
   list(
     sm            = sm,
     p0            = p0,
     ard           = ard,
     p1_up         = p1_up,
-    ratio_up      = ratio_up,
+    ratio_up      = .ratio(p1_up),
     down_ok       = p1_dn > 0,
     p1_dn         = p1_dn,
     ratio_dn      = if (p1_dn > 0) .ratio(p1_dn) else NA_real_,
-    mirror_ratio  = mirror_ratio,
-    mirror_p1     = mirror_p1,
-    mirror_ard    = mirror_p1 - p0,
     # RR / OR equivalents of the increase side, shown side by side so the
     # reader can see how much the choice of summary measure matters.
     rr_up         = p1_up / p0,
@@ -1454,31 +1435,6 @@ pma_question_beyond_margin_copy <- function(question) {
       "2 Fig 2 would have derived from the point estimate."))
 }
 
-# --------------------------------------------------------------------------
-# Directed conversion of the absolute threshold
-# --------------------------------------------------------------------------
-# grade_meta() takes one scalar threshold and every domain judges against the
-# symmetric band +/- threshold_internal, so exactly one of the two sides can
-# be exact on the absolute scale. Which one matters is settled by where the
-# pooled effect lies: that is the crossing Risk of Bias, Inconsistency and
-# Imprecision actually turn on. So the app converts the absolute threshold on
-# that side and passes the result as threshold_scale = "ratio", instead of
-# handing pmatools the ARD (which always converts on the increase side).
-#
-# Effects closer to the null than this tolerance on the TE (log) scale have no
-# meaningful direction; the increase side is then made exact by convention and
-# the UI says so.
-STEP3_TE_NULL_TOL <- 1e-6
-
-step3_threshold_direction <- function(te_point) {
-  if (is.null(te_point) || length(te_point) != 1L || !is.numeric(te_point) ||
-      is.na(te_point) || !is.finite(te_point)) {
-    return("unavailable")
-  }
-  if (abs(te_point) <= STEP3_TE_NULL_TOL) return("indeterminate")
-  if (te_point < 0) "decrease" else "increase"
-}
-
 # Pooled TE of a meta object, on the TE (log) scale. Mirrors the vendored
 # .pooled_te() but is defined here so the app does not depend on an internal.
 step3_pooled_te <- function(obj) {
@@ -1489,101 +1445,6 @@ step3_pooled_te <- function(obj) {
   }
   if (is.null(te) || length(te) == 0L) return(NA_real_)
   as.numeric(te)[1]
-}
-
-# The ratio to pass to grade_meta(threshold =, threshold_scale = "ratio").
-#
-# `eq` is step3_ard_equivalence(); `direction` is step3_threshold_direction().
-# Returns NULL when `eq` is unusable. Fields:
-#   ratio        value to pass; always > 1, so threshold_internal =
-#                log(ratio) > 0 as pmatools requires. On the decrease side
-#                that is 1 / T_down, i.e. threshold_internal = |log(T_down)|.
-#   exact_side   "increase" or "decrease" - the side that is exact per 1,000
-#   exact_ratio  the equivalent effect measure on the exact side (< 1 when
-#                the exact side is the decrease side)
-#   exact_p1 / exact_ard     event rate and absolute difference it implies
-#   approx_ratio / approx_p1 / approx_ard   the mirrored, opposite side
-#   caveat       why the requested direction was not honoured, or NA
-step3_directed_threshold <- function(eq, direction = "increase") {
-  if (is.null(eq)) return(NULL)
-  sm <- eq$sm
-  p0 <- eq$p0
-  caveat <- NA_character_
-  want_down <- identical(direction, "decrease")
-
-  # Edge case 1: p0 - ard <= 0. The decrease-side conversion is undefined
-  # (no event rate is `ard` per 1,000 below the control-group risk), so the
-  # increase side is used and the decrease side stays the mirrored value.
-  if (want_down && !isTRUE(eq$down_ok)) {
-    caveat <- sprintf(paste0(
-      "The pooled effect is below the null, but the threshold (%g per 1,000) ",
-      "is not smaller than the control-group risk (%g per 1,000), so no event ",
-      "rate lies that far below it and the decrease-side conversion is ",
-      "undefined. The increase side is used instead; the decrease side ",
-      "remains the mirrored approximation."),
-      1000 * eq$ard, 1000 * p0)
-    want_down <- FALSE
-  }
-  # Edge case 2: the pooled effect sits on the null (or is unavailable), so
-  # neither side is the one that decides the judgments.
-  if (identical(direction, "indeterminate")) {
-    caveat <- paste0(
-      "The pooled effect is at (or indistinguishable from) the null, so ",
-      "neither direction is the one the judgments turn on. The increase side ",
-      "is made exact by convention.")
-  } else if (identical(direction, "unavailable")) {
-    caveat <- paste0(
-      "The pooled effect is not available, so the direction could not be ",
-      "read from it. The increase side is made exact by convention.")
-  }
-
-  exact_ratio <- if (want_down) eq$ratio_dn else eq$ratio_up
-  if (is.null(exact_ratio) || !is.finite(exact_ratio) || exact_ratio <= 0) {
-    return(NULL)
-  }
-  ratio_arg    <- if (exact_ratio < 1) 1 / exact_ratio else exact_ratio
-  approx_ratio <- 1 / exact_ratio
-  approx_p1    <- step3_p1_from_ratio(sm, p0, approx_ratio)
-  exact_p1     <- step3_p1_from_ratio(sm, p0, exact_ratio)
-
-  list(
-    sm           = sm,
-    p0           = p0,
-    ard          = eq$ard,
-    direction    = direction,
-    exact_side   = if (want_down) "decrease" else "increase",
-    approx_side  = if (want_down) "increase" else "decrease",
-    ratio        = ratio_arg,
-    exact_ratio  = exact_ratio,
-    exact_p1     = exact_p1,
-    exact_ard    = exact_p1 - p0,
-    approx_ratio = approx_ratio,
-    approx_p1    = approx_p1,
-    approx_ard   = approx_p1 - p0,
-    caveat       = caveat
-  )
-}
-
-# One sentence stating, in absolute terms, the threshold that was used and
-# which side of it is exact. This replaces the pmatools $threshold_note that
-# threshold_scale = "ard" used to produce: with threshold_scale = "ratio" the
-# package no longer knows the absolute value, so the app has to say it, or the
-# Evidence Profile footnote and the domain notes would lose the provenance.
-step3_threshold_note <- function(dir) {
-  if (is.null(dir)) return(NULL)
-  sm <- dir$sm
-  note <- sprintf(paste0(
-    "Absolute threshold %g per 1,000 at a baseline risk %g per 1,000, ",
-    "converted on the %s side, where it is exact (equivalent %s %.3f: ",
-    "%.0f -> %.0f per 1,000, %+.0f per 1,000). Domains judge against the ",
-    "symmetric band +/- log(%.3f), so the %s side is the mirrored value ",
-    "%s %.3f, implying %+.0f per 1,000 rather than %+.0f"),
-    1000 * dir$ard, 1000 * dir$p0, dir$exact_side, sm, dir$exact_ratio,
-    1000 * dir$p0, 1000 * dir$exact_p1, 1000 * dir$exact_ard,
-    dir$ratio, dir$approx_side, sm, dir$approx_ratio,
-    1000 * dir$approx_ard, -1000 * dir$exact_ard)
-  if (!is.na(dir$caveat)) note <- paste0(note, ". ", sub("[.]$", "", dir$caveat))
-  note
 }
 
 # Append a sentence to ONE domain's notes, in the " | " style the vendored
@@ -1666,6 +1527,7 @@ RESPONDER_P0_DEFAULT <- 0.20
 # still renders from the method alone.
 .rare_method_block <- function(method_id, effect_scale = "OR", diag = NULL) {
   statement <- rare_method_statement(method_id, effect_scale)
+  cc_note   <- .rare_cc_note(method_id, effect_scale)
   if (is.na(statement)) {
     statement <- paste0(
       "The pooled estimate rated below comes from the rare-event workflow, ",
@@ -1691,8 +1553,9 @@ RESPONDER_P0_DEFAULT <- 0.20
     # Core GRADE says nothing about continuity corrections, and that is
     # precisely why this has to be said: a 0.5 added to each cell of a
     # zero-event study biases the estimate toward the null, and its ABSENCE
-    # leaves no trace anywhere in the output.
-    .config_note(PMA_RARE_NO_CC_NOTE),
+    # leaves no trace anywhere in the output. Which of the two happened is read
+    # off the method, since the suite holds both kinds.
+    if (!is.na(cc_note)) .config_note(cc_note),
     .config_note(
       "Change the method in Step 2, where the sensitivity suite and its ",
       "forest plot are. It is recorded on this outcome and travels into the ",
@@ -1834,21 +1697,10 @@ RESPONDER_P0_DEFAULT <- 0.20
   )
 }
 
-# Live equivalent-effect display for the absolute mode. Shows BOTH
-# directions; the caller emboldens the one that is exact.
-#
-# It used to spell the conversion out underneath as well - a paragraph naming
-# the symmetric log band and the side it was applied on, and a second one
-# deriving the mirrored value on the other side. Both are gone: the two lines
-# below already show what the threshold becomes in each direction, which is
-# the thing a reviewer reads this block for, and the derivation behind them is
-# not a decision anyone makes here.
-#
-# `caveat` survives that deletion because it is not part of the derivation. It
-# fires only when the requested direction could NOT be honoured, and an app
-# that quietly converts on the opposite side to the one the pooled effect lies
-# is exactly the silent exit this codebase does not allow.
-.equiv_lines <- function(eq, dir = NULL, per = STEP3_PER_DEFAULT) {
+# Live equivalent-effect display for the absolute mode: what the threshold
+# becomes in each direction, which is the thing a reviewer reads this block
+# for. Both lines are the bounds the rating uses.
+.equiv_lines <- function(eq, per = STEP3_PER_DEFAULT) {
   sm <- eq$sm
   .lbl <- function(p) step3_per_label(1000 * p, per)
   up <- sprintf("Increase: %s -> %s, equivalent %s %.3f",
@@ -1857,10 +1709,8 @@ RESPONDER_P0_DEFAULT <- 0.20
     sprintf("Decrease: %s -> %s, equivalent %s %.3f",
             .lbl(eq$p0), .lbl(eq$p1_dn), sm, eq$ratio_dn)
   } else {
-    "Decrease: not shown - the threshold exceeds the control-group risk."
+    paste0("Decrease: none - the threshold is not smaller than the ",
+           "control-group risk, so no decrease can reach it.")
   }
-  if (is.null(dir) || is.na(dir$caveat)) {
-    return(list(up = up, dn = dn, caveat = character()))
-  }
-  list(up = up, dn = dn, caveat = dir$caveat)
+  list(up = up, dn = dn)
 }

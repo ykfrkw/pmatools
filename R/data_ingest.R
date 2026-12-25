@@ -131,7 +131,10 @@ ingest_data <- function(data,
     ","
   }
   utils::read.table(text = txt, sep = sep, header = TRUE,
-                    stringsAsFactors = FALSE, na.strings = c("", "NA", "."))
+                    stringsAsFactors = FALSE, na.strings = c("", "NA", "."),
+                    # As read.csv(): an apostrophe (O'Brien) is a letter, not
+                    # an opening quote, and a # does not start a comment.
+                    quote = "\"", comment.char = "")
 }
 
 # --------------------------------------------------------------------------
@@ -209,6 +212,18 @@ ingest_data <- function(data,
                       "mean_e", "mean_c",
                       "sd_e", "sd_c")
   extra_cols <- setdiff(names(df), canonical_wide)
+  # A wide table can also hold a column named like one of the long columns
+  # built below, typically a total `n`. Copied through, it would replace the
+  # per-arm value, so it is left behind and named.
+  clash <- intersect(extra_cols, c("treat", "n", "event", "mean", "sd"))
+  if (length(clash) > 0L) {
+    rlang::warn(sprintf(
+      paste0("Wide data: column%s %s ignored. The per-arm values come from the ",
+             "_e and _c columns; rename the column to keep it as an extra one."),
+      if (length(clash) > 1L) "s" else "", paste(clash, collapse = ", ")),
+      class = "pmatools_wide_column_clash")
+    extra_cols <- setdiff(extra_cols, clash)
+  }
 
   rows_e <- data.frame(
     studlab = df$studlab,
@@ -372,6 +387,21 @@ detect_column_roles <- function(data) {
         "'arm'/'treatment'/'t')."
       )
     )
+  }
+
+  # One label alone names an arm too: complete the pair by run_ma()'s rule
+  # rather than ignore what the caller asked for.
+  if (xor(is.null(experimental_label), is.null(control_label))) {
+    supplied <- experimental_label %||% control_label
+    if (supplied %in% df$treat) {
+      pair <- .complete_arm_labels(df$treat, experimental_label, control_label)
+      experimental_label <- pair$experimental
+      control_label      <- pair$control
+    } else {
+      rlang::abort(sprintf(
+        "Label(s) not found in treat values: %s. Available: %s.",
+        supplied, paste(unique(df$treat), collapse = ", ")))
+    }
   }
 
   # Tag experimental vs control if requested

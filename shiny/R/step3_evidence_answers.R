@@ -65,8 +65,8 @@ step3_evidence_pubias <- function(k, egger = NULL, unpublished = NULL,
   shift_note <- "reference only"
   if (!is.null(trimfill) && !is.null(meta)) {
     k_imp <- as.integer(length(trimfill$TE) - length(meta$TE))
-    te0 <- suppressWarnings(as.numeric(meta$TE.random)[1L])
-    te1 <- suppressWarnings(as.numeric(trimfill$TE.random)[1L])
+    te0 <- .pooled_te(meta)
+    te1 <- .pooled_te(trimfill)
     if (is.finite(te0) && is.finite(te1)) {
       shown0 <- .ev_num(.ev_display(te0, ratio))
       shown1 <- .ev_num(.ev_display(te1, ratio))

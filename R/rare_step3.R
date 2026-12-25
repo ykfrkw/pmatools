@@ -44,6 +44,28 @@ PMA_RARE_NO_CC_NOTE <- paste0(
   "methods and the corrected ones sit side by side in the Step 2 method table."
 )
 
+# The sentence for the method that actually produced the estimate. The suite
+# also fits corrected methods (REIV_CC, MH_CC, the two TACC fits), and one of
+# them can be the primary; saying "no correction was applied" beside a 0.5
+# correction is worse than saying nothing. What a method does is read from its
+# spec. NA for an id the suite does not know, so no claim is printed.
+.rare_cc_note <- function(method_id, effect_scale = "OR") {
+  if (is.null(method_id) || length(method_id) != 1L || is.na(method_id)) {
+    return(NA_character_)
+  }
+  specs <- c(.rare_method_specs("OR"), .rare_method_specs("RR"))
+  at    <- match(method_id, vapply(specs, `[[`, character(1), "id"))
+  if (is.na(at)) return(NA_character_)
+  zero <- specs[[at]]$zero
+  if (startsWith(zero, "No continuity correction")) return(PMA_RARE_NO_CC_NOTE)
+  sprintf(paste0(
+    "A continuity correction WAS applied to studies with a zero-event cell: ",
+    "%s (%s). The estimate below depends on it; a fixed 0.5 correction in ",
+    "particular biases the pooled estimate toward the null. The ",
+    "correction-free methods sit beside it in the Step 2 method table."),
+    zero, specs[[at]]$label)
+}
+
 # Label for a method id, taken from the specs run_rare_ma() itself fits, so a
 # renamed method cannot end up with two names. Falls back to the id, which is
 # still more informative than dropping the statement.
@@ -95,7 +117,8 @@ rare_method_statement <- function(method_id, effect_scale = "OR") {
 # written once so the sensitivity answer and the rated answer cannot come from
 # two different rules.
 #
-# `thr` is the threshold on the TE scale, always positive; NULL or 0 means the
+# `thr` is the threshold on the TE scale, always positive, with its decrease
+# side attached when that differs (.threshold_band()); NULL or 0 means the
 # threshold is the null, and then the question is whether the interval spans 0.
 #
 # `worse_side` carries the primary's SIDEDNESS as well as its threshold
@@ -117,10 +140,11 @@ rare_method_statement <- function(method_id, effect_scale = "OR") {
   }
   side <- .rare_worse_side(worse_side)
   if (!is.null(side)) {
-    worse <- side * thr
+    worse <- if (side > 0) .thr_upper(thr) else .thr_lower(thr)
     return((lower < worse) && (upper > worse))
   }
-  ((lower < -thr) && (upper > -thr)) || ((lower < thr) && (upper > thr))
+  spans <- function(bound) (lower < bound) && (upper > bound)
+  spans(.thr_lower(thr)) || spans(.thr_upper(thr))
 }
 
 # Normalise a `worse_side` argument to +1 / -1, or NULL for "ask the two-sided

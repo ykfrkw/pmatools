@@ -228,11 +228,18 @@ suggest_threshold <- function(meta_obj) {
 #'   \item RR: \eqn{T = (p_0 + ARD) / p_0}
 #'   \item OR: \eqn{T = odds(p_0 + ARD) / odds(p_0)} with
 #'     \eqn{odds(p) = p / (1 - p)}
-#'   \item HR / RoM: approximated by the RR formula. Caveat: the RR
+#'   \item HR / IRR / RoM: approximated by the RR formula. Caveat: the RR
 #'     approximation for HR is accurate only for low event rates / short
 #'     follow-up; interpret with care.
 #' }
-#' \code{threshold_internal} is then \eqn{\log T}. A ratio threshold below 1
+#' \code{threshold_internal} is then \eqn{\log T}, the increase side. The
+#' decrease side is converted separately, from \eqn{p_0 - ARD}, because it is
+#' NOT \eqn{1 / T}: at \eqn{p_0 = 0.06} and an ARD of 0.05 the two sides are RR
+#' 1.83 and 0.17, while \eqn{1 / 1.83 = 0.55} is a difference of only 0.027.
+#' Both are returned as \code{threshold_bounds}; the lower one is \code{-Inf}
+#' when \eqn{p_0 \le ARD}, since no risk lies that far below the baseline.
+#'
+#' A ratio threshold below 1
 #' (eg, 0.8) is replaced by its reciprocal (1.25), which is the same distance
 #' from the null on the log scale, and \code{threshold_note} says so; a
 #' non-positive ratio threshold is an error. For non-ratio effect
@@ -246,7 +253,7 @@ threshold_to_te_scale <- function(threshold, threshold_scale = "auto", sm = NULL
   if (is.null(threshold) || is.na(threshold)) {
     return(list(threshold_internal = NULL, threshold_kind = NULL,
                 threshold_ard = NULL, threshold_note = NULL,
-                threshold_baseline = NULL))
+                threshold_baseline = NULL, threshold_bounds = NULL))
   }
 
   if (!is.numeric(threshold) || length(threshold) != 1) {
@@ -281,7 +288,8 @@ threshold_to_te_scale <- function(threshold, threshold_scale = "auto", sm = NULL
   # ARD Threshold with a ratio effect measure: convert to the ratio scale at
   # the baseline risk (previously a silent pass-through, which compared a raw
   # ARD against log-ratio TEs).
-  if (scale == "ard" && !is.null(sm) && sm %in% c("OR", "RR", "HR", "RoM")) {
+  if (scale == "ard" && !is.null(sm) &&
+      sm %in% c("OR", "RR", "HR", "IRR", "RoM")) {
     return(.ard_threshold_to_ratio(threshold, sm, threshold_baseline, meta_obj))
   }
 
@@ -304,6 +312,13 @@ threshold_to_te_scale <- function(threshold, threshold_scale = "auto", sm = NULL
     }
   }
 
+  # Zero stays allowed (it is the null threshold); a negative half-width is a
+  # sign slip that every consumer would otherwise read as "no threshold".
+  if (scale != "ratio" && threshold < 0) {
+    rlang::abort(paste0("threshold must be positive (it is treated as a ",
+                        "half-width around null)."))
+  }
+
   threshold_internal <- switch(scale,
     "te_scale" = threshold,
     "ratio"    = log(threshold),
@@ -312,7 +327,8 @@ threshold_to_te_scale <- function(threshold, threshold_scale = "auto", sm = NULL
 
   list(threshold_internal = threshold_internal, threshold_kind = scale,
        threshold_ard = NULL, threshold_note = threshold_note,
-       threshold_baseline = NULL)
+       threshold_baseline = NULL,
+       threshold_bounds = c(-threshold_internal, threshold_internal))
 }
 
 #' Convert an absolute risk difference Threshold to the log-ratio scale
@@ -374,21 +390,35 @@ threshold_to_te_scale <- function(threshold, threshold_scale = "auto", sm = NULL
     ))
   }
 
-  t_ratio <- if (identical(sm, "OR")) {
-    (p1 / (1 - p1)) / (p0 / (1 - p0))
-  } else {
-    # RR exact; HR and RoM approximated as RR (see Details / caveat).
-    p1 / p0
+  to_ratio <- function(p) {
+    if (identical(sm, "OR")) {
+      (p / (1 - p)) / (p0 / (1 - p0))
+    } else {
+      # RR exact; HR, IRR and RoM approximated as RR (see Details / caveat).
+      p / p0
+    }
   }
+  t_ratio <- to_ratio(p1)
+  # Compared with a tolerance: 0.05 - 0.05 written as decimals need not be 0.
+  p1_down <- p0 - ard
+  t_down  <- if (p1_down > 1e-12) to_ratio(p1_down) else 0
 
-  approx_str <- if (sm %in% c("HR", "RoM")) {
+  approx_str <- if (sm %in% c("HR", "IRR", "RoM")) {
     sprintf("; %s approximated as RR", sm)
   } else {
     ""
   }
   note <- sprintf(
-    "Absolute threshold %g per 1000 at baseline risk %g per 1000 (equivalent %s %.2f%s)",
-    1000 * ard, 1000 * p0, sm, t_ratio, approx_str
+    paste0("Absolute threshold %g per 1000 at baseline risk %g per 1000 ",
+           "(equivalent %s %.2f for an increase, %s%s)"),
+    1000 * ard, 1000 * p0, sm, t_ratio,
+    if (t_down > 0) {
+      sprintf("%.2f for a decrease", t_down)
+    } else {
+      paste0("none for a decrease: the baseline risk is not larger than the ",
+             "threshold, so no decrease can reach it")
+    },
+    approx_str
   )
 
   list(
@@ -396,6 +426,7 @@ threshold_to_te_scale <- function(threshold, threshold_scale = "auto", sm = NULL
     threshold_kind     = "ard",
     threshold_ard      = ard,
     threshold_note     = note,
-    threshold_baseline = p0
+    threshold_baseline = p0,
+    threshold_bounds   = c(log(t_down), log(t_ratio))
   )
 }

@@ -237,7 +237,14 @@ export_bundle.meta <- function(x,
   # 1. data_long.csv
   if ("data" %in% include) {
     if (is.null(data)) {
-      data <- .reconstruct_long_from_ma(ma)
+      # A low-RoB refit holds only the studies it kept. The script repeats the
+      # rating from the start, so it needs every study.
+      data <- .reconstruct_long_from_ma(
+        if (isTRUE(grade$rob_refit) && .same_analysis_set(ma, grade$meta)) {
+          grade$meta_full
+        } else {
+          ma
+        })
     }
     if (!is.null(data)) {
       csv_path <- file.path(work_dir, "data_long.csv")
@@ -463,8 +470,19 @@ export_bundle.meta <- function(x,
 # Reconstruct canonical long format from a meta object (best effort)
 # --------------------------------------------------------------------------
 .reconstruct_long_from_ma <- function(ma) {
+  if (is.null(ma$studlab)) return(NULL)
+  long <- .long_rows_from_ma(ma)
+  # run_ma() has no `exclude =`, so a study left out of the pool has to be left
+  # out of the data as well, or the script would pool it.
+  excluded <- .excluded_studies(ma)
+  if (!is.null(long) && any(excluded) && nrow(long) == 2L * length(excluded)) {
+    long <- long[!rep(excluded, 2L), , drop = FALSE]
+  }
+  long
+}
+
+.long_rows_from_ma <- function(ma) {
   studlab <- ma$studlab
-  if (is.null(studlab)) return(NULL)
 
   if (!is.null(ma$event.e) && !is.null(ma$event.c)) {
     e <- data.frame(studlab = studlab, treat = "experimental",
@@ -770,6 +788,15 @@ export_bundle.meta <- function(x,
   # not a grade_meta() argument can never answer for one that is. Reject those
   # names outright rather than dropping them.
   .check_grade_arg_names(grade_args)
+  # Anything the caller did not route through grade_args is taken from the call
+  # that produced the rating, which the object records. Without it a bundle
+  # exported without grade_args silently dropped every manual override and the
+  # whole risk-of-bias vector.
+  recorded   <- grade$supplied_args %||% list()
+  recorded   <- recorded[setdiff(names(recorded),
+                                 c(names(grade_args), "indirectness_subdomains",
+                                   "outcome_name", "outcome_type"))]
+  grade_args <- c(grade_args, recorded)
 
   outcome_type_ma <- if (!is.null(ma$event.e)) "binary" else "continuous"
   sm <- .sm_of(ma) %||% (if (outcome_type_ma == "binary") "OR" else "SMD")
@@ -1345,20 +1372,42 @@ ARG_LIT_ORIGINS <- c("null", "column", "scalar", "vector")
     if (origin == "scalar") {
       v <- spec$value
       if (is.null(v)) return("NULL")
-      if (is.character(v)) return(shQuote(v))
-      if (is.logical(v))   return(as.character(v))
-      if (is.numeric(v))   return(format(v))
+      return(.atomic_lit(v))
     }
-    if (origin == "vector") {
-      v <- spec$value
-      return(paste0("c(", paste(if (is.character(v)) shQuote(v) else v,
-                                collapse = ", "), ")"))
-    }
+    if (origin == "vector") return(paste0("c(", paste(.atomic_lit(spec$value),
+                                                      collapse = ", "), ")"))
   }
-  # Plain value fallback
-  if (is.character(spec) && length(spec) == 1) return(shQuote(spec))
-  if (is.numeric(spec)   && length(spec) == 1) return(format(spec))
+  # Plain value, for callers who did not use the origin vocabulary.
+  if (is.atomic(spec) && length(spec) == 1L) return(.atomic_lit(spec))
+  if (is.atomic(spec) && length(spec) > 1L) {
+    lits <- .atomic_lit(spec)
+    nms  <- names(spec)
+    if (!is.null(nms) && all(!is.na(nms) & nzchar(nms))) {
+      lits <- paste(.atomic_lit(nms), "=", lits)
+    }
+    return(paste0("c(", paste(lits, collapse = ", "), ")"))
+  }
   fallback
+}
+
+# Each element of an atomic vector as an R literal. Strings keep the single
+# quotes the rest of the script uses unless they hold a quote or a backslash,
+# where shQuote() would write shell syntax rather than R. Numbers are written
+# to 15 significant digits: a risk rounded to 7 is not the risk that was used.
+.atomic_lit <- function(v) {
+  if (is.factor(v)) v <- as.character(v)
+  out <- if (is.character(v)) {
+    ifelse(grepl("['\\\\\n]", v),
+           vapply(v, function(s) paste(deparse(s, width.cutoff = 500L),
+                                       collapse = ""), character(1)),
+           paste0("'", v, "'"))
+  } else if (is.numeric(v)) {
+    vapply(v, format, character(1), digits = 15)
+  } else {
+    as.character(v)
+  }
+  out[is.na(v)] <- if (is.character(v)) "NA_character_" else "NA"
+  unname(out)
 }
 
 # Render optional run_ma() arm-label arguments (Item: alphabetical-fallback

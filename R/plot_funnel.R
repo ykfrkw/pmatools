@@ -166,11 +166,8 @@ plot_funnel <- function(meta_obj,
   if (k < 10) {
     return(sprintf("Egger's test: not run (k = %d < 10)", k))
   }
-  res <- tryCatch(
-    suppressWarnings(meta::metabias(meta_obj, method.bias = "linreg")),
-    error = function(e) NULL
-  )
-  if (is.null(res) || is.null(res$p.value) || is.na(res$p.value)) {
+  res <- .egger_test(meta_obj)
+  if (is.null(res)) {
     return("Egger's test: failed to run")
   }
   if (!is.null(res$statistic) && !is.null(res$parameter) &&

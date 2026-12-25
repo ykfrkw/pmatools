@@ -111,7 +111,7 @@ test_that("no dot value reaches grade_meta() or assess_pubias()", {
                       ".indir_grade_args", ".impre_grade_args",
                       ".ois_grade_args", ".pubias_grade_args",
                       ".rare_grade_args",
-                      ".run_grade_with_refit", ".apply_threshold_note",
+                      ".run_grade",
                       ".append_rare_crossing_note", ".apply_pubias_override",
                       ".apply_other_downgrade", ".attach_grade_call_args")
 

@@ -256,13 +256,11 @@
 
   n_not_measured <- 0L
   n_undirected   <- 0L
-  gate_note      <- NULL
 
   # The gate's note (rows it set aside, or rows that kept it shut) goes
   # before the closing "Reference only" so that sentence stays last.
   .out <- function(step, state, reason, delta_star = NA_real_,
-                   se_new = NA_real_, capped = FALSE) {
-    notes <- gate_note
+                   se_new = NA_real_, capped = FALSE, notes = NULL) {
     if (length(notes)) {
       has_tail <- endsWith(reason, .PUBIAS_MISSING_REFERENCE_ONLY)
       body <- if (has_tail) {
@@ -353,15 +351,16 @@
   }
   se_new <- 1 / sqrt(w_tot)
 
-  threshold <- suppressWarnings(as.numeric(threshold_internal %||% 0)[1])
-  if (!is.finite(threshold) || threshold < 0) threshold <- 0
+  has_threshold <- .has_mid(threshold_internal)
+  thr_hi <- if (has_threshold) .thr_upper(threshold_internal) else 0
+  thr_lo <- if (has_threshold) .thr_lower(threshold_internal) else 0
 
   # Which side of the threshold the pooled interval lies on. Same rule
   # before and after, with only the standard error changing.
   .conclusion <- function(te, se) {
     half <- .PUBIAS_MISSING_Z95 * se
-    if (te - half >  threshold) return("above")
-    if (te + half < -threshold) return("below")
+    if (te - half > thr_hi) return("above")
+    if (te + half < thr_lo) return("below")
     "spans"
   }
   conclusion_obs <- .conclusion(te_obs, se_pooled)
@@ -401,8 +400,8 @@
   # green by accident rather than by reasoning.
   .delta_at <- function(bound) (w_tot * bound - w_obs * te_obs) / w_miss
   half_new <- .PUBIAS_MISSING_Z95 * se_new
-  bound_hi <-  (threshold + half_new)
-  bound_lo <- -(threshold + half_new)
+  bound_hi <- thr_hi + half_new
+  bound_lo <- thr_lo - half_new
 
   # The set of delta that LEAVE the conclusion unchanged is an interval,
   # because TE_new is increasing in delta and each conclusion is an interval
@@ -421,99 +420,114 @@
       "whatever they report. ", .PUBIAS_MISSING_REFERENCE_ONLY),
       se_new = se_new))
   }
-  delta_star <- candidates[which.min(abs(candidates - te_obs))]
+  # Nearest first. A pooled interval that spans the threshold has a tipping
+  # point on EACH side, and both are judged: the nearer one can be ruled out by
+  # the direction gate while the farther one is exactly what the suspected
+  # results would report. The dot shows the more serious of the two, and the
+  # nearer one when they tie.
+  candidates <- candidates[order(abs(candidates - te_obs))]
 
-  # ---- Step 5: the direction gate ----------------------------------------
-  sign_obs <- if (te_obs < 0) -1 else 1
-  u_star   <- sign_obs * delta_star
-  # A table of "Not measured" rows alone has nothing to gate on.
-  gate_mechanisms <- mechanisms[in_gate]
-  if (length(gate_mechanisms) &&
-      !.pubias_missing_in_suspected(gate_mechanisms, u = u_star,
-                                    a = abs(te_obs))) {
-    if (n_not_measured > 0L) {
-      gate_note <- sprintf(paste0(
-        "%d missing result%s recorded as not measured %s counted in the ",
-        "tipping value but not in this direction check: RoB-ME does not ",
-        "treat a result that was never measured as selectively unreported."),
-        n_not_measured, if (n_not_measured == 1L) "" else "s",
-        if (n_not_measured == 1L) "is" else "are")
+  .judge <- function(delta_star) {
+    gate_note <- NULL
+
+    # ---- Step 5: the direction gate ----------------------------------------
+    sign_obs <- if (te_obs < 0) -1 else 1
+    u_star   <- sign_obs * delta_star
+    # A table of "Not measured" rows alone has nothing to gate on.
+    gate_mechanisms <- mechanisms[in_gate]
+    if (length(gate_mechanisms) &&
+        !.pubias_missing_in_suspected(gate_mechanisms, u = u_star,
+                                      a = abs(te_obs))) {
+      if (n_not_measured > 0L) {
+        gate_note <- sprintf(paste0(
+          "%d missing result%s recorded as not measured %s counted in the ",
+          "tipping value but not in this direction check: RoB-ME does not ",
+          "treat a result that was never measured as selectively unreported."),
+          n_not_measured, if (n_not_measured == 1L) "" else "s",
+          if (n_not_measured == 1L) "is" else "are")
+      }
+      return(.out(5L, "green", paste0(
+        "The missing results are suspected of lying in one direction, and the ",
+        "value that would change the conclusion lies the other way. Nothing ",
+        "they could plausibly report overturns the result. ",
+        .PUBIAS_MISSING_REFERENCE_ONLY),
+        delta_star = delta_star, se_new = se_new, notes = gate_note))
     }
-    return(.out(5L, "green", paste0(
-      "The missing results are suspected of lying in one direction, and the ",
-      "value that would change the conclusion lies the other way. Nothing ",
-      "they could plausibly report overturns the result. ",
-      .PUBIAS_MISSING_REFERENCE_ONLY),
-      delta_star = delta_star, se_new = se_new))
+
+    # ---- Step 6: magnitude, against the prediction interval ----------------
+    # A fixed cutoff in SMD units was considered and rejected: SMD does not
+    # exist for a binary outcome, so it cannot be the app's one rule. The
+    # prediction interval is already computed, needs no cutoff, and works on
+    # whatever scale the model was fit on. It is conservative in the safe
+    # direction - delta* is the MEAN of m studies but is judged against the
+    # spread of a single one, which errs toward red.
+    ci_lower <- suppressWarnings(as.numeric(ci_lower)[1])
+    ci_upper <- suppressWarnings(as.numeric(ci_upper)[1])
+    if (!is.finite(ci_lower) || !is.finite(ci_upper)) {
+      ci_lower <- te_obs - .PUBIAS_MISSING_Z95 * se_pooled
+      ci_upper <- te_obs + .PUBIAS_MISSING_Z95 * se_pooled
+    }
+
+    inside_ci <- delta_star >= ci_lower && delta_star <= ci_upper
+    inside_pi <- delta_star >= pi_lower && delta_star <= pi_upper
+
+    state <- if (inside_ci) "red" else if (inside_pi) "amber" else "green"
+    wording <- switch(state,
+      red = paste0(
+        "An ordinary missing result changes the conclusion: the value that ",
+        "would overturn it sits inside the pooled 95% confidence interval."),
+      amber = paste0(
+        "A plausible missing result changes the conclusion: the value that ",
+        "would overturn it sits outside the pooled 95% confidence interval ",
+        "but inside the 95% prediction interval."),
+      paste0(
+        "Only a study unlike any observed changes the conclusion: the value ",
+        "that would overturn it lies outside the 95% prediction interval."))
+
+    # The gate stayed shut. If the directed rows alone would have opened it,
+    # the undirected rows are the whole reason, and the reviewer can fix that
+    # by recording why each result is missing.
+    directed <- gate_mechanisms[gate_mechanisms != "unconstrained"]
+    if (n_undirected > 0L && length(directed) &&
+        !.pubias_missing_in_suspected(directed, u = u_star, a = abs(te_obs))) {
+      gate_note <- sprintf(paste0(
+        "%d missing result%s carr%s no suspected direction, which keeps the ",
+        "direction gate from ruling the tipping value out; recording why each ",
+        "result is missing (e.g. \"assumed P > 0.05\") would let it apply."),
+        n_undirected, if (n_undirected == 1L) "" else "s",
+        if (n_undirected == 1L) "ies" else "y")
+    }
+
+    # ---- The "Not measured" cap --------------------------------------------
+    # An outcome that was never assessed cannot have been suppressed for what
+    # it showed (RoB-ME), so its absence is incompleteness rather than bias,
+    # and incompleteness does not earn the strongest warning the tab can give.
+    #
+    # The cap applies only when EVERY missing row is "Not measured". A single
+    # row with any other label is a row whose absence could be selective, and
+    # capping the dot because it shares the table with never-assessed outcomes
+    # would suppress exactly the warning the tab exists to give. "Reported but
+    # data not extractable" - the label auto-seeded onto every NA-effect row,
+    # and therefore the most common one - is deliberately NOT capped: "not
+    # significant, data not shown" is textbook selective reporting and the
+    # label cannot rule it out.
+    capped <- identical(state, "red") && all(mechanisms == "not_measured")
+    if (capped) {
+      state   <- "amber"
+      wording <- paste0(
+        wording, " Capped from red because every missing result is recorded ",
+        "as never measured, which is incompleteness rather than suppression.")
+    }
+
+    .out(6L, state, paste(wording, .PUBIAS_MISSING_REFERENCE_ONLY),
+         delta_star = delta_star, se_new = se_new, capped = capped,
+         notes = gate_note)
   }
 
-  # ---- Step 6: magnitude, against the prediction interval ----------------
-  # A fixed cutoff in SMD units was considered and rejected: SMD does not
-  # exist for a binary outcome, so it cannot be the app's one rule. The
-  # prediction interval is already computed, needs no cutoff, and works on
-  # whatever scale the model was fit on. It is conservative in the safe
-  # direction - delta* is the MEAN of m studies but is judged against the
-  # spread of a single one, which errs toward red.
-  ci_lower <- suppressWarnings(as.numeric(ci_lower)[1])
-  ci_upper <- suppressWarnings(as.numeric(ci_upper)[1])
-  if (!is.finite(ci_lower) || !is.finite(ci_upper)) {
-    ci_lower <- te_obs - .PUBIAS_MISSING_Z95 * se_pooled
-    ci_upper <- te_obs + .PUBIAS_MISSING_Z95 * se_pooled
-  }
-
-  inside_ci <- delta_star >= ci_lower && delta_star <= ci_upper
-  inside_pi <- delta_star >= pi_lower && delta_star <= pi_upper
-
-  state <- if (inside_ci) "red" else if (inside_pi) "amber" else "green"
-  wording <- switch(state,
-    red = paste0(
-      "An ordinary missing result changes the conclusion: the value that ",
-      "would overturn it sits inside the pooled 95% confidence interval."),
-    amber = paste0(
-      "A plausible missing result changes the conclusion: the value that ",
-      "would overturn it sits outside the pooled 95% confidence interval ",
-      "but inside the 95% prediction interval."),
-    paste0(
-      "Only a study unlike any observed changes the conclusion: the value ",
-      "that would overturn it lies outside the 95% prediction interval."))
-
-  # The gate stayed shut. If the directed rows alone would have opened it,
-  # the undirected rows are the whole reason, and the reviewer can fix that
-  # by recording why each result is missing.
-  directed <- gate_mechanisms[gate_mechanisms != "unconstrained"]
-  if (n_undirected > 0L && length(directed) &&
-      !.pubias_missing_in_suspected(directed, u = u_star, a = abs(te_obs))) {
-    gate_note <- sprintf(paste0(
-      "%d missing result%s carr%s no suspected direction, which keeps the ",
-      "direction gate from ruling the tipping value out; recording why each ",
-      "result is missing (e.g. \"assumed P > 0.05\") would let it apply."),
-      n_undirected, if (n_undirected == 1L) "" else "s",
-      if (n_undirected == 1L) "ies" else "y")
-  }
-
-  # ---- The "Not measured" cap --------------------------------------------
-  # An outcome that was never assessed cannot have been suppressed for what
-  # it showed (RoB-ME), so its absence is incompleteness rather than bias,
-  # and incompleteness does not earn the strongest warning the tab can give.
-  #
-  # The cap applies only when EVERY missing row is "Not measured". A single
-  # row with any other label is a row whose absence could be selective, and
-  # capping the dot because it shares the table with never-assessed outcomes
-  # would suppress exactly the warning the tab exists to give. "Reported but
-  # data not extractable" - the label auto-seeded onto every NA-effect row,
-  # and therefore the most common one - is deliberately NOT capped: "not
-  # significant, data not shown" is textbook selective reporting and the
-  # label cannot rule it out.
-  capped <- identical(state, "red") && all(mechanisms == "not_measured")
-  if (capped) {
-    state   <- "amber"
-    wording <- paste0(
-      wording, " Capped from red because every missing result is recorded ",
-      "as never measured, which is incompleteness rather than suppression.")
-  }
-
-  .out(6L, state, paste(wording, .PUBIAS_MISSING_REFERENCE_ONLY),
-       delta_star = delta_star, se_new = se_new, capped = capped)
+  judged   <- lapply(candidates, .judge)
+  severity <- match(vapply(judged, `[[`, character(1), "state"),
+                    c("green", "amber", "red"))
+  judged[[which.max(severity)]]
 }
 
 # The dot itself. One line, so that the app has one call site and the rich

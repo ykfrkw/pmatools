@@ -28,7 +28,9 @@ rare_event_diagnostics <- function(x,
 #'
 #' @param data Canonical long-format binary data.
 #' @param effect_scale \code{"OR"} (recommended) or \code{"RR"}.
-#' @param primary_method Optional method id to force as primary.
+#' @param primary_method Optional method id to force as primary. An id that is
+#'   not in the suite for \code{effect_scale} aborts; one that yields no usable
+#'   estimate falls back to another method with a warning.
 #' @param random,common Logical model flags.
 #' @param method.tau Between-study variance estimator for methods that use it.
 #'   One of \code{"REML"} (default), \code{"PM"}, \code{"DL"}, \code{"SJ"},
@@ -72,7 +74,21 @@ run_rare_ma <- function(data,
   })
   names(fits) <- vapply(specs, `[[`, character(1), "id")
 
-  ok <- vapply(fits, function(z) inherits(z$meta, "meta"), logical(1))
+  # Usable means an estimate with an interval. A fit object can come back
+  # without either (one arm with no events under a method that adds no
+  # correction), and such a method must not be picked as the primary.
+  ok <- vapply(fits, function(z) {
+    inherits(z$meta, "meta") &&
+      all(is.finite(unlist(.rare_extract_estimate(z$meta)[
+        c("estimate", "ci_low", "ci_high")])))
+  }, logical(1))
+  if (!is.null(primary_method) &&
+      (length(primary_method) != 1L || !primary_method %in% names(fits))) {
+    rlang::abort(sprintf(
+      "primary_method = '%s' is not a %s-scale method. Use one of: %s.",
+      paste(primary_method, collapse = ", "), effect_scale,
+      paste(names(fits), collapse = ", ")))
+  }
   if (is.null(primary_method)) {
     primary_method <- if (effect_scale == "OR" && isTRUE(ok[["BB_CR"]])) {
       "BB_CR"
@@ -82,9 +98,21 @@ run_rare_ma <- function(data,
       names(ok)[which(ok)[1]]
     }
   }
-  if (length(primary_method) != 1 || !primary_method %in% names(fits) ||
-      !isTRUE(ok[[primary_method]])) {
-    primary_method <- names(ok)[which(ok)[1]]
+  if (is.na(primary_method) || !isTRUE(ok[[primary_method]])) {
+    # Which method produced the headline estimate is a decision, so a forced
+    # change of it is announced. When nothing at all can be estimated, the
+    # first method that returned a fit keeps its place, so that the caller
+    # still has the arm data to report.
+    fitted   <- vapply(fits, function(z) inherits(z$meta, "meta"), logical(1))
+    fallback <- names(ok)[c(which(ok), which(fitted))[1]]
+    if (!is.na(primary_method) && !identical(fallback, primary_method)) {
+      rlang::warn(sprintf(
+        "primary_method = '%s' gave no usable estimate (%s); using '%s' instead.",
+        primary_method,
+        fits[[primary_method]]$error %||% "no finite estimate and interval",
+        fallback))
+    }
+    primary_method <- fallback
   }
   primary <- if (length(primary_method) && !is.na(primary_method)) {
     fits[[primary_method]]$meta
@@ -121,8 +149,9 @@ run_rare_ma <- function(data,
 #' @param x A \code{pma_rare_meta} object from \code{\link{run_rare_ma}}.
 #' @param title Optional title.
 #' @param xlim Optional x-axis limits on the back-transformed scale.
-#' @param threshold_lines Optional positive log-scale threshold. Drawn at
-#'   exp(-threshold) and exp(threshold).
+#' @param threshold_lines Optional positive log-scale threshold, drawn at
+#'   exp(-threshold) and exp(threshold), or its two sides c(lower, upper) on
+#'   the log scale.
 #' @param favors_left,favors_right Optional labels shown on the left and right
 #'   of the x-axis.
 #' @param ... Additional arguments passed to \code{\link[meta]{forest}}.
@@ -213,11 +242,8 @@ plot_rare_sensitivity_forest <- function(x,
   if (!is.null(favors_right) && nzchar(favors_right)) {
     args$label.right <- favors_right
   }
-  if (!is.null(threshold_lines) && is.numeric(threshold_lines) &&
-      length(threshold_lines) == 1 && is.finite(threshold_lines) &&
-      threshold_lines > 0) {
-    args$xline <- c(exp(-threshold_lines), exp(threshold_lines))
-  }
+  line_at <- .threshold_line_positions(threshold_lines, is_ratio = TRUE)
+  if (length(line_at)) args$xline <- line_at
   # meta::forest() is grid-based, so an mtext() note either errors on a
   # fresh device or overprints the plot at stale base coordinates. Pass the
   # note as text.addline1 so meta reserves a row for it below the plot, and
@@ -369,7 +395,7 @@ plot_rare_sensitivity_forest <- function(x,
     return(list(
       list(id = "MH_no_cc_RR", label = "MH exact, no CC (RR)",
            method = "MH", sm = "RR", incr = 0, method.incr = "only0",
-           MH.exact = TRUE, allstudies = TRUE,
+           MH.exact = TRUE, allstudies = TRUE, common = TRUE, random = FALSE,
            zero = "No continuity correction"),
       list(id = "IV_TACC_RR", label = "Inverse variance, TACC (RR)",
            method = "Inverse", sm = "RR", incr = "TACC", method.incr = "only0",
