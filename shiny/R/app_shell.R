@@ -3,14 +3,14 @@
 #
 # This file owns the cold-start splash, the global busy indicator (a thin
 # bar and a "Calculating..." pill), the skip link, the header with its tour
-# button, the "Before you start" banner that opens Step 1, and the list of
-# stops the guided tour walks through. Every function here is pure: it takes
-# plain arguments (or none) and returns tags. None of them reads `state`, a
-# meta object or a GRADE object.
+# button, the "Before you start" banner that opens Step 1, the footer's link to
+# the public problem form, and the list of stops the guided tour walks
+# through. Every function here is pure: it takes plain arguments (or none) and
+# returns tags. None of them reads `state`, a meta object or a GRADE object.
 #
 # What reads it: app.R builds its UI from pma_shell_boot(),
 # pma_shell_assets(), pma_skip_link(), pma_splash(), pma_disconnect_notice(),
-# pma_busy_bar(), pma_app_header() and pma_tour_steps(), and
+# pma_busy_bar(), pma_app_header(), pma_report_link() and pma_tour_steps(), and
 # puts pma_intro_banner() above step1_ui() in its step_body switch. The copy
 # comes from EDU_COPY$intro_banner and EDU_COPY$tour (R/educational_copy.R).
 # The behaviour is client-side and lives in www/: shell.js (light theme,
@@ -40,6 +40,10 @@ PMA_MAIN_ID             <- "pma-main"
 # How long the splash waits for the websocket before offering a reload. Read
 # by shell.js from the splash's data attribute, so it is set in one place.
 PMA_SPLASH_SLOW_MS      <- 45000L
+# The public issue form (.github/ISSUE_TEMPLATE/problem.yml). `version` is the
+# id of the form's Version field; GitHub fills it in from the query string.
+PMA_REPORT_FORM_URL     <-
+  "https://github.com/ykfrkw/pmatools/issues/new?template=problem.yml"
 
 # Which element each tour stop points at, and on which wizard step it lives.
 # Names must match EDU_COPY$tour. `target` is a CSS selector list; the tour
@@ -160,6 +164,20 @@ pma_disconnect_notice <- function() {
       "anything not exported or saved in this session will be lost.")),
     pma_reload_button()
   )
+}
+
+# The link to the public problem form. It passes on the pmatools version and
+# nothing else: no data, no settings and no error text leave the app.
+pma_report_url <- function(version = "") {
+  if (!nzchar(version)) return(PMA_REPORT_FORM_URL)
+  paste0(PMA_REPORT_FORM_URL, "&version=",
+         utils::URLencode(version, reserved = TRUE))
+}
+
+pma_report_link <- function(version = "") {
+  htmltools::a(class = "pma-report-link", href = pma_report_url(version),
+               target = "_blank", rel = "noopener",
+               "Report a problem (public, on GitHub)")
 }
 
 # The rotating ring every spinner in the shell uses (splash, busy pill, Run

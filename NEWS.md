@@ -86,6 +86,8 @@ above.
   offered for a ratio of means is its coefficient of variation. Rate
   outcomes saved before this version again if they used an absolute threshold.
 
+* The footer links to a public form for problems. The link carries the version only.
+
 ## Documentation
 
 * `n_remission` and `severity_endpoint_*` in the sample data are **insomnia**

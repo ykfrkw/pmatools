@@ -173,7 +173,8 @@ ui <- bslib::page_fluid(
     # supported way to ask -- the app sources pmatools instead of installing
     # it, so utils::packageVersion() errors here.
     htmltools::span(class = "pma-footer-version",
-                    paste0("pmatools ", pma_pmatools_version()))
+                    paste0("pmatools ", pma_pmatools_version())),
+    pma_report_link(pma_pmatools_version())
   )
 )
 

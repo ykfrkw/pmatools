@@ -2559,6 +2559,12 @@ pmatools/
 
 ---
 
+## Reporting a problem
+
+Use the [problem form](https://github.com/ykfrkw/pmatools/issues/new?template=problem.yml),
+also linked at the bottom of the app. The form is public: do not post patient-level or
+unpublished data. A small made-up CSV file that shows the same problem is the best report.
+
 ## Limitations and future work
 
 ### Parts of Core GRADE that are in scope but not implemented

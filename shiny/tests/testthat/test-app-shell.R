@@ -239,3 +239,26 @@ test_that("the splash offers a reload, and a lost connection is announced", {
   expect_match(js, "shiny:disconnected', disconnected", fixed = TRUE)
   expect_match(js, "pma-splash-slow", fixed = TRUE)
 })
+
+test_that("the footer link opens the problem form and passes on the version only", {
+  url <- pma_report_url("0.13.0")
+  expect_identical(url, paste0(PMA_REPORT_FORM_URL, "&version=0.13.0"))
+  expect_identical(pma_report_url(), PMA_REPORT_FORM_URL)
+  # A stamp such as "0.13.0 (vendored)" must not break the query string.
+  expect_false(grepl("[ ()]", pma_report_url("0.13.0 (vendored)")))
+
+  html <- html_of(pma_report_link("0.13.0"))
+  expect_match(html, 'target="_blank"', fixed = TRUE)
+  expect_match(html, "public", fixed = TRUE)
+  expect_match(app_source(), "pma_report_link(pma_pmatools_version())",
+               fixed = TRUE)
+})
+
+test_that("the problem form exists and its fields match the link", {
+  form_path <- file.path(dirname(PMA_APP_ROOT), ".github", "ISSUE_TEMPLATE",
+                         "problem.yml")
+  skip_if_not(file.exists(form_path), "repo root not next to the app")
+  form <- paste(readLines(form_path, warn = FALSE), collapse = "\n")
+  expect_match(form, "id: version", fixed = TRUE)
+  expect_match(form, "This page is public", fixed = TRUE)
+})

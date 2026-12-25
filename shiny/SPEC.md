@@ -273,7 +273,7 @@ in `www/shell.css` and `www/theme.css`.
   instead of letting it push the header taller; `shell.js` closes any open
   header `<details>` on Esc (focus back to its summary) and on a click outside.
 - **Stepper**: horizontal 4-step indicator under the header. Steps shown as: `1 Data — 2 Meta-analysis — 3 GRADE — 4 Export`. Current step bold + filled circle; completed steps green check; future steps muted.
-- **Footer**: small print "Powered by yukifurukawa.jp/pmatools/", followed by the running pmatools version from `pma_pmatools_version()` (`R/ui_helpers.R`). The version is footer chrome because it belongs to the whole session, not to one step; it was previously reachable only by opening Step 2's "Text results" tab, which is no place to look for the version of the tool you are about to cite.
+- **Footer**: small print "Powered by yukifurukawa.jp/pmatools/", followed by the running pmatools version from `pma_pmatools_version()` (`R/ui_helpers.R`). The version is footer chrome because it belongs to the whole session, not to one step; it was previously reachable only by opening Step 2's "Text results" tab, which is no place to look for the version of the tool you are about to cite. The footer ends with **Report a problem (public, on GitHub)** (`pma_report_link()`), which opens `.github/ISSUE_TEMPLATE/problem.yml` in a new tab with the pmatools version filled in. The link carries the version and nothing else; no data, setting or error text leaves the app.
 
 **embed-height.js skips fixed-position children of `<body>`** when it measures
 the content: the splash, the busy bar, the tour backdrop, Shiny's notification
