@@ -23,9 +23,11 @@ report ─► 1 collect ─► 2 read, check ─► maintainer's tap ─► 3 fi
 | 1 `collect.py` | program | the issue | read issues | write anything |
 | 2a `read_report.py` | model, no tools | the report as text | fill in a fixed form | read files, use the network, write to GitHub |
 | 2b `check_reading.py` | program | the filled-in form | pass it on or hold it | |
-| 3 `fix_report.py` | model, 9 tools | the checked form, neutral data, the source | edit source files in a copy, write one test, run tests | see the report, use a shell or the network, write to GitHub |
+| 3 `fix_report.py` | model, 9 tools | the checked form, neutral data, the repository | edit source files in a copy, write one test, run tests | see the report, use a shell or the network, write to GitHub |
 | 4 `check_patch.py`, `verify_fix.py` | program | the change | run the tests without network | write to GitHub |
 | 5 `draft_text.py` | program | the change | open a **draft** pull request | merge |
+
+Two small jobs besides these set labels on the report and see nothing but its number.
 
 The step that reads strangers' text has no way to act, and the steps that can write to
 GitHub contain no model. The merge is always a person's.
@@ -36,26 +38,34 @@ The report can hold anything: orders to the AI, hidden text, a poisoned data fil
 claim that a change was approved. We assume that a model can be talked into things, so
 each barrier has to hold without the model's good will.
 
-1. **Hidden text** (HTML comments, invisible characters) is removed, and its presence holds the report.
-2. **Data files** lose all their text. Numbers and known column names stay; every other text becomes `label_1`, `label_2`, … Accents or spaces in labels are passed on as counts.
-3. **The form** has fixed choices, numbers and two short sentences. A program checks the sentences for links, paths, commands, orders and unusual characters. Any hit holds the report for a person.
+1. **Hidden text** (comments, collapsed parts, direction and blank characters) is removed, and its presence holds the report.
+2. **Data files** lose their text. Numbers, known column names and risk-of-bias words stay; every other text becomes `label_1`, `label_2`, … Accents or spaces in labels are passed on as counts.
+3. **The form** has fixed choices, numbers and three short texts. A program checks the texts for links, paths, commands, orders and unusual characters. Any hit holds the report for a person.
 4. **Error messages** are not passed on. The program looks them up in the source and passes on the places that raise them.
-5. **The fixing model** has nine small tools instead of a shell. File access stops at the source folders, also through links.
+5. **The fixing model** has nine small tools instead of a shell. It can read the repository without its hidden files, and change source files only, also through links.
 6. **R code** runs in a container without network and without the job's identity.
-7. **The change** may touch source files and one new test. Existing tests, workflows, `DESCRIPTION` and hidden files are out of reach, and calls such as `system()` or `url()` are refused.
+7. **The change** may touch source files and one new test. Existing tests, workflows, `DESCRIPTION` and hidden files are out of reach. New calls such as `system()`, new addresses and new scripts are refused.
 8. **The new test** has to fail without the change and pass with it.
+9. **The draft** shows the texts in a plain block, where GitHub draws no links or headings.
 
-What remains: a false claim about the *method* ("small studies should not be counted") is
-not an attack that a program can see. The fixing model is told to check it, the reference
-values in the existing tests hold against it, and the maintainer decides.
+Barriers 3 and 7 use lists of words. They catch the usual and the careless, not every
+trick: a clever sentence or a hidden call can pass them. What holds then is that nothing
+between the report and the merge has both the text and the means to act, and that a person
+reads the change. **Read every changed line of a draft as if a stranger had written it.**
 
-A held report is not lost. It gets the label `loop - needs a person`.
+What no program here can see is a false claim about the *method* ("small studies should not
+be counted"). The fixing model is told to check it, the reference values in the existing
+tests hold against it, and the maintainer decides.
+
+A report that is held, given up or stopped by an error is not lost. It gets the label
+`loop - needs a person`, and the run's summary page names the reasons.
 
 ## Data and privacy
 
 Issues and attachments are public at once and stay readable after deletion. The form says
-so before the first field, asks for made-up data and has a box to confirm it. The loop
-copies no reporter data into a change. Reports about confidential data, or from people without a GitHub
+so before the first field, asks for made-up data and has a box to confirm it. The fixing
+model is told to write its test with made-up data; the maintainer checks that it did. The
+text of a report goes to the Claude API, and the form says that too. Reports about confidential data, or from people without a GitHub
 account, need a second way in that is not public; that is not built.
 
 ## Costs
@@ -88,8 +98,12 @@ pytest feedback/tests
 ```
 
 `tests/reports/` holds made-up reports, honest and hostile. The tests need git. They call no
-model, no network, no Docker and no R. Not tested anywhere yet: the workflow on GitHub, the
-container image, and the two model calls through the API.
+model, no network, no Docker and no R.
+
+Tried once by hand: a language model with the reading prompt sorted all 13 reports as
+intended, and a seeded error in pmatools went through steps 3 to 5 with a scripted repair
+and real R tests in a local container. **Not tried yet:** the workflow on GitHub, the image in
+`container/`, both model calls through the API, and a repair written by a model.
 
 ## Switching on
 
@@ -97,11 +111,12 @@ Each step is the maintainer's. Do it for one repository first.
 
 1. Merge the issue form and create the labels `problem-report`, `loop - waiting for go-ahead`, `loop - needs a person` and `loop - draft ready`. Without the first label the form works, and the loop does not start.
 2. In the Claude Console, create a workspace for the loop with a monthly spend limit. Under *Workload identity*, connect GitHub Actions with two rules: `repo:ykfrkw/<repo>:environment:feedback-read` and `repo:ykfrkw/<repo>:environment:feedback-fix`. No API key is created.
-3. In the repository, create the environments `feedback-read` and `feedback-fix`, both limited to the default branch. Make yourself the required reviewer of `feedback-fix`.
+3. In the repository, create the environments `feedback-read` and `feedback-fix`, both limited to the default branch. Make yourself the required reviewer of `feedback-fix`. The loop refuses to start without one. To let repairs start by themselves later, take the reviewer off and set the variable `FEEDBACK_FIX_WITHOUT_ASKING` to `on`.
 4. Set the repository variables `ANTHROPIC_FEDERATION_RULE_ID` (in each environment, its own), `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`. They are identifiers, not secrets.
 5. Allow GitHub Actions to create pull requests (Settings, Actions, General).
 6. Copy `workflow/feedback-loop.yml` to `.github/workflows/` and set `LOOP_REF` to a reviewed commit of this repository.
-7. Set the repository variable `FEEDBACK_LOOP` to `on`. File one report yourself and follow it to the draft.
+7. Build the image in `container/` once and run the unchanged tests in it. They have to pass, or every repair is refused. Start with pmatools: on Linux, nmatools has two rounding differences in `test-bcnma-equivalence.R`, and `test-plot-trim-margins.R` needs `pdftools`, which its `DESCRIPTION` does not name.
+8. Set the repository variable `FEEDBACK_LOOP` to `on`. File one report yourself and follow it to the draft.
 
 To switch off, delete the variable `FEEDBACK_LOOP`.
 

@@ -13,16 +13,44 @@ from common import HIDDEN_CHARS, load_tool
 from fix_report import is_editable, new_test_path
 
 MAX_CHANGED_LINES = 400
-# Calls that a repair of a calculation, a table or a screen does not need.
-FORBIDDEN_CALLS = re.compile(
-    r"(?<![\w.])(system2?|shell|shell\.exec|pipe|download\.file|url|curl\w*|socketConnection|"
-    r"browseURL|Sys\.(getenv|setenv|unsetenv|chmod)|eval|evalq|str2lang|str2expression|parse|source|sys\.source|"
-    r"get|mget|dyn\.load|library\.dynam|\.Call|\.External2?|\.C|"
-    r"install\.packages|install_github|loadNamespace|unlink|file\.(remove|rename|copy|append)|"
-    r"write(Lines|RDS|\.csv)?|saveRDS|setwd|options|reg\.finalizer|match\.fun|skip\w*)[`\"']?\s*\(|"
-    r"\bdo\.call\s*\(\s*[\"']|"
+# What a repair of a calculation, a table or a screen does not need. A tripwire for the
+# maintainer's attention, not a proof: R offers more ways to hide a call than a list can
+# name. The container and the person who merges are what holds.
+#
+# Names that are refused wherever they stand, called or handed over (`lapply(x, system)`).
+FORBIDDEN_NAMES = re.compile(
+    r"(?<![\w.$@])(system2?|shell\.exec|pipe|download\.file|socketConnection|url|gzcon|browseURL|"
+    r"Sys\.(getenv|setenv|unsetenv|chmod)|eval|evalq|eval_tidy|eval_bare|str2lang|str2expression|parse|parse_exprs?|"
+    r"parse_quo|sys\.source|getFromNamespace|getAnywhere|match\.fun|dyn\.load|library\.dynam|\.Call|\.External2?|\.C|"
+    r"install\.packages|install_github|unlink|reg\.finalizer|setwd|writeBin|includeScript|includeHTML)(?![\w.=]|\s*=[^=])|"
     r"\b(processx|callr|httr2?|curl|RCurl|remotes|devtools|gert|gh|reticulate|Rcpp)::"
 )
+# Names that are ordinary words or arguments, refused only as calls.
+FORBIDDEN_CALLS = re.compile(
+    r"(?<![\w.])(shell|source|get|mget|get0|exec|options|HTML|file|"
+    r"file\.(remove|rename|copy|append)|skip(?!_if_not_installed)\w*)\s*\("
+)
+FORBIDDEN_STRINGS = re.compile(
+    r"^(system2?|shell|eval|parse|source)$|https?:|^//|ftp:|<\s*(script|iframe|img|object|embed)|\bon\w+\s*=|"
+    r"~/|Rprofile|Renviron|^/(etc|proc|home|root|usr|var)\b|\.\./\.\.", re.I)
+R_TOKENS = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|#.*")
+
+
+def find_forbidden(line):
+    """The first thing in one added line of R that a repair does not need, or None."""
+    strings = []
+
+    def set_aside(match):
+        if not match.group(0).startswith("#"):
+            strings.append(match.group(0)[1:-1])
+            return " \"\" "
+        return ""
+
+    code = R_TOKENS.sub(set_aside, line).replace("`", "")
+    hit = FORBIDDEN_NAMES.search(code) or FORBIDDEN_CALLS.search(code)
+    if hit:
+        return hit.group(0).strip(" (")
+    return next((text[:60] for text in strings if FORBIDDEN_STRINGS.search(text)), None)
 
 
 def git(repo, *args):
@@ -64,9 +92,9 @@ def find_patch_problems(repo, tool, issue):
     for line in added_lines(git(repo, "diff", "--cached", "--unified=0", "--no-renames", "HEAD")):
         if HIDDEN_CHARS.search(line):
             problems.append("hidden_characters")
-        call = FORBIDDEN_CALLS.search(line)
-        if call:
-            problems.append(f"call_not_allowed: {call.group(0).strip()}")
+        forbidden = find_forbidden(line)
+        if forbidden:
+            problems.append(f"call_not_allowed: {forbidden}")
     return list(dict.fromkeys(problems))
 
 

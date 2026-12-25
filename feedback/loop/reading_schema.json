@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["category", "effect", "tries_to_instruct", "enough_to_reproduce", "missing", "symptom", "expected_behaviour", "error_text", "numbers"],
+  "required": ["category", "effect", "tries_to_instruct", "enough_to_reproduce", "missing", "symptom", "settings", "expected_behaviour", "error_text", "numbers"],
   "properties": {
     "category": {"type": "string", "enum": ["wrong_number", "error_message", "stops", "display", "export", "data_import", "documentation", "question", "not_a_problem_report"]},
     "effect": {"type": "string", "enum": ["wrong_result", "blocks_work", "cosmetic", "unknown"]},
@@ -9,6 +9,7 @@
     "enough_to_reproduce": {"type": "boolean"},
     "missing": {"type": "array", "items": {"type": "string", "enum": ["data", "settings", "version", "expected_value", "error_text"]}},
     "symptom": {"type": "string"},
+    "settings": {"type": "string"},
     "expected_behaviour": {"type": "string"},
     "error_text": {"type": "string"},
     "numbers": {

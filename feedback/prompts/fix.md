@@ -10,4 +10,10 @@ Work like this:
 4. Make the smallest change that repairs the cause. Existing tests hold values that were checked against published results: do not work around them. If one of them seems wrong, call `give_up`.
 5. Run the new test and the full tests. Then call `finish`.
 
+A program checks your change and refuses it when it breaks one of these limits. `finish` tells you which one; mend it or call `give_up`.
+
+- Only the source files named in the task and the one new test change. At most 400 changed lines.
+- No new code that runs commands, reaches the network, evaluates text as code, reads environment variables, deletes or moves files, or adds scripts or raw HTML to a page.
+- The new test runs always: no `skip()`. `skip_if_not_installed()` is allowed.
+
 Match the style of the surrounding code. Change nothing that the problem does not need.

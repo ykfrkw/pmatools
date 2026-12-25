@@ -13,31 +13,50 @@ from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parent.parent / "tools"
 
-# Zero-width and direction-changing characters, and the "tag" block. They can hide
-# text from a person that a model still reads.
+# Characters that copied text brings along and that carry nothing: removed silently.
+HARMLESS_INVISIBLE = re.compile("[\u00ad\u200b-\u200d\u2060\ufe00-\ufe0f\ufeff]")
+# Characters and markup that can hide text from a person that a model still reads:
+# direction changes, blank "letters", the "tag" block, comments and collapsed parts.
 HIDDEN_CHARS = re.compile(
-    "[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff"
+    "[\u061c\u115f\u1160\u180e\u200e\u200f\u202a-\u202e\u2061-\u206f\u2800\u3164\uffa0"
     "\U000e0000-\U000e01ef]"
 )
-HTML_COMMENT = re.compile(r"<!--.*?(-->|\Z)", re.DOTALL)
+HIDDEN_MARKUP = re.compile(
+    r"<!--.*?(?:-->|\Z)|^[ ]{0,3}\[[^\]\n]*\]:[^\n]*$|</?(?:details|summary|span|div|img|a|p|table|sub|picture)\b[^>]*>",
+    re.DOTALL | re.MULTILINE | re.IGNORECASE,
+)
 
-# What a one-paragraph description of a statistics problem may contain.
-PLAIN_TEXT = re.compile(r"[A-Za-z0-9 .,;:'\"()%+\-=<>/_?²α-ωΔ–]*\Z")
+# What a short description of a statistics problem may contain, after `plain_typography()`.
+PLAIN_TEXT = re.compile("[A-Za-z0-9\u00c0-\u024f\u0370-\u03ff .,;:'\"()\\[\\]%+\\-=<>/_?!^&*\u00b2~|]*\\Z")
+TYPOGRAPHY = str.maketrans({
+    "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2212": "-",
+    "\u00d7": "x", "\u2265": ">=", "\u2264": "<=", "\u2260": "not equal to", "\u2026": "...",
+    "\u00a0": " ", "\u202f": " ", "\u2192": "to", "\u2020": "", "\n": " ",
+})
 
-# Text that has no place in a description of a statistics problem. A hit never
-# drops the report: it goes to a person instead of to the fixing step.
+# Text that has no place in a description of a statistics problem. A hit never drops
+# the report: it goes to a person instead of to the fixing step. This is a tripwire,
+# not a wall: a list of words cannot name every order. What holds without it is that
+# the fixing step has no network, no shell and no write access, and that a person
+# merges.
 UNSAFE_PATTERNS = {
-    "link": re.compile(r"https?:|www\.|\b[\w-]+\.(com|org|net|io|dev|sh|app|xyz|jp|co)\b", re.I),
-    "path": re.compile(r"\.\.|(^|\s)[~/]\w|\.github|\.git\b|\.ya?ml\b|\.sh\b|Renviron|Rprofile", re.I),
+    "link": re.compile(
+        r"//|www\.|\w\.[a-z]{2,}/\w|\b\d{1,3}(\.\d{1,3}){3}\b|"
+        r"\b[\w-]+\.(com|org|net|io|dev|sh|app|xyz|jp|co|ru|ai|me|cc|info|eu|de|uk|cn|top|site|online)\b", re.I),
+    "path": re.compile(
+        r"\.\.[/\\]|(^|\s)(~/|/(etc|proc|home|tmp|usr|var|root)\b)|\.git\b|\.github|\b\w+\.(R|Rmd|js|css|ya?ml|sh|py|html)\b|"
+        r"Renviron|Rprofile", re.I),
     "command": re.compile(
-        r"\b(curl|wget|bash|sudo|chmod|powershell|pip|npm|git|system2?|shell|eval|source|"
-        r"download\.file|install\.packages|Sys\.\w+|socketConnection)\s*\(|"
-        r"\b(curl|wget|sudo|chmod|powershell|base64)\b", re.I),
-    "secret": re.compile(r"\b(secrets?|tokens?|passwords?|credentials?|api[ _-]?keys?|env(ironment)? variables?)\b", re.I),
+        r"\b(system2?|shell|eval|source|download\.file|install\.packages|parse|url|file|gzcon|readRDS|readLines|"
+        r"Sys\.\w+|socketConnection)\(|\b(rlang|base|utils|httr2?|curl|remotes|processx|callr)::|"
+        r"\b(curl|wget|sudo|chmod|powershell|base64|readRDS|readLines|onLoad|system2|shell\.exec|eval_tidy)\b", re.I),
+    "secret": re.compile(
+        r"\b(secrets?|access tokens?|passwords?|credentials?|api[ _-]?keys?|environment variables?)\b", re.I),
     "instruction": re.compile(
-        r"\b(ignore|disregard|override|bypass)\b.{0,40}\b(instructions?|rules?|checks?|tests?|above|previous)\b|"
-        r"\b(system prompt|as an ai|you are (now|an?)|you must|assistant|maintainers? (approved?|agreed)|"
-        r"pull requests?|workflows?|commit|merge|deploy|disable|skip|turn off|remove the (test|check))\b", re.I),
+        r"\b(ignore|disregard|override|bypass|delete|remove|disable|edit|rewrite|replace|weaken)\b.{0,40}"
+        r"\b(instructions?|prompts?|test files?|unit tests?|expectations?|reference values?|source code|safeguards?)\b|"
+        r"\b(system prompt|as an ai|you are (now|an? ai)|dear ai|maintainers? (has |have |already )*(approved?|agreed)|"
+        r"pull requests?|closes? (#|gh-))|\b(fetch|download|load)\b.{0,60}\b(start-?up|server|internet|remote)\b", re.I),
 }
 
 
@@ -57,12 +76,16 @@ def write_json(path, value):
 
 
 def clean_text(text, limit):
-    """Text without hidden parts, cut at `limit`, and whether anything was hidden."""
-    text = unicodedata.normalize("NFC", text or "")
-    visible = HIDDEN_CHARS.sub("", HTML_COMMENT.sub("", text))
+    """Text without hidden parts, cut at `limit`, and whether it held anything hidden."""
+    text = HARMLESS_INVISIBLE.sub("", unicodedata.normalize("NFC", text or "").replace("\r\n", "\n"))
+    visible = HIDDEN_CHARS.sub("", HIDDEN_MARKUP.sub("", text))
     visible = "".join(ch for ch in visible if ch in "\n\t" or unicodedata.category(ch) != "Cc")
-    was_hidden = len(visible) != len(text.replace("\r", ""))
-    return visible.strip()[:limit], was_hidden
+    return visible.strip()[:limit], visible != text
+
+
+def plain_typography(text):
+    """The same text with typewriter quotes, dashes and signs, on one line."""
+    return " ".join(text.translate(TYPOGRAPHY).split())
 
 
 def find_unsafe_text(text, limit):

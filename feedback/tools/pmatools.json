@@ -12,6 +12,6 @@
   },
   "run_all_tests": [
     ["Rscript", "-e", "testthat::test_local('.', reporter = 'summary', stop_on_failure = TRUE)"],
-    ["Rscript", "shiny/tests/testthat.R"]
+    ["sh", "-c", "Rscript shiny/stage_bundle.R && Rscript shiny/tests/testthat.R"]
   ]
 }

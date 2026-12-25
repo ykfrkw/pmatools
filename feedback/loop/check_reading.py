@@ -11,10 +11,10 @@ import argparse
 import re
 from pathlib import Path
 
-from common import find_unsafe_text, load_tool, read_json, write_json
+from common import find_unsafe_text, load_tool, plain_typography, read_json, write_json
 
 SCHEMA = read_json(Path(__file__).resolve().parent / "reading_schema.json")
-TEXT_LIMITS = {"symptom": 400, "expected_behaviour": 300}
+TEXT_LIMITS = {"symptom": 400, "settings": 400, "expected_behaviour": 300}
 MAX_NUMBERS = 10
 MAX_PLACES = 5
 VALUE = re.compile(r"([<>=]\s?)?[+-]?\d{1,12}([.,]\d{1,12})?([eE][+-]?\d{1,3})?\s?%?\Z")
@@ -65,8 +65,9 @@ def build_brief(snapshot, reading, tool, repo):
         hold.append(reading["category"])
     if not reading["enough_to_reproduce"]:
         hold.append("not_enough_to_reproduce")
+    texts = {key: plain_typography(reading[key]) for key in TEXT_LIMITS}
     for key, limit in TEXT_LIMITS.items():
-        hold.extend(f"{key}_{problem}" for problem in find_unsafe_text(reading[key], limit))
+        hold.extend(f"{key}_{problem}" for problem in find_unsafe_text(texts[key], limit))
     values = [number[side] for number in reading["numbers"] for side in ("shown", "expected")]
     if len(reading["numbers"]) > MAX_NUMBERS or not all(v == "" or VALUE.match(v) for v in values):
         hold.append("numbers_not_plain")
@@ -79,8 +80,7 @@ def build_brief(snapshot, reading, tool, repo):
         effect=reading["effect"],
         screen=snapshot["fields"]["screen"],
         version=snapshot["fields"]["version"],
-        symptom=reading["symptom"],
-        expected_behaviour=reading["expected_behaviour"],
+        **texts,
         error_places=find_error_places(reading["error_text"], repo, tool["source_dirs"]),
         numbers=reading["numbers"],
         data_facts=snapshot["data_facts"],

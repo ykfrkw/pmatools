@@ -14,6 +14,7 @@ import argparse
 import fnmatch
 import json
 import subprocess
+import uuid
 from pathlib import Path
 
 from common import load_tool, read_json, write_json
@@ -53,7 +54,8 @@ def new_test_path(tool, suite, issue):
 
 def run_in_container(repo, image, command, seconds=TEST_SECONDS):
     """`(passed, output)` of one command in a container without network or credentials."""
-    argv = ["docker", "run", "--rm", "--network", "none", "--cap-drop", "ALL",
+    name = f"report-tests-{uuid.uuid4().hex}"
+    argv = ["docker", "run", "--rm", "--name", name, "--network", "none", "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges", "--memory", "6g", "--pids-limit", "512",
             "--volume", f"{Path(repo).resolve()}:/work:ro", "--tmpfs", "/copy:exec,size=2g",
             "--env", "HOME=/tmp", image,
@@ -61,6 +63,7 @@ def run_in_container(repo, image, command, seconds=TEST_SECONDS):
     try:
         done = subprocess.run(argv, capture_output=True, text=True, timeout=seconds, check=False)
     except subprocess.TimeoutExpired:
+        subprocess.run(["docker", "kill", name], capture_output=True, check=False)
         return False, "The tests did not finish in time."
     return done.returncode == 0, (done.stdout + done.stderr)[-MAX_ANSWER_CHARS:]
 
@@ -70,10 +73,11 @@ def new_test_command(tool, suite, issue):
     return [part.replace("{test}", path) for part in tool["run_one_test"][suite]]
 
 
-def build_tools(repo, tool, brief, data_path, run):
+def build_tools(repo, tool, brief, data_path, run, find_problems):
     """The model's tools as plain functions, and the dict the outcome ends up in.
 
-    `run(command)` returns `(passed, output)`; the tests pass a stand-in for it.
+    `run(command)` returns `(passed, output)`. `find_problems()` lists the limits that
+    the edits break, so that the model hears of them while it can still act.
     """
     repo = Path(repo).resolve()
     issue = brief["issue"]
@@ -188,9 +192,12 @@ def build_tools(repo, tool, brief, data_path, run):
         """Hand the repair over. Call it once, after the tests have passed.
 
         Args:
-            cause: Why the program was wrong, in at most three plain sentences.
-            change: What you changed and which results of users change, in at most three plain sentences.
+            cause: Why the program was wrong, in at most three plain sentences. No code, links or file names.
+            change: What you changed and which results of users change, in the same way.
         """
+        problems = find_problems()
+        if problems:
+            return "Not handed over. The change breaks these limits:\n" + "\n".join(problems)
         outcome.update(result="fixed", cause=cause, change=change)
         return "Handed over. Stop here."
 
@@ -218,13 +225,13 @@ def build_task(brief, tool):
     encoded = json.dumps(brief, ensure_ascii=False, indent=1).replace("<", "\\u003c")
     return (f"<brief>\n{encoded}\n</brief>\n\n"
             f"Files you may change: {', '.join(tool['may_edit'])}\n"
-            f"Test suites: {', '.join(tool['new_test'])}")
+            f"Suites for the new test: {', '.join(tool['new_test'])}")
 
 
-def fix_report(brief, tool, repo, data_path, client, run):
+def fix_report(brief, tool, repo, data_path, client, run, find_problems):
     from anthropic import beta_tool
 
-    functions, outcome = build_tools(repo, tool, brief, data_path, run)
+    functions, outcome = build_tools(repo, tool, brief, data_path, run, find_problems)
     runner = client.beta.messages.tool_runner(
         model=MODEL,
         max_tokens=MAX_TOKENS,
@@ -242,6 +249,7 @@ def fix_report(brief, tool, repo, data_path, client, run):
 
 def main():
     import anthropic
+    from check_patch import find_patch_problems, git
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", required=True)
@@ -254,8 +262,14 @@ def main():
     brief = read_json(args.brief)
     if brief["status"] != "ready":
         raise SystemExit("The brief is on hold.")
-    note = fix_report(brief, load_tool(args.tool), args.repo, args.data, anthropic.Anthropic(),
-                      lambda command: run_in_container(args.repo, args.image, command))
+    tool = load_tool(args.tool)
+
+    def find_problems():
+        git(args.repo, "add", "--all")
+        return find_patch_problems(args.repo, tool, brief["issue"])
+
+    note = fix_report(brief, tool, args.repo, args.data, anthropic.Anthropic(),
+                      lambda command: run_in_container(args.repo, args.image, command), find_problems)
     write_json(args.out, note)
     print(f"result={note['result']}")
 

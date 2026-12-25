@@ -26,7 +26,7 @@ FIELDS = {
     "Data file that shows the problem": "data",
     "Version": "version",
 }
-ATTACHMENT = re.compile(r"https://github\.com/user-attachments/files/\d{1,12}/[\w.-]{1,100}\.csv\b")
+ATTACHMENT = re.compile(r"https://github\.com/user-attachments/(?:files|assets)/[\w.%/-]{1,200}")
 DOWNLOAD_HOSTS = ("github.com", "githubusercontent.com")
 
 
@@ -87,10 +87,13 @@ def build_snapshot(issue, tool, fetch=download):
     fields["version"] = version.group(0) if version else ""
 
     csv_text, facts = None, None
-    links = ATTACHMENT.findall(answers.get("data", ""))
-    if links:
+    links = [link for key in ("data", "steps", "happened") for link in ATTACHMENT.findall(answers.get(key, ""))]
+    tables = [link for link in links if link.lower().endswith((".csv", ".txt"))]
+    if links and not tables:
+        facts = {"unreadable": "attachment_is_not_a_csv_file"}
+    elif tables:
         try:
-            csv_text, facts = clean_csv(fetch(links[0]), tool["data_columns"])
+            csv_text, facts = clean_csv(fetch(tables[0]), tool["data_columns"])
         except UnreadableData as error:
             facts = {"unreadable": str(error)}
         except (ValueError, OSError):  # library errors may quote the address or the file

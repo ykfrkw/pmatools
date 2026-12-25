@@ -23,9 +23,10 @@ on:
 permissions: {}
 
 concurrency:
-  # Per report: a run that waits for the maintainer must not hold up the next report.
+  # Per report: a run that waits for the maintainer must not hold up the next report,
+  # and starting the same report again replaces the waiting run.
   group: feedback-loop-${{ github.event.issue.number || inputs.issue }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   TOOL: ${{ github.event.repository.name }}
@@ -45,9 +46,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: read # to look up the protection of the environment
       contents: read
       issues: read
     steps:
+      - name: Stop when nobody stands before the repair
+        if: vars.FEEDBACK_FIX_WITHOUT_ASKING != 'on'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/environments/feedback-fix" \
+            --jq '.protection_rules[].type' | grep -qx required_reviewers
       - &loop
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,7 +82,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" > issue.json
           env -u GH_TOKEN python3 loop/feedback/loop/collect.py --tool "$TOOL" --issue-json issue.json --out snapshot
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: snapshot, path: snapshot, retention-days: 7 }
+        with: { name: snapshot, path: snapshot, retention-days: 45 }
 
   read:
     needs: collect
@@ -97,7 +106,7 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
       - &sdk
-        run: python -m pip install --quiet -r loop/feedback/requirements.txt
+        run: python -m pip install --quiet --require-hashes -r loop/feedback/requirements.txt
       - name: Read the report
         env: &claude
           ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
@@ -114,21 +123,24 @@ jobs:
           mkdir brief
           python loop/feedback/loop/check_reading.py --tool "$TOOL" --snapshot snapshot/snapshot.json \
             --reading reading.json --repo tool --out brief/brief.json >> "$GITHUB_OUTPUT"
+          # What the maintainer reads before the tap. The checked brief holds no backtick,
+          # so it cannot leave the code block.
+          { echo "### Report #$ISSUE"; echo '```json'; cat brief/brief.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: brief, path: brief, retention-days: 30 }
+        with: { name: brief, path: brief, retention-days: 45 }
 
-  sort:
+  waiting:
     needs: read
+    if: needs.read.outputs.status == 'ready'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       issues: write
     steps:
-      - name: Label the report
+      - name: Label the report as waiting
         env:
           GH_TOKEN: ${{ github.token }}
-          LABEL: ${{ needs.read.outputs.status == 'ready' && 'loop - waiting for go-ahead' || 'loop - needs a person' }}
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=$LABEL" --silent
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=loop - waiting for go-ahead" --silent
 
   fix:
     needs: read
@@ -156,7 +168,7 @@ jobs:
         name: Build the container for R
         run: |
           mkdir image
-          cp loop/feedback/container/Dockerfile image/
+          cp loop/feedback/container/Dockerfile loop/feedback/container/install.R image/
           cp tool/DESCRIPTION image/package.dcf
           [ ! -f tool/shiny/DESCRIPTION ] || cp tool/shiny/DESCRIPTION image/app.dcf
           docker build --quiet --tag report-tests image
@@ -204,7 +216,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      issues: write
     steps:
       - *loop
       - *repair
@@ -227,4 +238,21 @@ jobs:
           git push --quiet origin "$branch"
           gh pr create --draft --base "$BASE" --head "$branch" \
             --title "$(cat ../text/title.txt)" --body-file ../text/body.md
-          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=loop - draft ready" --silent
+
+  # Runs however the others ended, so that no report is left without an answer to
+  # "whose turn is it?".
+  label:
+    needs: [collect, read, waiting, fix, verify, draft]
+    if: always() && needs.collect.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Label the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ needs.draft.result == 'success' && 'loop - draft ready' || 'loop - needs a person' }}
+        run: |
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels/loop%20-%20waiting%20for%20go-ahead" --silent || true
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=$LABEL" --silent
