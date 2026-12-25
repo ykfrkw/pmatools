@@ -1,4 +1,11 @@
-"outcome","max_abs_diff_meta","max_abs_diff_metafor"
-"Depression remission",0,1.06581410364015e-14
-"Depression response",0,1.4210854715202e-14
-"Depression severity (SMD)",0,0.213465909111477
+"outcome","implementation","estimate","lower","upper","tau2","i2"
+"Depression response","meta (direct call)",0,0,0,0,0
+"Depression response","metafor::rma",2.22044604925031e-16,0,4.44089209850063e-16,2.77555756156289e-17,2.1316282072803e-14
+"Depression severity","meta (direct call)",0,0,0,0,0
+"Depression severity","metafor::rma",0.000776351970181999,0.00102795553575419,0.000524748404609809,0.000509383654091963,0.094294959269007
+"Depression severity","metafor::rma (vtype UB)",1.11022302462516e-16,3.33066907387547e-16,1.11022302462516e-16,0,1.4210854715202e-14
+"Insomnia remission","meta (direct call)",0,0,0,0,0
+"Insomnia remission","metafor::rma",0,0,0,5.55111512312578e-17,1.06581410364015e-14
+"Insomnia severity","meta (direct call)",0,0,0,0,0
+"Insomnia severity","metafor::rma",0.0013662906251225,0.00165656677474213,0.00107601447550276,0.00110291874677179,0.213465909106063
+"Insomnia severity","metafor::rma (vtype UB)",1.11022302462516e-16,0,2.22044604925031e-16,0,0

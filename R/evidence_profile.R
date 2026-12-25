@@ -48,7 +48,13 @@ evidence_profile <- function(grade,
 
   if (is.null(study_design) || !nzchar(study_design)) {
     sd <- grade$study_design %||% "RCT"
-    study_design <- if (toupper(sd) == "RCT") "randomized trials" else sd
+    study_design <- if (toupper(sd) == "RCT") {
+      "randomized trials"
+    } else if (tolower(sd) %in% c("obs", "observational")) {
+      "non-randomized studies"
+    } else {
+      sd
+    }
   }
 
   d <- grade$domain_assessments
@@ -151,7 +157,12 @@ evidence_profile <- function(grade,
 
   total_auto_dg <- sum(d$downgrade %||% 0)
   effective_dg  <- total_auto_dg + min(0L, user_dg)
-  cert_score   <- max(1L, 4L + effective_dg)
+  # Same starting point as grade_meta(): the score of the starting quality, not
+  # always High. An observational body starts at Low, and a table that started
+  # it at High printed a certainty the rating never reached.
+  start_score  <- match(tolower(grade$starting_quality %||% "High"),
+                        c("very low", "low", "moderate", "high"))
+  cert_score   <- min(4L, max(1L, as.integer(start_score + effective_dg)))
   cert_label   <- c("Very Low", "Low", "Moderate", "High")[cert_score]
   cert_symbol  <- CERTAINTY_SYMBOLS_UNICODE[[cert_label]] %||% ""
   cert_str     <- paste0(cert_symbol, " ", cert_label)

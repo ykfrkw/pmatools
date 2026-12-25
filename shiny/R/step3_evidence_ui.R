@@ -151,11 +151,14 @@ step3_number_line_scale <- function(v) {
   right <- STEP3_NUMBER_LINE_PX[["right"]]
   lab <- function(val) formatC(val, digits = 2, format = "f")
   band <- v$band
+  # A band whose lower side is 0 on a log axis (no decrease can reach an
+  # absolute threshold) runs off the left edge.
+  band_from <- if (length(band)) max(min(band), scale$domain[1L])
   # The CI sits on the axis row, so it reads as a stretch of the same line.
   marks <- list(
     if (length(band) == 2L) htmltools::tags$rect(
-      class = "pma-ev-band", x = .ev_r(x(min(band))), y = "14",
-      width = .ev_r(x(max(band)) - x(min(band))), height = "30"),
+      class = "pma-ev-band", x = .ev_r(x(band_from)), y = "14",
+      width = .ev_r(x(max(band)) - x(band_from)), height = "30"),
     htmltools::tags$line(class = "pma-ev-axis", x1 = left, x2 = right,
                          y1 = "44", y2 = "44"),
     htmltools::tags$line(class = "pma-ev-null", x1 = .ev_r(x(v$null)),

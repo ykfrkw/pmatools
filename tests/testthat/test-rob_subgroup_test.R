@@ -393,7 +393,7 @@ test_that("the bundled analysis.R replays the manual answers", {
                                        recursive = TRUE)), collapse = "\n")
   expect_match(script, "rob_substantial_difference = TRUE", fixed = TRUE)
   expect_match(script, "rob_dominated           = NULL", fixed = TRUE)
-  expect_match(script, "rob_flowchart_rationale = \"Clinically different.\"",
+  expect_match(script, "rob_flowchart_rationale = 'Clinically different.'",
                fixed = TRUE)
   expect_match(script, "rob_subgroup_alpha      = 0.05", fixed = TRUE)
   expect_match(script, "plot_forest(g$meta,", fixed = TRUE)

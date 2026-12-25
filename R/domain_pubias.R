@@ -182,6 +182,33 @@
 }
 
 # --------------------------------------------------------------------------
+# Egger's regression test on the studies in the pool
+#
+# Run on the study estimates and standard errors rather than on the fitted
+# object: meta::metabias() returns no single p value for an object with
+# subgroups and errors on some fits with zero cells, although the test needs
+# nothing but the two vectors. The regression itself is still {meta}'s.
+#
+# Returns the htest-like object (statistic, parameter, p.value), or NULL when
+# it cannot be computed. The k >= 10 rule is the caller's.
+# --------------------------------------------------------------------------
+.egger_test <- function(meta_obj) {
+  te   <- as.numeric(meta_obj$TE)
+  se   <- as.numeric(meta_obj$seTE)
+  if (length(te) != length(se)) return(NULL)
+  keep <- is.finite(te) & is.finite(se) & se > 0
+  excluded <- .excluded_studies(meta_obj)
+  if (length(excluded) == length(keep)) keep <- keep & !excluded
+  if (sum(keep) < 3L) return(NULL)
+  res <- tryCatch(suppressWarnings(meta::metabias(
+    meta::metagen(TE = te[keep], seTE = se[keep], method.tau = "DL"),
+    method.bias = "linreg", k.min = 3)), error = function(e) NULL)
+  p <- res$p.value
+  if (is.null(p) || length(p) != 1L || !is.finite(p)) return(NULL)
+  res
+}
+
+# --------------------------------------------------------------------------
 # Q0: "Did the studies show an important effect?" (Guide Fig 9-1, first node)
 #
 # Answered from the pooled point estimate of the analysis being rated and the
@@ -529,15 +556,7 @@ assess_pubias <- function(meta_obj,
   }
 
   # Auto: Egger linear regression test, 2-tier rule
-  egger <- tryCatch(
-    suppressWarnings(meta::metabias(meta_obj, method.bias = "linreg")),
-    error = function(e) NULL
-  )
-  pval <- if (!is.null(egger) && !is.null(egger$p.value) && !is.na(egger$p.value)) {
-    egger$p.value
-  } else {
-    NA_real_
-  }
+  pval <- .egger_test(meta_obj)$p.value %||% NA_real_
 
   if (is.na(pval)) {
     qual_note <- paste0(

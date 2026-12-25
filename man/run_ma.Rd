@@ -44,11 +44,13 @@ Matched case-insensitively, so the meta package's own \code{"ROM"} is accepted.}
 common-effects (default \code{FALSE}) pooling.}
 
 \item{hakn}{Hartung-Knapp-Sidik-Jonkman adjustment. NULL (default) uses
-\code{TRUE} if k >= 3, else \code{FALSE}. \code{TRUE} and \code{FALSE} are honoured as given;
+\code{TRUE} if k >= 3, else \code{FALSE}, where k counts the studies that can be
+pooled rather than the rows supplied (a double-zero trial contributes no
+odds ratio). \code{TRUE} and \code{FALSE} are honoured as given;
 \code{TRUE} below k = 3 warns, because the interval it produces is very wide.}
 
 \item{prediction}{Compute 95 percent prediction interval. NULL (default) uses
-\code{TRUE} if k >= 3, else \code{FALSE}.}
+\code{TRUE} if k >= 3, else \code{FALSE}, on the same count of pooled studies.}
 
 \item{incr}{Continuity correction for zero events (binary). Default 0.5.}
 
@@ -65,7 +67,9 @@ must exist in \code{data$treat} and be distinct. If NULL, the function looks
 for \code{"experimental"}/\code{"control"} first; with exactly two other treat
 values it falls back to alphabetical assignment (first = control,
 second = experimental) and emits a warning, because the effect direction
-depends on this choice.}
+depends on this choice. When one label is supplied, the other is the
+remaining value of a two-value \code{treat}, or the arm literally named
+\code{"control"} / \code{"experimental"}; anything else aborts and asks for both.}
 }
 \value{
 An object of class \code{meta} (from the \{meta\} package).

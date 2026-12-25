@@ -38,6 +38,11 @@ between-subgroup variance:
 \deqn{M = (n_1 m_1 + n_2 m_2) / N}
 \deqn{SD^2 = \frac{(n_1-1)s_1^2 + (n_2-1)s_2^2 +
   \frac{n_1 n_2}{N}(m_1-m_2)^2}{N-1}}
+A row that lacks its mean, SD or \code{n} is left out of both the pooled mean
+and SD and the combined \code{n}, with a warning. Rows of one arm that repeat
+each other exactly also draw a warning: they are combined as asked, but a
+shared control entered twice would be counted twice.
+
 Any other column (\code{rob}, \code{indirectness}, \code{subgroup},
 user-supplied extras) is a per-study property, so the value of the first row
 in the group is carried over.

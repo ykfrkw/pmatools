@@ -165,6 +165,8 @@ CONTROL_RISK_USES <- c(
   # the latter error was swallowed below and returned the crude proportion
   # under the guise of a random-effects pooled estimate.
   keep <- !is.na(ec) & !is.na(nc) & nc > 0
+  excluded <- .excluded_studies(meta_obj)
+  if (length(excluded) == length(keep)) keep <- keep & !excluded
   if (!any(keep)) return(NULL)
   ec <- ec[keep]
   nc <- nc[keep]
@@ -207,7 +209,8 @@ CONTROL_RISK_USES <- c(
 #' the total per-study sample size (\eqn{n_e + n_c}).
 #'
 #' If \code{sd.e}/\code{sd.c} are unavailable, falls back to
-#' \code{weighted.mean(seTE * sqrt(n_total), n_total)}.
+#' \code{weighted.mean(seTE * sqrt(n_total / 4), n_total)}, which is exact for a
+#' mean difference with equal arms.
 #'
 #' @export
 compute_pooled_sd <- function(meta_obj) {
@@ -224,6 +227,8 @@ compute_pooled_sd <- function(meta_obj) {
     )
     weights <- n_e + n_c
     keep <- is.finite(sd_per_study) & is.finite(weights) & weights > 0
+    excluded <- .excluded_studies(meta_obj)
+    if (length(excluded) == length(keep)) keep <- keep & !excluded
     if (any(keep)) {
       return(stats::weighted.mean(sd_per_study[keep], weights[keep]))
     }
@@ -242,4 +247,42 @@ compute_pooled_sd <- function(meta_obj) {
   }
 
   NULL
+}
+
+# Studies the caller kept in the table but out of the pool: {meta}'s
+# `exclude =`. One logical per row, all FALSE when nothing was excluded. Such a
+# study has an estimate and arm data, so every count or rate built from "the
+# studies in this analysis" has to ask.
+.excluded_studies <- function(meta_obj) {
+  ex <- meta_obj$exclude
+  n  <- max(length(meta_obj$TE), length(meta_obj$n.e), length(meta_obj$n.c))
+  if (!is.logical(ex) || length(ex) != n) return(rep(FALSE, n))
+  ex & !is.na(ex)
+}
+
+# The within-group standard deviation on the log scale, for a ratio of means.
+#
+# log(mean) has variance of about CV^2 / n (delta method), so the "sigma" that
+# belongs beside a log-ratio threshold in the two-group sample size formula is
+# the coefficient of variation, not the raw SD: with a mean of 100 and an SD of
+# 30 the two differ a hundredfold and the sample size ten-thousandfold. Averages
+# the two arms' CV^2 within a study and weights studies by size, as
+# compute_pooled_sd() does; falls back to the study standard errors, which are
+# already on the log scale. NULL when neither is available.
+.compute_log_scale_sd <- function(meta_obj) {
+  n_e <- meta_obj$n.e
+  n_c <- meta_obj$n.c
+  if (is.null(n_e) || is.null(n_c)) return(NULL)
+  n_total  <- n_e + n_c
+  excluded <- .excluded_studies(meta_obj)
+  average <- function(sd_study) {
+    if (length(sd_study) != length(n_total)) return(NULL)
+    keep <- is.finite(sd_study) & is.finite(n_total) & n_total > 0
+    if (length(excluded) == length(keep)) keep <- keep & !excluded
+    if (!any(keep)) return(NULL)
+    stats::weighted.mean(sd_study[keep], n_total[keep])
+  }
+  from_cv <- average(sqrt(((meta_obj$sd.e / meta_obj$mean.e)^2 +
+                           (meta_obj$sd.c / meta_obj$mean.c)^2) / 2))
+  from_cv %||% average(meta_obj$seTE * sqrt(n_total / 4))
 }

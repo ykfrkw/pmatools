@@ -514,8 +514,8 @@ assess_inconsistency <- function(meta_obj,
 
   if (!is.null(threshold_chosen) && !is.na(threshold_chosen) && threshold_chosen > 0) {
     M <- threshold_chosen
-    n_above   <- sum(te_vec > +M)
-    n_below   <- sum(te_vec < -M)
+    n_above   <- sum(te_vec > .thr_upper(M))
+    n_below   <- sum(te_vec < .thr_lower(M))
     n_trivial <- length(te_vec) - n_above - n_below
   } else {
     # Fallback: null = 0 (no Threshold supplied). "trivial" zone collapses to 0.

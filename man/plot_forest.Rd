@@ -51,7 +51,9 @@ CI that leaves the axis but clips a diamond without one.}
 
 \item{auto_layout}{Apply automatic margin/x-axis/cex tweaks (default TRUE).}
 
-\item{threshold_lines}{Optional numeric scalar on the TE scale (log scale
+\item{threshold_lines}{Optional numeric scalar, or the two sides
+\code{c(lower, upper)} of an absolute threshold as a rated object stores
+them in \code{threshold_bounds}, on the TE scale (log scale
 for ratio sm). When non-NULL, vertical dashed lines are drawn at
 \code{-threshold_lines} and \code{+threshold_lines} (or at
 \code{exp(-threshold)} and \code{exp(threshold)} on a log-scale axis) to

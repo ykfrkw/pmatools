@@ -825,15 +825,19 @@ assess_imprecision <- function(meta_obj,
 
   # The worse side, as a value on the TE scale. NULL when no zone applies, so
   # that reading it without a zone is an error rather than a silent 0.
-  worse_threshold <- if (has_mid_zone) worse_sign * mid_zone else NULL
+  # The two sides are read separately: an absolute threshold is not symmetric
+  # on a ratio scale (.threshold_band(), R/rating_target.R).
+  thr_hi <- if (has_mid_zone) .thr_upper(mid_zone)
+  thr_lo <- if (has_mid_zone) .thr_lower(mid_zone)
+  worse_threshold <- if (worse_sign > 0) thr_hi else thr_lo
   # Which of the two crossings IS the worse-side crossing. Named so the
   # one-sided branches below read as the question they ask rather than as an
   # index into a pair.
   crosses_worse_threshold <- NA
 
   if (has_mid_zone) {
-    crosses_lower_threshold <- (lower < -mid_zone) && (upper > -mid_zone)
-    crosses_upper_threshold <- (lower <  mid_zone) && (upper >  mid_zone)
+    crosses_lower_threshold <- (lower < thr_lo) && (upper > thr_lo)
+    crosses_upper_threshold <- (lower < thr_hi) && (upper > thr_hi)
     # DELIBERATELY TWO-SIDED ON BOTH SETTINGS. See "THE -2 BRANCH IS
     # DELIBERATELY NOT RESTATED ONE-SIDEDLY" in the file header before
     # touching this line.
@@ -859,8 +863,8 @@ assess_imprecision <- function(meta_obj,
         upper <= worse_threshold
       }
     } else {
-      within_thresholds       <- (lower >= -mid_zone) && (upper <= mid_zone)
-      beyond_thresholds       <- (upper <= -mid_zone) || (lower >= mid_zone)
+      within_thresholds       <- (lower >= thr_lo) && (upper <= thr_hi)
+      beyond_thresholds       <- (upper <= thr_lo) || (lower >= thr_hi)
     }
   } else {
     crosses_lower_threshold <- NA
@@ -1028,6 +1032,20 @@ assess_imprecision <- function(meta_obj,
             "pooled SD must not be applied to it a second time")
           threshold_used_note <- paste0(
             threshold_used_note, " (ois_sd = ", ois_sd_source, ")")
+        } else if (identical(sm, "RoM")) {
+          # Same rule, other scale: the threshold is a log ratio, so sigma has
+          # to be the SD of a log mean, i.e. the coefficient of variation.
+          cv_auto <- .compute_log_scale_sd(meta_obj)
+          if (!is.null(cv_auto) && is.finite(cv_auto) && cv_auto > 0) {
+            ois_sd <- as.numeric(cv_auto)
+            ois_sd_derived <- TRUE
+            ois_sd_source <- sprintf(
+              paste0("%.4f, the pooled within-group coefficient of variation ",
+                     "(SD / mean), which is the SD on the log scale the ",
+                     "ratio of means and its threshold are on"), ois_sd)
+            threshold_used_note <- paste0(
+              threshold_used_note, " (ois_sd = ", ois_sd_source, ")")
+          }
         } else {
           sd_auto <- tryCatch(compute_pooled_sd(meta_obj), error = function(e) NULL)
           if (!is.null(sd_auto) && length(sd_auto) == 1L &&
@@ -1337,7 +1355,7 @@ assess_imprecision <- function(meta_obj,
       "uncertainty-eg, \"may\" rather than \"likely\"'. Read the plain ",
       "language summary in the SoF table (sof_table(style = 'bmj')) against ",
       "the message you intend to convey, and override with imprecision = ",
-      "'serious' + imprecision_rationale if it applies.]"
+      "'very_serious' + imprecision_rationale if it applies.]"
     )
   } else ""
 
@@ -1662,8 +1680,8 @@ assess_imprecision <- function(meta_obj,
                  target = NA_integer_, unit = NA_character_)
 
   if (!is.null(ois_events) && is.finite(ois_events) && ois_events > 0) {
-    events_e <- if (!is.null(meta_obj$event.e)) sum(meta_obj$event.e, na.rm = TRUE) else NA
-    events_c <- if (!is.null(meta_obj$event.c)) sum(meta_obj$event.c, na.rm = TRUE) else NA
+    events_e <- .sum_contributing(meta_obj, meta_obj$event.e)
+    events_c <- .sum_contributing(meta_obj, meta_obj$event.c)
     if (!is.na(events_e) && !is.na(events_c)) {
       observed <- as.integer(events_e + events_c)
       return(list(pct      = observed / ois_events,

@@ -159,6 +159,12 @@ sof_table <- function(x, style = c("gradepro", "bmj"),
         "convert_smd_to_or = TRUE requires baseline_risk as a single numeric in (0, 1)."
       )
     }
+    if (identical(sm, "MD") && is.null(.chinn_md_sd(meta_obj))) {
+      rlang::abort(paste0(
+        "convert_smd_to_or = TRUE with a mean difference needs the pooled ",
+        "standard deviation to standardize it, and this meta-analysis carries ",
+        "no usable SDs."), class = "pmatools_no_pooled_sd")
+    }
     chinn_active <- TRUE
   }
 
@@ -348,6 +354,14 @@ sof_table <- function(x, style = c("gradepro", "bmj"),
     ft <- flextable::add_footer_lines(ft, values = rob_set_note)
   }
 
+  # No events in the control arms -> the absolute cells above are empty; say why.
+  zero_note <- if (!chinn_active) {
+    .zero_baseline_note(meta_obj, x$baseline_risk, label_control)
+  }
+  if (!is.null(zero_note)) {
+    ft <- flextable::add_footer_lines(ft, values = zero_note)
+  }
+
   # Publication bias not formally assessed -> prominent qualitative-judgment
   # footnote (see domain_pubias.R)
   pubias_qual_note <- .pubias_qualitative_note(x)
@@ -364,7 +378,8 @@ sof_table <- function(x, style = c("gradepro", "bmj"),
                                threshold_label = threshold_label,
                                baseline_risk = baseline_risk,
                                label_intervention = label_intervention,
-                               label_control = label_control))
+                               label_control = label_control,
+                               md_sd = .chinn_md_sd(meta_obj)))
   }
 
   ft <- .style_table_footer(ft)
@@ -457,6 +472,9 @@ sof_add_notes <- function(x, notes) {
     return(note)
   }
   if (identical(x$rob_analysis_set, "low_only")) {
+    # Two different reasons for the same table: the reviewer declined the
+    # restriction, or it was asked for and could not be carried out.
+    if (!is.null(x$rob_refit_skipped)) return(x$rob_refit_skipped)
     return(paste0(
       "Core GRADE Guide Fig 7-2 recommends restricting the analysis to low risk of ",
       "bias studies; the effect estimate shown includes all studies ",
@@ -640,8 +658,16 @@ sof_add_notes <- function(x, notes) {
 # double-zero trial (0 events in both arms) did report the outcome and stays in
 # the total, as Cochrane / GRADE Summary of Findings tables count it, even
 # though {meta} gives it TE = NA. Falls back to "TE is not NA" only when none of
-# the outcome fields exist; all TRUE when nothing can be filtered on.
+# the outcome fields exist; all TRUE when nothing can be filtered on. A study
+# set aside with {meta}'s `exclude =` reported its outcome but is not in the
+# pool, so it is taken out here (.excluded_studies()).
 .contributing_studies <- function(meta_obj) {
+  keep     <- .reporting_studies(meta_obj)
+  excluded <- .excluded_studies(meta_obj)
+  if (length(excluded) == length(keep)) keep & !excluded else keep
+}
+
+.reporting_studies <- function(meta_obj) {
   n_rows <- max(length(meta_obj$n.e), length(meta_obj$n.c), length(meta_obj$n))
   fields <- list(
     binary     = list(meta_obj$event.e, meta_obj$event.c),
@@ -818,6 +844,25 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
   sprintf("%d per %s", round(baseline_risk * per), per_str)
 }
 
+.is_zero_baseline <- function(baseline_risk) {
+  is.numeric(baseline_risk) && length(baseline_risk) == 1L &&
+    !is.na(baseline_risk) && baseline_risk <= 0
+}
+
+# Footnote for a row whose control arms had no events, or NULL.
+.zero_baseline_note <- function(meta_obj, baseline_risk,
+                                label_control = "control") {
+  sm <- .sm_of(meta_obj)
+  if (is.null(sm) || !sm %in% c("RR", "OR", "HR", "IRR") ||
+      !.is_zero_baseline(baseline_risk)) {
+    return(NULL)
+  }
+  paste0("Absolute effect not calculated: no events in the ", label_control,
+         " arms, so a relative effect cannot be turned into a risk. Supply ",
+         "baseline_risk (a risk in (0, 1) from the target population) to ",
+         "grade_meta().")
+}
+
 # Experimental (intervention) event rate: derived from baseline + relative effect
 .format_ier <- function(meta_obj, baseline_risk, per = 1000,
                         big_mark = TRUE, ci_sep = "; ") {
@@ -827,6 +872,10 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
 
   pooled <- .pooled_estimate(meta_obj)
   if (is.null(pooled$est) || is.na(pooled$est)) return("-")
+  # A ratio applied to a control risk of 0 is 0 whatever the ratio is, which
+  # printed "0 per 1,000 (0; 0)" for treatment arms that had events. See
+  # .zero_baseline_note() for what the reader is told instead.
+  if (.is_zero_baseline(baseline_risk)) return("-")
 
   p1_est <- .p1(baseline_risk, pooled$est,   sm)
   p1_lo  <- .p1(baseline_risk, pooled$lower, sm)
@@ -839,6 +888,31 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
           round(p1_est * per), per_str,
           round(p1_lo  * per), ci_sep,
           round(p1_hi  * per))
+}
+
+# The pooled estimate and interval in SD units, which is what Chinn's formula
+# takes. An SMD is already there. A mean difference is divided by the pooled
+# within-study SD first: fed in raw, a difference of 4 points on a scale with
+# an SD of 8 was read as an SMD of 4. NULL for an MD whose SD is unknown, and
+# for any measure that is not a (standardized) mean difference.
+.standardized_pooled_estimate <- function(meta_obj) {
+  pooled <- .pooled_estimate(meta_obj)
+  sm <- .sm_of(meta_obj)
+  if (identical(sm, "SMD")) return(pooled)
+  if (!identical(sm, "MD")) return(NULL)
+  sd_pooled <- .chinn_md_sd(meta_obj)
+  if (is.null(sd_pooled)) return(NULL)
+  lapply(pooled, function(x) x / sd_pooled)
+}
+
+# The SD a mean difference is standardized by for that conversion, or NULL.
+.chinn_md_sd <- function(meta_obj) {
+  if (!identical(.sm_of(meta_obj), "MD")) return(NULL)
+  sd_pooled <- compute_pooled_sd(meta_obj)
+  if (is.null(sd_pooled) || !is.finite(sd_pooled) || sd_pooled <= 0) {
+    return(NULL)
+  }
+  sd_pooled
 }
 
 # The intervention-arm proportions a Chinn dichotomisation implies, and the odds
@@ -858,7 +932,8 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
 # therefore keeps p1_lo below p1_hi whichever direction the outcome runs in.
 .chinn_rates <- function(meta_obj, baseline_risk, invert = FALSE) {
   if (is.null(baseline_risk)) return(NULL)
-  pooled <- .pooled_estimate(meta_obj)
+  pooled <- .standardized_pooled_estimate(meta_obj)
+  if (is.null(pooled)) return(NULL)
   est <- pooled$est
   lo  <- pooled$lower
   hi  <- pooled$upper
@@ -971,6 +1046,10 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
       "mean difference or a mean difference only"),
       if (nzchar(sm)) sm else "not recorded"))
   }
+  if (identical(sm, "MD") && is.null(.chinn_md_sd(g$meta))) {
+    return(paste0("its mean difference cannot be standardized: the analysis ",
+                  "carries no standard deviations"))
+  }
   p0 <- args$baseline_risk
   if (is.null(p0) || !is.numeric(p0) || length(p0) != 1L || is.na(p0) ||
       p0 <= 0 || p0 >= 1) {
@@ -1019,7 +1098,8 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
 .chinn_note <- function(invert = NULL, threshold_label = NULL,
                         baseline_risk = NULL,
                         label_intervention = "intervention",
-                        label_control = "control") {
+                        label_control = "control",
+                        md_sd = NULL) {
   invert_str <- if (is.null(invert)) {
     ""
   } else if (isTRUE(invert)) {
@@ -1035,7 +1115,7 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
   paste0(
     "* Continuous outcome dichotomised via Chinn's formula ",
     "(log OR = SMD x pi / sqrt(3))", invert_str,
-    ". ", .arm_label_cap(label_control), " event rate user-specified.",
+    ". ", .chinn_md_sentence(md_sd), .arm_label_cap(label_control), " event rate user-specified.",
     threshold_str,
     " This is NOT Core GRADE 6's option 2, which assumes a normal ",
     "distribution and computes, per study and before pooling, the ",
@@ -1045,6 +1125,15 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
     "pooled SMD. The two do not generally agree.",
     " ", .chinn_derived_sentence(baseline_risk, label_control)
   )
+}
+
+# For a row pooled as a mean difference: the standardization that precedes the
+# formula, with the SD used, so the reader can redo it. "" for an SMD.
+.chinn_md_sentence <- function(md_sd) {
+  if (is.null(md_sd)) return("")
+  sprintf(paste0("The mean difference was first divided by the pooled ",
+                 "within-group SD (%s) to obtain an SMD. "),
+          format(signif(md_sd, 3)))
 }
 
 # Which of the converted row's numbers rest on the assumed control proportion
@@ -1082,7 +1171,8 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
 # publication-bias sentences of the same footer.
 .responder_row_note <- function(nm, args,
                                 label_intervention = "intervention",
-                                label_control = "control") {
+                                label_control = "control",
+                                md_sd = NULL) {
   dir_str <- if (isTRUE(args$chinn_invert)) {
     paste0("OR direction inverted (OR > 1 = ",
            .arm_subject(label_intervention), " better)")
@@ -1109,7 +1199,8 @@ format_effect <- function(meta_obj, outcome_type, prediction = FALSE) {
            "dichotomised reading below.")
   } else ""
   paste0("[", nm, "] Responder presentation: ", dir_str, ".", p0_str,
-         threshold_str, scale_str)
+         threshold_str, scale_str,
+         sub(" $", "", paste0(" ", .chinn_md_sentence(md_sd))))
 }
 
 # The row-note for an outcome that asked for the conversion and could not have

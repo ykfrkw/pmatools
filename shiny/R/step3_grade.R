@@ -2260,46 +2260,6 @@ step3_server <- function(input, output, session, state) {
   })
   shiny::outputOptions(output, "threshold_panel", suspendWhenHidden = FALSE)
 
-  # The direction the pooled effect lies in, and the conversion the app
-  # therefore uses. Read from state$ma, the Step 2 all-studies analysis: it
-  # is the only analysis available before grade_meta() runs, and it is the
-  # one Risk of Bias is assessed on. When Core GRADE 4 sends grade_meta()
-  # off to refit on the low-risk subset and that refit flips the sign,
-  # grade_obj() re-runs with the corrected direction (see there).
-  .threshold_direction <- shiny::reactive(
-    step3_threshold_direction(step3_pooled_te(state$ma)))
-
-  # Which side of the absolute threshold is made EXACT by the conversion.
-  #
-  # grade_meta() takes one scalar threshold and judges against the symmetric
-  # band +/- threshold_internal, so exactly one of the two sides can be exact
-  # on the absolute scale (see .threshold_grade_args()). For three of the four
-  # questions the side that matters is the side the pooled effect lies on -
-  # that is the crossing the domains turn on, and .threshold_direction() is it.
-  #
-  # NON-INFERIORITY IS THE EXCEPTION, and it is a real one rather than a
-  # tidiness: the margin is one-sided and the side it is tested on is the WORSE
-  # side, which is not in general the side the effect lies on. An intervention
-  # that comes out better than the comparator has its pooled effect on the
-  # better side while the only threshold anyone is going to compare an interval
-  # with sits on the other one - so converting where the effect lies makes the
-  # exact number the one number the rating never reads.
-  #
-  # One reactive, read by .threshold_grade_args() (which rates), by
-  # output$threshold_equiv and by threshold_summary() (which report what was
-  # rated). Two derivations of this would let the screen name one exact side
-  # and the rating use the other.
-  .threshold_exact_direction <- shiny::reactive({
-    if (!identical(question_state(), "non_inferiority")) {
-      return(.threshold_direction())
-    }
-    if (.threshold_worse_sign(state$small_values) > 0) {
-      "increase"
-    } else {
-      "decrease"
-    }
-  })
-
   output$threshold_equiv <- shiny::renderUI({
     obj <- state$ma
     if (is.null(obj)) return(NULL)
@@ -2320,9 +2280,7 @@ step3_server <- function(input, output, session, state) {
           "%s to convert."),
           format(step3_per_unit(per), big.mark = ","))))
     }
-    dir <- step3_directed_threshold(eq, .threshold_exact_direction())
-    ln  <- .equiv_lines(eq, dir, per)
-    .exact_first <- identical(dir$exact_side %||% "increase", "decrease")
+    ln <- .equiv_lines(eq, per)
     # Body copy under the box it is derived from, NOT a bordered block. It used
     # to sit on a solid ground behind a 4px left accent - the wizard question's
     # costume (shiny/SPEC.md 3.4.13) - which made the one thing on the tab with
@@ -2334,24 +2292,14 @@ step3_server <- function(input, output, session, state) {
       style = paste0(
         "padding: 0.15rem 0 0.35rem; margin: 0.25rem 0 0.5rem; ",
         "font-size: 0.85rem;"),
-      # The exact side is emboldened, so the reader can see at a glance which
-      # of the two the judgments are anchored to.
-      htmltools::div(if (.exact_first) ln$up else htmltools::strong(ln$up)),
-      htmltools::div(if (.exact_first) htmltools::strong(ln$dn) else ln$dn),
+      # Both sides are converted from the absolute threshold and both are
+      # rated against, so neither is marked.
+      htmltools::div(ln$up),
+      htmltools::div(ln$dn),
       htmltools::div(
         style = "margin-top: 0.35rem;",
         sprintf("On other scales, the increase side is RR %.3f / OR %.3f.",
-                eq$rr_up, eq$or_up)),
-      # Only when the requested direction could not be honoured. The
-      # derivation that used to sit here is gone (see .equiv_lines()); this is
-      # the one sentence of it that reports something the reviewer cannot work
-      # out from the two lines above.
-      if (length(ln$caveat)) {
-        htmltools::div(
-          style = paste0("margin-top: 0.35rem; font-style: italic; ",
-                         "color: hsl(var(--muted-foreground));"),
-          ln$caveat)
-      }
+                eq$rr_up, eq$or_up))
     )
   })
   shiny::outputOptions(output, "threshold_equiv", suspendWhenHidden = FALSE)
@@ -2381,14 +2329,12 @@ step3_server <- function(input, output, session, state) {
           "Absolute threshold: %s (control-group risk missing or invalid)",
           step3_per_label(ta, per)), lines = character()))
       }
-      dir <- step3_directed_threshold(eq, .threshold_exact_direction())
-      ln  <- .equiv_lines(eq, dir, per)
+      ln  <- .equiv_lines(eq, per)
       return(list(
         head = sprintf(
           "Absolute threshold: %s at a control-group risk of %s",
           step3_per_label(ta, per), step3_per_label(tb, per)),
-        lines = c(ln$up, ln$dn),
-        approx = ln$caveat))
+        lines = c(ln$up, ln$dn)))
     }
     th <- threshold_state()
     if (!is.finite(th)) {
@@ -2402,16 +2348,15 @@ step3_server <- function(input, output, session, state) {
   #
   # `detail = FALSE` prints the head line alone, and all three domains take it
   # as of 0.5.1. The equivalence block below it says what the absolute
-  # threshold becomes on the analysis scale in each direction, and which of the
-  # two conversions is exact: a derivation, not an answer. Risk of Bias
+  # threshold becomes on the analysis scale in each direction: a derivation,
+  # not an answer. Risk of Bias
   # compares two pooled estimates against the band and Inconsistency reads a
   # zone tally the algorithm has already computed; on neither does a reviewer
   # do anything with the numbers.
   #
   # Imprecision used to pass `detail = TRUE`, on the argument that Core GRADE
   # 2's two-level rule tests the interval against the important-benefit AND
-  # important-harm thresholds by eye, so both bounds and the residual-asymmetry
-  # caveat had to be on screen. That is true of the RULE and was still wrong
+  # important-harm thresholds by eye, so both bounds had to be on screen. That is true of the RULE and was still wrong
   # for this BOX: `output$impre_evaluation` right below already renders the
   # interval against the thresholds and states the verdict, so the box was
   # showing a reviewer the arithmetic behind an answer they were about to be
@@ -2435,13 +2380,6 @@ step3_server <- function(input, output, session, state) {
           style = paste0("margin: 0.25rem 0 0; font-size: 0.85rem; ",
                          "color: hsl(var(--muted-foreground));"),
           lapply(ts$lines, htmltools::div))
-      },
-      if (isTRUE(detail) && length(ts$approx %||% character())) {
-        htmltools::div(
-          style = paste0("margin: 0.35rem 0 0; font-size: 0.85rem; ",
-                         "font-style: italic; ",
-                         "color: hsl(var(--muted-foreground));"),
-          ts$approx)
       },
       htmltools::p(
         class = "pma-card-subtitle",
@@ -2478,26 +2416,16 @@ step3_server <- function(input, output, session, state) {
   # outcome analysed as something other than OR / RR still has an absolute
   # threshold to convert.
   #
-  # For a binary outcome with an absolute threshold the app converts to the
-  # ratio scale ITSELF and passes threshold_scale = "ratio", rather than
-  # handing pmatools the ARD. threshold_scale = "ard" always converts on the
-  # increase side (T = ratio implied by p0 + ard) and every domain then judges
-  # against the symmetric band +/- log(T), whose decrease side 1 / T is not
-  # the ratio implied by p0 - ard. Converting in the direction the pooled
-  # effect actually lies makes the comparison that decides each judgment exact
-  # on the absolute scale, which is the scale Core GRADE 7 puts the threshold
-  # on. `direction`, `dir` and `note` are carried along so grade_obj() can
-  # detect a refit-induced flip and rebuild the provenance note that
-  # threshold_scale = "ratio" no longer gets from pmatools.
+  # An absolute threshold is handed to grade_meta() as what it is, an absolute
+  # risk difference with the control-group risk it applies to. The package
+  # converts the two sides separately (p0 + ARD and p0 - ARD), so both are
+  # exact. Until 0.13 it judged against a symmetric band and the app converted
+  # one side itself, in the direction of the pooled effect.
   #
-  # `te_point` overrides the direction source; it defaults to the Step 2
-  # all-studies analysis.
-  #
-  # Falls back to the previous threshold_scale = "ard" call whenever the app
-  # cannot do the conversion (control-group risk missing or out of range), so
-  # pmatools' own validation and error messages still apply there.
-  .threshold_grade_args <- function(obj, te_point = NULL) {
-    sm <- .sm_of(obj) %||% "OR"
+  # The baseline is NULL when the control-group risk is missing or out of
+  # range; the package then falls back to the pooled control event rate, or
+  # says what is wrong.
+  .threshold_grade_args <- function(obj) {
     if (step3_is_binary_outcome(obj, shiny::isolate(input$outcome_type)) &&
         identical(threshold_mode_state(), "absolute")) {
       ta <- threshold_abs_state()
@@ -2505,45 +2433,18 @@ step3_server <- function(input, output, session, state) {
       if (is.finite(ta) && ta > 0) {
         base <- if (is.finite(tb) && tb > 0 && tb < 1000 &&
                     (tb + ta) < 1000) tb / 1000 else NULL
-        # A one-sided margin is converted on the WORSE side, not on the side
-        # the pooled effect lies on: those two differ, and only one of them is
-        # a side the rating ever compares an interval with. See
-        # .threshold_exact_direction(), which is also what the on-screen
-        # conversion reads, so the note below describes the conversion that was
-        # rated. `te_point` still overrides the direction for the other three
-        # questions, which is what lets grade_obj() detect a refit-induced
-        # flip; a worse side does not flip when the estimate does.
-        direction <- if (identical(question_state(), "non_inferiority")) {
-          .threshold_exact_direction()
-        } else {
-          step3_threshold_direction(
-            if (is.null(te_point)) step3_pooled_te(obj) else te_point)
-        }
-        dir <- step3_directed_threshold(step3_ard_equivalence(sm, ta, tb),
-                                        direction)
-        if (!is.null(dir) && is.finite(dir$ratio) && dir$ratio > 1) {
-          return(list(threshold          = dir$ratio,
-                      threshold_scale    = "ratio",
-                      threshold_baseline = NULL,
-                      direction          = direction,
-                      dir                = dir,
-                      note               = step3_threshold_note(dir)))
-        }
         return(list(threshold          = ta / 1000,
                     threshold_scale    = "ard",
-                    threshold_baseline = base,
-                    direction          = NULL, dir = NULL, note = NULL))
+                    threshold_baseline = base))
       }
       return(list(threshold = NULL, threshold_scale = "auto",
-                  threshold_baseline = NULL,
-                  direction = NULL, dir = NULL, note = NULL))
+                  threshold_baseline = NULL))
     }
     th <- threshold_state()
     list(
       threshold = if (is.numeric(th) && !is.na(th) && th > 0) th else NULL,
       threshold_scale    = "auto",
-      threshold_baseline = NULL,
-      direction = NULL, dir = NULL, note = NULL
+      threshold_baseline = NULL
     )
   }
 
@@ -2735,16 +2636,19 @@ step3_server <- function(input, output, session, state) {
     # The OIS formula is 2(z_a+z_b)^2 sigma^2 / delta^2, so sigma and the
     # threshold have to be on the same scale. An SMD threshold is already in
     # within-study SD units, which makes sigma 1; prefilling the raw pooled SD
-    # there squared a number that does not belong in the formula at all. MD and
-    # RoM stay on the pooled SD, where the threshold is on the raw scale.
+    # there squared a number that does not belong in the formula at all. An RoM
+    # threshold is a log ratio, whose sigma is the coefficient of variation. MD
+    # stays on the pooled SD, where the threshold is on the raw scale.
     is_smd <- identical(.sm_of(obj) %||% "", "SMD")
+    is_rom <- identical(.sm_of(obj) %||% "", "RoM")
     val <- if (is.null(obj)) {
       NA
     } else if (is_smd) {
       1
     } else {
-      sd_pooled <- tryCatch(compute_pooled_sd(obj),
-                            error = function(e) NULL)
+      sd_pooled <- tryCatch(
+        if (is_rom) .compute_log_scale_sd(obj) else compute_pooled_sd(obj),
+        error = function(e) NULL)
       if (!is.null(sd_pooled) && is.finite(sd_pooled) && sd_pooled > 0) {
         round(sd_pooled, 4)
       } else NA
@@ -2752,6 +2656,9 @@ step3_server <- function(input, output, session, state) {
     label <- if (is_smd) {
       paste0("SD for OIS (1: the SMD is already expressed in SD units, so ",
              "the threshold above is standardized)")
+    } else if (is_rom) {
+      paste0("SD for OIS on the log scale (the pooled coefficient of ",
+             "variation, SD / mean; auto from data)")
     } else {
       "Pooled SD for OIS (auto from data)"
     }
@@ -3273,117 +3180,37 @@ step3_server <- function(input, output, session, state) {
   # one passes a NULL rating straight through, which is what the single
   # `if (!is.null(g))` around the tail used to do.
 
-  # The grade_meta() call itself, plus the one correction Core GRADE 4 can
-  # force on it. Returns the rating AND the threshold arguments it was rated
-  # against, because the re-run can replace them and everything downstream -
-  # the threshold note, the exported call - has to describe the run that
-  # actually happened.
-  .run_grade_with_refit <- function(obj, args, th_args) {
-    .run_grade <- function(th) {
-      args$threshold          <- th$threshold
-      args$threshold_scale    <- th$threshold_scale
-      args$threshold_baseline <- th$threshold_baseline
-      .attempt <- function(a) {
-        tryCatch(
-          list(g = suppressWarnings(do.call(grade_meta, a)), cnd = NULL),
-          error = function(e) list(g = NULL, cnd = e))
-      }
-      res <- .attempt(args)
-
-      # "Match the threshold" whose derived OIS rate left (0, 1): rate the
-      # outcome at the default modest RRR rather than lose all five domains,
-      # and record why, for the inline warning under the ois_rrr radio and
-      # for the Imprecision notes. step3_ois_threshold_retry_args() in
-      # R/step3_imprecision.R decides; every other abort stays an error.
-      retry <- step3_ois_threshold_retry_args(args, res$cnd)
-      if (!is.null(retry)) {
-        info <- step3_ois_threshold_fallback_info(res$cnd)
-        res  <- .attempt(retry)
-        if (!is.null(res$g)) {
-          res$g$domain_assessments <- step3_append_domain_note(
-            res$g$domain_assessments, "Imprecision",
-            step3_ois_threshold_fallback_note(info))
-          attr(res$g, STEP3_OIS_FALLBACK_ATTR) <- info
-        }
-      }
-      if (is.null(res$g)) {
-        shiny::showNotification(
-          paste("grade_meta error:", conditionMessage(res$cnd)),
-          type = "error")
-      }
-      res$g
+  # The grade_meta() call itself. NULL, with a notification, when it aborts.
+  .run_grade <- function(args) {
+    .attempt <- function(a) {
+      tryCatch(
+        list(g = suppressWarnings(do.call(grade_meta, a)), cnd = NULL),
+        error = function(e) list(g = NULL, cnd = e))
     }
-    g <- .run_grade(th_args)
+    res <- .attempt(args)
 
-    # Core GRADE 4 can send grade_meta() off to refit on the low risk-of-bias
-    # subset, and the rating target plus the other four domains are then read
-    # off THAT analysis. The directed conversion above used the all-studies
-    # pooled effect, because it is the only one available before the call. If
-    # the refit put the pooled effect on the other side of the null, the
-    # threshold was converted in the wrong direction, so re-run once against
-    # the refitted analysis. One correction, not a fixed point: the threshold
-    # feeds back into the Risk of Bias analysis-set decision, so iterating
-    # could oscillate.
-    if (!is.null(g) && !is.null(th_args$direction) && isTRUE(g$rob_refit)) {
-      th2 <- .threshold_grade_args(obj, te_point = step3_pooled_te(g$meta))
-      if (!identical(th2$direction, th_args$direction) &&
-          !is.null(th2$threshold)) {
-        g2 <- .run_grade(th2)
-        if (!is.null(g2)) {
-          th_args <- th2
-          g       <- g2
-          g$domain_assessments <- step3_append_domain_note(
-            g$domain_assessments, "Risk of bias",
-            paste0("The absolute threshold was re-converted on the ",
-                   th2$dir$exact_side, " side after the refit on the low ",
-                   "risk of bias studies moved the pooled effect to the ",
-                   "other side of the null."))
-        }
+    # "Match the threshold" whose derived OIS rate left (0, 1): rate the
+    # outcome at the default modest RRR rather than lose all five domains,
+    # and record why, for the inline warning under the ois_rrr radio and
+    # for the Imprecision notes. step3_ois_threshold_retry_args() in
+    # R/step3_imprecision.R decides; every other abort stays an error.
+    retry <- step3_ois_threshold_retry_args(args, res$cnd)
+    if (!is.null(retry)) {
+      info <- step3_ois_threshold_fallback_info(res$cnd)
+      res  <- .attempt(retry)
+      if (!is.null(res$g)) {
+        res$g$domain_assessments <- step3_append_domain_note(
+          res$g$domain_assessments, "Imprecision",
+          step3_ois_threshold_fallback_note(info))
+        attr(res$g, STEP3_OIS_FALLBACK_ATTR) <- info
       }
     }
-    list(g = g, th_args = th_args)
-  }
-
-  # threshold_scale = "ratio" means pmatools no longer returns
-  # $threshold_ard or the $threshold_note it used to append to the three
-  # threshold-aware domains and to the Evidence Profile footnote. Rebuild
-  # both here, in absolute terms, so nothing loses that provenance.
-  .apply_threshold_note <- function(g, obj, th_args) {
-    if (is.null(g) || is.null(th_args$note)) return(g)
-
-    g$threshold_note     <- th_args$note
-    g$threshold_ard      <- th_args$dir$ard
-    g$threshold_baseline <- th_args$dir$p0
-    for (dom in c("Risk of bias", "Inconsistency", "Imprecision")) {
-      g$domain_assessments <- step3_append_domain_note(
-        g$domain_assessments, dom, th_args$note)
+    if (is.null(res$g)) {
+      shiny::showNotification(
+        paste("grade_meta error:", conditionMessage(res$cnd)),
+        type = "error")
     }
-    # .derive_rating_target() writes a scale note off threshold_kind, which
-    # is now "ratio", so it says the target was derived on the relative
-    # scale and recommends threshold_scale = "ard". Both are wrong here -
-    # the threshold IS absolute, converted app-side - so swap the sentence
-    # for one that describes what happened. A no-op if the vendored wording
-    # ever changes.
-    sm_g   <- .sm_of(obj) %||% "OR"
-    stale  <- paste0(
-      " Target derived on the relative-effect scale (", sm_g,
-      "); Core GRADE 2 recommends an absolute-effect threshold ",
-      "(threshold_scale = 'ard') where a baseline risk is available.")
-    fresh <- sprintf(paste0(
-      " Target derived from the absolute-effect threshold (%g per 1,000 at ",
-      "a baseline risk %g per 1,000), converted to the %s scale on the %s ",
-      "side."), 1000 * th_args$dir$ard, 1000 * th_args$dir$p0, sm_g,
-      th_args$dir$exact_side)
-    if (!is.null(g$rating_target_note)) {
-      g$rating_target_note <- sub(stale, fresh, g$rating_target_note,
-                                  fixed = TRUE)
-    }
-    idx <- which(g$domain_assessments$domain == "Imprecision")
-    if (length(idx)) {
-      g$domain_assessments$notes[idx] <-
-        sub(stale, fresh, g$domain_assessments$notes[idx], fixed = TRUE)
-    }
-    g
+    res$g
   }
 
   # ----- Rare events: the suite as a sensitivity analysis FOR THE RATING --
@@ -3393,7 +3220,7 @@ step3_server <- function(input, output, session, state) {
   # already exists, so asking costs no new statistics.
   #
   # Appended app-side rather than passed into grade_meta(), for the reason
-  # the threshold note above is: the fitted suite is a live object that
+  # it cannot be an argument: the fitted suite is a live object that
   # cannot travel through a reproducibility script, while the sentence it
   # produces is a domain note like any other and reaches results.txt with the
   # rest of them. `rare_suite_crossing()` is in R/rare_step3.R, pure and
@@ -3492,16 +3319,8 @@ step3_server <- function(input, output, session, state) {
   # (see pma_grade_arg_specs() in ui_helpers.R). Carried on the object
   # rather than in a separate reactive value so it cannot drift away from
   # the rating it describes; Step 4 reads it back off state$grade.
-  #
-  # th_args, not args$threshold: the low-risk-of-bias refit above can
-  # re-convert the threshold, and the script must reproduce the conversion
-  # that was actually rated against.
-  .attach_grade_call_args <- function(g, args, th_args) {
+  .attach_grade_call_args <- function(g, args) {
     if (is.null(g)) return(g)
-
-    args$threshold          <- th_args$threshold
-    args$threshold_scale    <- th_args$threshold_scale
-    args$threshold_baseline <- th_args$threshold_baseline
     attr(g, PMA_GRADE_ARGS_ATTR) <- pma_grade_arg_specs(args)
     g
   }
@@ -3582,23 +3401,18 @@ step3_server <- function(input, output, session, state) {
       large
     )
 
-    rated   <- .run_grade_with_refit(obj, args, th_args)
-    g       <- rated$g
-    # From here on th_args is the one the rating was actually made against:
-    # the refit inside .run_grade_with_refit() can have re-converted it.
-    th_args <- rated$th_args
-    # A rating re-run at the default RRR (see .run_grade_with_refit()) was
+    g <- .run_grade(args)
+    # A rating re-run at the default RRR (see .run_grade()) was
     # made with 0.20, so that is what the exported analysis.R must replay;
     # "threshold" there would abort exactly as it did here.
     if (!is.null(attr(g, STEP3_OIS_FALLBACK_ATTR, exact = TRUE))) {
       args$ois_rrr <- STEP3_OIS_RRR_DEFAULT
     }
 
-    g <- .apply_threshold_note(g, obj, th_args)
     g <- .append_rare_crossing_note(g)
     g <- .apply_pubias_override(g, pubias$override)
     g <- .apply_other_downgrade(g)
-    .attach_grade_call_args(g, args, th_args)
+    .attach_grade_call_args(g, args)
   })
 
   shiny::observe({
@@ -3737,11 +3551,11 @@ step3_server <- function(input, output, session, state) {
     worse <- .rated_worse_side(g)
     beyond <- if (is.null(worse)) {
       # Equivalence: either direction takes the estimate outside the margin.
-      abs(te) > thr
+      .beyond_threshold(te, thr)
     } else if (worse > 0) {
-      te > thr
+      te > .thr_upper(thr)
     } else {
-      te < -thr
+      te < .thr_lower(thr)
     }
     if (!beyond) return(NULL)
 
@@ -4690,6 +4504,8 @@ step3_server <- function(input, output, session, state) {
     sm <- g$meta$sm %||% ""
     if (!responder_mode()) return(NULL)
     if (!sm %in% c("SMD", "MD")) return(NULL)
+    # A mean difference is standardized first, which needs the arms' SDs.
+    if (identical(sm, "MD") && is.null(.chinn_md_sd(g$meta))) return(NULL)
     p0 <- responder_p0()
     if (!responder_p0_valid()) return(NULL)
     list(

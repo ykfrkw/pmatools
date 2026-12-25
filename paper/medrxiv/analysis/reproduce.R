@@ -9,16 +9,22 @@
 # It produces four things: (1) a concordance table comparing the pooled
 # estimates pmatools returns with those of {meta} called directly and of an
 # independent implementation, {metafor}; (2) the Core GRADE domain judgements
-# for three outcomes; (3) a sensitivity table showing how the certainty rating
+# for four outcomes; (3) a sensitivity table showing how the certainty rating
 # of the primary outcome responds to the threshold and to the risk-of-bias
 # dominance cut-off; (4) the risk-of-bias forest plot and the summary of
 # findings figure (Figures 3 and 4; Figures 1 and 2 come from
 # capture_screens.R). A SHA-256 manifest of the CSV outputs lets two runs be
 # compared byte for byte (see run_twice.sh).
 #
+# The sample data hold two constructs in similarly named columns: `d_r` and
+# `d_ep_*` are depression response and depression severity, `n_remission` and
+# `severity_endpoint_*` are insomnia remission and insomnia severity. Each has
+# its own RoB 2 rating (`rob_d`, `rob_i`). OUTCOME_COLUMNS below is the one
+# place that mapping is written down.
+#
 # Depends on the package sources at the repository root (loaded with
 # pkgload::load_all, so the analysed code is the commit being checked out),
-# {meta}, {metafor}, {flextable} and {ragg}. Run from the repository root:
+# {meta}, {metafor}, {flextable}, {magick} and {ragg}. Run from the repository root:
 #   Rscript paper/medrxiv/analysis/reproduce.R
 #
 # Admission rule: anything the manuscript reports as a software output belongs
@@ -41,7 +47,17 @@ OR_THRESHOLD <- 1.25
 SMD_THRESHOLD <- 0.2
 CONTROL_RISK_RESPONSE <- 0.25
 ROB_LABELS <- c(L = "Low risk of bias", S = "Some concerns",
-                H = "High risk of bias", `*` = "Some concerns")
+                H = "High risk of bias")
+OUTCOME_COLUMNS <- list(
+  `Depression response` = list(event = "d_r", rob = "rob_d"),
+  `Depression severity` = list(n = "d_ep_n", mean = "d_ep_m", sd = "d_ep_sd",
+                               rob = "rob_d"),
+  `Insomnia remission`  = list(event = "n_remission", rob = "rob_i"),
+  `Insomnia severity`   = list(n = "severity_endpoint_n",
+                               mean = "severity_endpoint_mean",
+                               sd = "severity_endpoint_sd", rob = "rob_i")
+)
+PRIMARY_OUTCOME <- "Depression response"
 FIGURE_DPI <- 300
 
 # --- data -----------------------------------------------------------------
@@ -50,20 +66,23 @@ read_trials <- function(path) {
   read.csv(path, stringsAsFactors = FALSE)
 }
 
-build_binary_long <- function(trials, event_column) {
-  reported <- trials[!is.na(trials[[event_column]]), ]
-  data.frame(studlab = reported$study, treat = reported$treatment,
-             n = reported$n_randomized, event = reported[[event_column]],
-             rob = reported$rob_d, stringsAsFactors = FALSE)
-}
+is_binary_outcome <- function(columns) !is.null(columns$event)
 
-build_continuous_long <- function(trials) {
-  reported <- trials[!is.na(trials$severity_endpoint_mean), ]
-  data.frame(studlab = reported$study, treat = reported$treatment,
-             n = reported$severity_endpoint_n,
-             mean = reported$severity_endpoint_mean,
-             sd = reported$severity_endpoint_sd,
-             rob = reported$rob_d, stringsAsFactors = FALSE)
+# One row per arm, reported arms only, in the shape run_ma() takes.
+build_long <- function(trials, columns) {
+  key_column <- if (is_binary_outcome(columns)) columns$event else columns$mean
+  reported <- trials[!is.na(trials[[key_column]]), ]
+  long <- data.frame(studlab = reported$study, treat = reported$treatment,
+                     rob = reported[[columns$rob]], stringsAsFactors = FALSE)
+  if (is_binary_outcome(columns)) {
+    long$n <- reported$n_randomized
+    long$event <- reported[[columns$event]]
+  } else {
+    long$n <- reported[[columns$n]]
+    long$mean <- reported[[columns$mean]]
+    long$sd <- reported[[columns$sd]]
+  }
+  long
 }
 
 rob_per_study <- function(long_data, meta_obj) {
@@ -75,11 +94,42 @@ rob_per_study <- function(long_data, meta_obj) {
 
 # --- concordance ----------------------------------------------------------
 
-fit_direct_meta <- function(meta_obj) {
-  update(meta_obj)
+fit_pmatools <- function(long_data) {
+  is_binary <- "event" %in% names(long_data)
+  args <- list(long_data,
+               outcome_type = if (is_binary) "binary" else "continuous",
+               sm = if (is_binary) "OR" else "SMD",
+               experimental_label = EXPERIMENTAL_LABEL,
+               control_label = CONTROL_LABEL)
+  if (is_binary) args$incr <- CONTINUITY_INCREMENT
+  do.call(run_ma, args)
 }
 
-fit_metafor <- function(meta_obj) {
+# {meta} called on the arm-level data, without going through pmatools: a
+# refit of the pmatools object would inherit any error in how pmatools paired
+# the arms or set the arguments.
+fit_direct_meta <- function(long_data) {
+  experimental <- long_data[long_data$treat == EXPERIMENTAL_LABEL, ]
+  control <- long_data[long_data$treat == CONTROL_LABEL, ]
+  control <- control[match(experimental$studlab, control$studlab), ]
+  if ("event" %in% names(long_data)) {
+    metabin(event.e = experimental$event, n.e = experimental$n,
+            event.c = control$event, n.c = control$n,
+            studlab = experimental$studlab, sm = "OR", method = "Inverse",
+            incr = CONTINUITY_INCREMENT, method.tau = "REML",
+            method.random.ci = "HK", random = TRUE)
+  } else {
+    metacont(n.e = experimental$n, mean.e = experimental$mean,
+             sd.e = experimental$sd, n.c = control$n, mean.c = control$mean,
+             sd.c = control$sd, studlab = experimental$studlab, sm = "SMD",
+             method.smd = "Hedges", method.tau = "REML",
+             method.random.ci = "HK", random = TRUE)
+  }
+}
+
+# `smd_variance` picks {metafor}'s sampling-variance formula for the SMD: "LS",
+# its default, or "UB", the formula {meta} uses. The effect sizes are the same.
+fit_metafor <- function(meta_obj, smd_variance = "LS") {
   is_binary <- inherits(meta_obj, "metabin")
   effect_sizes <- if (is_binary) {
     escalc(measure = "OR", ai = meta_obj$event.e, n1i = meta_obj$n.e,
@@ -88,31 +138,36 @@ fit_metafor <- function(meta_obj) {
   } else {
     escalc(measure = "SMD", m1i = meta_obj$mean.e, sd1i = meta_obj$sd.e,
            n1i = meta_obj$n.e, m2i = meta_obj$mean.c, sd2i = meta_obj$sd.c,
-           n2i = meta_obj$n.c)
+           n2i = meta_obj$n.c, vtype = smd_variance)
   }
   rma(yi = effect_sizes$yi, vi = effect_sizes$vi, method = "REML",
       test = "knha")
 }
 
-concordance_rows <- function(outcome_name, pmatools_fit) {
-  direct_fit <- fit_direct_meta(pmatools_fit)
-  metafor_fit <- fit_metafor(pmatools_fit)
-  data.frame(
-    outcome = outcome_name,
-    implementation = c("pmatools::run_ma", "meta (direct call)",
-                       "metafor::rma"),
-    k = c(pmatools_fit$k, direct_fit$k, metafor_fit$k),
-    estimate = c(pmatools_fit$TE.random, direct_fit$TE.random,
-                 as.numeric(metafor_fit$beta)),
-    lower = c(pmatools_fit$lower.random, direct_fit$lower.random,
-              metafor_fit$ci.lb),
-    upper = c(pmatools_fit$upper.random, direct_fit$upper.random,
-              metafor_fit$ci.ub),
-    tau2 = c(pmatools_fit$tau2, direct_fit$tau2, metafor_fit$tau2),
-    i2 = c(pmatools_fit$I2 * 100, direct_fit$I2 * 100,
-           q_based_i2(metafor_fit$QE, metafor_fit$k)),
-    stringsAsFactors = FALSE
+meta_row <- function(implementation, fit) {
+  data.frame(implementation = implementation, k = fit$k,
+             estimate = fit$TE.random, lower = fit$lower.random,
+             upper = fit$upper.random, tau2 = fit$tau2, i2 = fit$I2 * 100)
+}
+
+metafor_row <- function(implementation, fit) {
+  data.frame(implementation = implementation, k = fit$k,
+             estimate = as.numeric(fit$beta), lower = fit$ci.lb,
+             upper = fit$ci.ub, tau2 = fit$tau2,
+             i2 = q_based_i2(fit$QE, fit$k))
+}
+
+concordance_rows <- function(outcome_name, long_data, pmatools_fit) {
+  rows <- rbind(
+    meta_row("pmatools::run_ma", pmatools_fit),
+    meta_row("meta (direct call)", fit_direct_meta(long_data)),
+    metafor_row("metafor::rma", fit_metafor(pmatools_fit)),
+    if (inherits(pmatools_fit, "metacont")) {
+      metafor_row("metafor::rma (vtype UB)",
+                  fit_metafor(pmatools_fit, smd_variance = "UB"))
+    }
   )
+  cbind(outcome = outcome_name, rows)
 }
 
 # {metafor} reports I2 from the estimated tau2; {meta} reports Higgins'
@@ -123,15 +178,16 @@ q_based_i2 <- function(q_statistic, k) {
 
 max_differences <- function(concordance) {
   numeric_columns <- c("estimate", "lower", "upper", "tau2", "i2")
-  per_outcome <- split(concordance, concordance$outcome)
+  per_outcome <- split(concordance,
+                       factor(concordance$outcome, names(OUTCOME_COLUMNS)))
   rows <- lapply(names(per_outcome), function(outcome_name) {
     block <- per_outcome[[outcome_name]]
     reference <- block[1, numeric_columns]
-    against <- function(row) max(abs(unlist(block[row, numeric_columns]) -
-                                       unlist(reference)))
-    data.frame(outcome = outcome_name,
-               max_abs_diff_meta = against(2),
-               max_abs_diff_metafor = against(3))
+    compared <- block[-1, ]
+    differences <- abs(sweep(as.matrix(compared[, numeric_columns]), 2,
+                             unlist(reference)))
+    data.frame(outcome = outcome_name, implementation = compared$implementation,
+               differences, row.names = NULL)
   })
   do.call(rbind, rows)
 }
@@ -182,7 +238,7 @@ sensitivity_rows <- function(meta_obj, rob) {
     stringsAsFactors = FALSE
   )
   rows <- lapply(seq_len(nrow(scenarios)), function(i) {
-    rating <- rate_binary(meta_obj, rob, "Depression response",
+    rating <- rate_binary(meta_obj, rob, PRIMARY_OUTCOME,
                           threshold = scenarios$threshold[i],
                           threshold_type = scenarios$threshold_type[i],
                           rob_cutoff = scenarios$rob_cutoff[i])
@@ -199,6 +255,12 @@ sensitivity_rows <- function(meta_obj, rob) {
   do.call(rbind, rows)
 }
 
+rate_outcome <- function(outcome_name, long_data, meta_obj) {
+  rob <- rob_per_study(long_data, meta_obj)
+  rate <- if (inherits(meta_obj, "metabin")) rate_binary else rate_continuous
+  rate(meta_obj, rob, outcome_name)
+}
+
 # --- figures --------------------------------------------------------------
 
 save_base_plot <- function(path, width_in, height_in, draw) {
@@ -206,6 +268,13 @@ save_base_plot <- function(path, width_in, height_in, draw) {
                 res = FIGURE_DPI)
   on.exit(grDevices::dev.off())
   draw()
+}
+
+# medRxiv does not accept transparent backgrounds, and whether {flextable}
+# writes one depends on the graphics stack.
+flatten_on_white <- function(path) {
+  magick::image_write(magick::image_background(
+    magick::image_read(path), "white", flatten = TRUE), path)
 }
 
 # Forest plots are drawn on a fixed canvas; trimming the margin keeps the
@@ -230,8 +299,9 @@ write_outputs <- function(concordance, ratings, sensitivity) {
   hashes <- vapply(csv_files, function(f) digest_file(f), character(1))
   writeLines(paste(hashes, basename(csv_files)),
              file.path(OUTPUT_DIR, "SHA256SUMS.txt"))
-  writeLines(capture.output(sessionInfo()),
-             file.path(OUTPUT_DIR, "sessionInfo.txt"))
+  # Library paths name the machine, not the software: keep the file names only.
+  session <- gsub("/[^ ;]*/", "", capture.output(sessionInfo()))
+  writeLines(session, file.path(OUTPUT_DIR, "sessionInfo.txt"))
 }
 
 digest_file <- function(path) {
@@ -246,47 +316,27 @@ main <- function() {
   dir.create(FIGURE_DIR, recursive = TRUE, showWarnings = FALSE)
   trials <- read_trials(DATA_PATH)
 
-  response_long <- build_binary_long(trials, "d_r")
-  remission_long <- build_binary_long(trials, "n_remission")
-  severity_long <- build_continuous_long(trials)
+  outcome_names <- setNames(names(OUTCOME_COLUMNS), names(OUTCOME_COLUMNS))
+  long_data <- lapply(OUTCOME_COLUMNS, build_long, trials = trials)
+  fits <- lapply(long_data, fit_pmatools)
 
-  fit_binary <- function(long_data) {
-    run_ma(long_data, outcome_type = "binary", sm = "OR",
-           incr = CONTINUITY_INCREMENT,
-           experimental_label = EXPERIMENTAL_LABEL,
-           control_label = CONTROL_LABEL)
-  }
-  response_fit <- fit_binary(response_long)
-  remission_fit <- fit_binary(remission_long)
-  severity_fit <- run_ma(severity_long, outcome_type = "continuous",
-                         sm = "SMD", experimental_label = EXPERIMENTAL_LABEL,
-                         control_label = CONTROL_LABEL)
-
-  concordance <- rbind(
-    concordance_rows("Depression response", response_fit),
-    concordance_rows("Depression remission", remission_fit),
-    concordance_rows("Depression severity (SMD)", severity_fit)
-  )
-
-  response_rob <- rob_per_study(response_long, response_fit)
-  ratings <- list(
-    `Depression response` = rate_binary(response_fit, response_rob, "Depression response"),
-    `Depression remission` = rate_binary(remission_fit, rob_per_study(remission_long, remission_fit),
-                "Depression remission"),
-    `Depression severity` = rate_continuous(severity_fit, rob_per_study(severity_long, severity_fit),
-                    "Depression severity")
-  )
-  sensitivity <- sensitivity_rows(response_fit, response_rob)
+  concordance <- do.call(rbind, Map(concordance_rows, outcome_names,
+                                    long_data, fits))
+  ratings <- Map(rate_outcome, outcome_names, long_data, fits)
+  primary_fit <- fits[[PRIMARY_OUTCOME]]
+  primary_rob <- rob_per_study(long_data[[PRIMARY_OUTCOME]], primary_fit)
+  sensitivity <- sensitivity_rows(primary_fit, primary_rob)
   write_outputs(concordance, ratings, sensitivity)
 
-  save_base_plot(file.path(FIGURE_DIR, "fig3_forest_rob.png"),
-                 10, 9, function() plot_forest_rob(response_fit,
-                                                   rob = response_rob))
-  trim_margins(file.path(FIGURE_DIR, "fig3_forest_rob.png"))
-  sof <- grade_table(ratings, primary = "Depression response")
-  flextable::save_as_image(sof, path = file.path(FIGURE_DIR,
-                                                 "fig4_sof.png"),
-                           res = FIGURE_DPI)
+  forest_path <- file.path(FIGURE_DIR, "fig3_forest_rob.png")
+  save_base_plot(forest_path, 10, 9, function() {
+    plot_forest_rob(primary_fit, rob = primary_rob)
+  })
+  trim_margins(forest_path)
+  sof <- grade_table(ratings, primary = PRIMARY_OUTCOME)
+  sof_path <- file.path(FIGURE_DIR, "fig4_sof.png")
+  flextable::save_as_image(sof, path = sof_path, res = FIGURE_DPI)
+  flatten_on_white(sof_path)
   invisible(list(concordance = concordance, ratings = ratings,
                  sensitivity = sensitivity))
 }

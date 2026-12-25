@@ -374,7 +374,7 @@ assess_indirectness <- function(indirectness, meta_obj, rationale = NULL,
     NULL
   }
   w_vec <- NULL
-  for (slot in c("w.random", "w.common", "w.fixed")) {
+  for (slot in .rated_weight_slots(meta_obj)) {
     v <- align(meta_obj[[slot]])
     if (!is.null(v)) {
       ok <- is.finite(v) & v > 0

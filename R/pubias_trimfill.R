@@ -103,7 +103,9 @@ PMA_PUBIAS_TRIMFILL_CAUTION_K  <- 10L
 #   ratio        (|te_original| - |te_adjusted|) / |te_adjusted|, else NA
 #   favourable   TRUE when the shift from adjusted to original is toward the
 #                side small_values calls desirable (NA when not assessable)
-#   exaggerated  favourable AND ratio > threshold
+#   crosses_null the two estimates lie on opposite sides of the null (ratio is
+#                then NA: the magnitudes are not comparable)
+#   exaggerated  favourable AND (crosses_null OR ratio > threshold)
 #   threshold    the threshold actually applied, for the caller to print
 .pubias_trimfill_inflation <- function(te_original, te_adjusted,
                                        small_values = NULL,
@@ -142,11 +144,19 @@ PMA_PUBIAS_TRIMFILL_CAUTION_K  <- 10L
 
   ratio <- (abs(te_original) - abs(te_adjusted)) / abs(te_adjusted)
 
+  # On opposite sides of the null the two magnitudes are not comparable: -0.1
+  # against an adjusted +0.3 is not "67% smaller", it is a benefit that turned
+  # into a harm. The ratio is then not a number, and a shift from the
+  # flattering side is an exaggeration whatever its size.
+  crosses_null <- sign(te_original) * sign(te_adjusted) < 0
+  if (crosses_null) ratio <- NA_real_
+
   list(assessable  = TRUE,
        ratio       = ratio,
        favourable  = favourable,
-       exaggerated = isTRUE(favourable) && is.finite(ratio) &&
-                     ratio > threshold,
+       crosses_null = crosses_null,
+       exaggerated = isTRUE(favourable) &&
+                     (crosses_null || (is.finite(ratio) && ratio > threshold)),
        threshold   = threshold)
 }
 
@@ -168,7 +178,21 @@ PMA_PUBIAS_TRIMFILL_CAUTION_K  <- 10L
       "effects are not both usable, or the adjusted effect is zero."))
   }
 
-  verdict <- if (isTRUE(inflation$exaggerated)) {
+  verdict <- if (isTRUE(inflation$crosses_null)) {
+    if (isTRUE(inflation$favourable)) {
+      paste0("the adjustment moves the estimate to the other side of the ",
+             "null, away from the side that favours the intervention")
+    } else {
+      paste0("the adjustment moves the estimate to the other side of the ",
+             "null, toward the side that favours the intervention")
+    }
+  } else if (isTRUE(inflation$favourable) && isTRUE(inflation$ratio < 0)) {
+    # Both on the unfavourable side, the original nearer the null.
+    sprintf(paste0(
+      "both estimates lie on the side that does not favour the intervention, ",
+      "and the original is %.0f%% closer to the null"),
+      -100 * inflation$ratio)
+  } else if (isTRUE(inflation$exaggerated)) {
     sprintf(paste0(
       "the original estimate is %.0f%% larger in the direction that favours ",
       "the intervention, above the %.0f%% mark"),

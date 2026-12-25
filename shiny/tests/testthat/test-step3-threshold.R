@@ -22,9 +22,23 @@ test_that("step3_ard_equivalence() converts both sides at a fixed p0", {
   expect_equal(eq$ratio_dn, 0.13 / 0.18)
 
   # The mirror of the increase side is NOT the decrease side.
-  expect_equal(eq$mirror_ratio, 1 / eq$ratio_up)
-  expect_equal(round(1000 * eq$mirror_ard, 0), -39)
-  expect_false(isTRUE(all.equal(eq$mirror_ard, -eq$ard)))
+  expect_false(isTRUE(all.equal(eq$ratio_dn, 1 / eq$ratio_up)))
+})
+
+test_that("the two lines on screen are the two bounds the rating uses", {
+  for (sm in c("RR", "OR")) {
+    eq  <- step3_ard_equivalence(sm, abs1000 = 50, base1000 = 180)
+    pkg <- threshold_to_te_scale(0.05, "ard", sm = sm,
+                                 threshold_baseline = 0.18)
+    expect_equal(c(eq$ratio_dn, eq$ratio_up), exp(pkg$threshold_bounds))
+    ln <- .equiv_lines(eq)
+    expect_match(ln$up, sprintf("%.3f", exp(pkg$threshold_bounds[2])),
+                 fixed = TRUE)
+    expect_match(ln$dn, sprintf("%.3f", exp(pkg$threshold_bounds[1])),
+                 fixed = TRUE)
+  }
+  none <- .equiv_lines(step3_ard_equivalence("RR", 50, 30))
+  expect_match(none$dn, "no decrease can reach it", fixed = TRUE)
 })
 
 test_that("step3_ard_equivalence() works on the odds for OR", {
@@ -56,85 +70,6 @@ test_that("step3_ard_equivalence() marks the decrease side undefined when ard >=
   expect_equal(eq$ratio_up, 0.08 / 0.03)
 })
 
-test_that("step3_directed_threshold() makes the requested side exact", {
-  eq <- step3_ard_equivalence("RR", abs1000 = 50, base1000 = 180)
-
-  up <- step3_directed_threshold(eq, "increase")
-  expect_equal(up$exact_side, "increase")
-  expect_equal(up$approx_side, "decrease")
-  expect_equal(1000 * up$exact_ard, 50)
-  expect_equal(round(1000 * up$approx_ard, 0), -39)
-  expect_true(is.na(up$caveat))
-
-  dn <- step3_directed_threshold(eq, "decrease")
-  expect_equal(dn$exact_side, "decrease")
-  expect_equal(dn$approx_side, "increase")
-  # The point of the whole exercise: the decrease-side conversion is exactly
-  # -50 per 1,000, where the mirrored value would have been about -39.
-  expect_equal(1000 * dn$exact_ard, -50)
-  expect_true(is.na(dn$caveat))
-
-  # pmatools needs threshold_internal = log(ratio) > 0, so the argument passed
-  # is always above 1 even when the exact side sits below it.
-  expect_true(dn$exact_ratio < 1)
-  expect_true(dn$ratio > 1)
-  expect_equal(dn$ratio, 1 / dn$exact_ratio)
-  expect_true(up$ratio > 1)
-  expect_equal(up$ratio, up$exact_ratio)
-})
-
-test_that("step3_directed_threshold() edge case: threshold not smaller than p0", {
-  # p0 - ard <= 0, so no event rate lies `ard` below the control-group risk.
-  eq <- step3_ard_equivalence("RR", abs1000 = 50, base1000 = 30)
-  d  <- step3_directed_threshold(eq, "decrease")
-
-  expect_equal(d$exact_side, "increase")   # falls back
-  expect_equal(1000 * d$exact_ard, 50)
-  expect_false(is.na(d$caveat))
-  expect_match(d$caveat, "decrease-side conversion is\\s+undefined")
-  expect_match(d$caveat, "The increase side is used instead")
-})
-
-test_that("step3_directed_threshold() edge case: pooled effect on the null", {
-  eq <- step3_ard_equivalence("RR", abs1000 = 50, base1000 = 180)
-  d  <- step3_directed_threshold(eq, "indeterminate")
-
-  expect_equal(d$exact_side, "increase")   # by convention
-  expect_equal(1000 * d$exact_ard, 50)
-  expect_match(d$caveat, "indistinguishable from")
-  expect_match(d$caveat, "made exact by convention")
-})
-
-test_that("step3_directed_threshold() edge case: pooled effect unavailable", {
-  eq <- step3_ard_equivalence("RR", abs1000 = 50, base1000 = 180)
-  d  <- step3_directed_threshold(eq, "unavailable")
-
-  expect_equal(d$exact_side, "increase")
-  expect_match(d$caveat, "not available")
-  expect_match(d$caveat, "made exact by convention")
-})
-
-test_that("step3_directed_threshold() edge case: no baseline at all", {
-  # step3_ard_equivalence() returns NULL without a usable p0, and the directed
-  # conversion has to pass that NULL through rather than build a bogus band.
-  expect_null(step3_directed_threshold(step3_ard_equivalence("RR", 50, NA)))
-  expect_null(step3_directed_threshold(NULL))
-  expect_null(step3_directed_threshold(NULL, "decrease"))
-})
-
-test_that("step3_threshold_direction() reads the side off the TE scale", {
-  expect_equal(step3_threshold_direction(0.5), "increase")
-  expect_equal(step3_threshold_direction(-0.5), "decrease")
-  expect_equal(step3_threshold_direction(0), "indeterminate")
-  expect_equal(step3_threshold_direction(STEP3_TE_NULL_TOL), "indeterminate")
-  expect_equal(step3_threshold_direction(2 * STEP3_TE_NULL_TOL), "increase")
-  expect_equal(step3_threshold_direction(NULL), "unavailable")
-  expect_equal(step3_threshold_direction(NA_real_), "unavailable")
-  expect_equal(step3_threshold_direction(Inf), "unavailable")
-  expect_equal(step3_threshold_direction(c(0.5, 0.6)), "unavailable")
-  expect_equal(step3_threshold_direction("0.5"), "unavailable")
-})
-
 test_that("step3_pooled_te() prefers the fitted model and falls back", {
   expect_equal(step3_pooled_te(list(random = TRUE,
                                     TE.random = 0.8, TE.common = 0.3)), 0.8)
@@ -145,16 +80,6 @@ test_that("step3_pooled_te() prefers the fitted model and falls back", {
                                     TE.random = NA_real_, TE.common = 0.3)), 0.3)
   expect_true(is.na(step3_pooled_te(NULL)))
   expect_true(is.na(step3_pooled_te(list(random = TRUE))))
-})
-
-test_that("step3_threshold_note() states the absolute threshold and the mirror", {
-  eq   <- step3_ard_equivalence("RR", abs1000 = 50, base1000 = 180)
-  note <- step3_threshold_note(step3_directed_threshold(eq, "decrease"))
-
-  expect_match(note, "^Absolute threshold 50 per 1,000 at a baseline risk 180 per 1,000")
-  expect_match(note, "converted on the decrease side")
-  expect_match(note, "-50 per 1,000")
-  expect_null(step3_threshold_note(NULL))
 })
 
 test_that("step3_is_binary_outcome() decides on the object, not the measure", {

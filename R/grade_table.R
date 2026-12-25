@@ -167,6 +167,9 @@ grade_table <- function(outcomes,
       if (is.null(g$reason)) NULL else paste0("Not reported: ", g$reason)
     } else {
       c(.rob_analysis_set_note(g),
+        if (is.null(responder[[nm]]$arm)) {
+          .zero_baseline_note(g$meta, g$baseline_risk, label_control)
+        },
         if (is.null(responder[[nm]]$reason)) NULL else
           .responder_fallback_note(responder[[nm]]$reason))
     }
@@ -441,7 +444,8 @@ grade_table <- function(outcomes,
   }
 
   ft <- .add_responder_notes(ft, responder, converted_nms,
-                             label_intervention, label_control)
+                             label_intervention, label_control,
+                             outcomes = outcomes)
 
   ft <- .style_table_footer(ft)
 
@@ -453,7 +457,8 @@ grade_table <- function(outcomes,
 # converted row for the direction and threshold that row was converted against.
 .add_responder_notes <- function(ft, responder, converted_nms,
                                  label_intervention = "intervention",
-                                 label_control = "control") {
+                                 label_control = "control",
+                                 outcomes = list()) {
   if (length(converted_nms) == 0L) return(ft)
   ft <- flextable::add_footer_lines(
     ft, values = .chinn_note(label_intervention = label_intervention,
@@ -461,7 +466,9 @@ grade_table <- function(outcomes,
   for (nm in converted_nms) {
     ft <- flextable::add_footer_lines(
       ft, values = .responder_row_note(nm, responder[[nm]]$args,
-                                       label_intervention, label_control))
+                                       label_intervention, label_control,
+                                       md_sd = .chinn_md_sd(
+                                         outcomes[[nm]]$meta)))
   }
   ft
 }

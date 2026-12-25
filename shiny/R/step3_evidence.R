@@ -209,7 +209,10 @@ step3_evidence_impre <- function(facts, g = NULL) {
   thr <- suppressWarnings(as.numeric(g$threshold_internal %||% NA)[1L])
   if (identical(g$rating_target, "non_null_effect")) thr <- 0
   band <- if (is.finite(thr) && thr > 0) {
-    c(.ev_display(-thr, ratio), .ev_display(thr, ratio))
+    # Both sides as rated. A side at 0 (no decrease can reach the threshold)
+    # stays in the numbers and is left off the drawing by the log axis.
+    sides <- g[["threshold_bounds"]] %||% c(-thr, thr)
+    c(.ev_display(sides[1L], ratio), .ev_display(sides[2L], ratio))
   }
   ois_txt <- .ev_fact(facts, "ois")
   ois_pat <- "observed (\\d+) / target (\\d+) (\\S+)"

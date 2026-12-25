@@ -942,7 +942,7 @@ assess_rob <- function(rob, meta_obj,
       if (length(keep_te) == length(v) && sum(keep_te) == n_total) return(v[keep_te])
       NULL
     }
-    for (slot in c("w.random", "w.common", "w.fixed")) {
+    for (slot in .rated_weight_slots(meta_obj)) {
       v <- align(meta_obj[[slot]])
       if (!is.null(v)) {
         ok <- is.finite(v) & v > 0
@@ -1494,16 +1494,23 @@ assess_rob <- function(rob, meta_obj,
 # a ratio measure reads "OR 1.25 (or 0.8 on the other side)", never the log
 # value, which nobody types in; a difference measure reads "+/-0.2 (SMD)".
 # Shared with the publication-bias Q0 note (R/domain_pubias.R).
+# An absolute threshold has two different sides, one of which may not exist.
 .threshold_words <- function(M, scale) {
+  if (scale$log_scale && is.infinite(.thr_lower(M))) {
+    return(sprintf("%s %s (no decrease is large enough to reach the threshold)",
+                   scale$sm_label, format(signif(exp(.thr_upper(M)), 3))))
+  }
   if (scale$log_scale) {
     sprintf("%s %s (or %s on the other side)", scale$sm_label,
-            format(signif(exp(M), 3)), format(signif(exp(-M), 3)))
+            format(signif(exp(.thr_upper(M)), 3)),
+            format(signif(exp(.thr_lower(M)), 3)))
   } else {
     sprintf("+/-%s (%s)", format(signif(M, 3)), scale$sm_label)
   }
 }
 
-# Half-width of the trivial zone. NULL / NA / non-positive thresholds collapse
+# The trivial zone's threshold (with its lower side attached, see
+# .threshold_band()). NULL / NA / non-positive thresholds collapse
 # the zone to {0}, so only a sign change separates the zones.
 .rob_zone_bound <- function(threshold_internal) {
   if (!is.null(threshold_internal) && length(threshold_internal) == 1L &&
@@ -1514,11 +1521,11 @@ assess_rob <- function(rob, meta_obj,
   }
 }
 
-# Zone of one estimate relative to +/-M.
+# Zone of one estimate relative to the two sides of M.
 .rob_zone_of <- function(te, M) {
   if (length(te) != 1L || !is.finite(te)) return(NA_character_)
-  if (te >  +M) "above"
-  else if (te < -M) "below"
+  if (te > .thr_upper(M)) "above"
+  else if (te < .thr_lower(M)) "below"
   else "trivial"
 }
 

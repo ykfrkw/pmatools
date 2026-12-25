@@ -57,8 +57,9 @@
 #   Core GRADE says plainly that the target is decided on the absolute effect
 #   (risk difference, weighted mean difference). With threshold_scale = "ard"
 #   that is what happens, indirectly: threshold_to_te_scale() has already
-#   converted the ARD to the ratio scale using the baseline risk, so comparing
-#   against the converted threshold IS the absolute-effect comparison, done in
+#   converted the ARD to the ratio scale using the baseline risk, separately
+#   for an increase and a decrease (.threshold_band()), so comparing against the
+#   converted thresholds IS the absolute-effect comparison, done in
 #   the units the pooled estimate arrives in. With no ARD threshold there is
 #   nothing to convert, the comparison runs on the relative scale, and the note
 #   records which of the two it was rather than letting them look alike.
@@ -85,6 +86,59 @@ RATING_TARGET_LABELS <- c(
   }
   if (is.null(te) || length(te) == 0L) return(NA_real_)
   as.numeric(te)[1]
+}
+
+# Where to look for study weights, in order. The weights must belong to the
+# model whose estimate is rated: {meta} fills $w.random even when only the
+# common-effect model was requested, so reading that slot first judged a
+# common-effect pool on weights it does not have. The other model's weights
+# stay as the fallback, the same rule .pooled_te() follows.
+.rated_weight_slots <- function(meta_obj) {
+  common <- c("w.common", "w.fixed")
+  if (isTRUE(meta_obj$random)) c("w.random", common) else c(common, "w.random")
+}
+
+# The threshold as the domains carry it: a positive number, the increase side,
+# with the decrease side attached when it is not simply the negative of it.
+#
+# A ratio, MD or SMD threshold is symmetric on the TE scale and travels as a
+# plain scalar. An absolute risk difference is not: p0 + ARD and p0 - ARD are
+# different distances from p0 on a log scale. Every comparison therefore asks
+# .thr_upper() and .thr_lower(), never `M` and `-M`. The lower side is -Inf
+# when no risk lies that far below the baseline.
+.threshold_band <- function(threshold_internal, bounds = NULL) {
+  if (is.null(threshold_internal) || length(bounds) != 2L) {
+    return(threshold_internal)
+  }
+  if (isTRUE(all.equal(bounds[1], -threshold_internal))) {
+    return(threshold_internal)
+  }
+  structure(threshold_internal, lower = bounds[1])
+}
+
+.thr_upper <- function(M) as.numeric(M)
+.thr_lower <- function(M) attr(M, "lower") %||% -as.numeric(M)
+
+# The band of a rated object. Objects rated before 0.13 carry no bounds and
+# were judged symmetrically.
+.rated_threshold_band <- function(g) {
+  .threshold_band(g$threshold_internal, g[["threshold_bounds"]])
+}
+
+# Is an estimate beyond the threshold on either side? Strict: an estimate
+# sitting exactly on the threshold is not beyond it.
+.beyond_threshold <- function(te, M) te > .thr_upper(M) | te < .thr_lower(M)
+
+# That comparison in words, for the rating-target notes.
+.target_comparison <- function(te, M) {
+  beyond <- .beyond_threshold(te, M)
+  if (is.null(attr(M, "lower"))) {
+    return(sprintf("|point estimate| = %.4f %s threshold = %.4f on the TE scale",
+                   abs(te), if (beyond) ">" else "<=", M))
+  }
+  sprintf(paste0("point estimate = %.4f, %s the thresholds %.4f and %.4f on ",
+                 "the TE scale"),
+          te, if (beyond) "beyond" else "between", .thr_lower(M), .thr_upper(M))
 }
 
 # Is there a MID the branch table can actually use: present, finite and strictly
@@ -171,16 +225,15 @@ RATING_TARGET_LABELS <- c(
         )
       ))
     }
-    if (abs(te_point) > threshold_internal) {
+    if (.beyond_threshold(te_point, threshold_internal)) {
       return(list(
         target                    = "important_effect",
         target_label              = RATING_TARGET_LABELS[["important_effect"]],
         threshold_for_imprecision = threshold_internal,
         note = paste0(sprintf(
           paste0("Rating target: Important effect (Core GRADE 2 Fig 2, ",
-                 "clinical decision threshold; |point estimate| = %.4f > ",
-                 "threshold = %.4f on the TE scale)."),
-          abs(te_point), threshold_internal), scale_note)
+                 "clinical decision threshold; %s)."),
+          .target_comparison(te_point, threshold_internal)), scale_note)
       ))
     }
     return(list(
@@ -189,9 +242,8 @@ RATING_TARGET_LABELS <- c(
       threshold_for_imprecision = threshold_internal,
       note = paste0(sprintf(
         paste0("Rating target: Little or no difference (Core GRADE 2 Fig 2, ",
-               "clinical decision threshold; |point estimate| = %.4f <= ",
-               "threshold = %.4f on the TE scale)."),
-        abs(te_point), threshold_internal), scale_note)
+               "clinical decision threshold; %s)."),
+        .target_comparison(te_point, threshold_internal)), scale_note)
     ))
   }
 
@@ -209,7 +261,7 @@ RATING_TARGET_LABELS <- c(
       )
     ))
   }
-  if (abs(te_point) <= threshold_internal) {
+  if (!.beyond_threshold(te_point, threshold_internal)) {
     # Core GRADE 2, body text: "If, however, the point estimate is near the null
     # ... they will rate their certainty in an unimportant effect".
     return(list(
@@ -218,10 +270,9 @@ RATING_TARGET_LABELS <- c(
       threshold_for_imprecision = threshold_internal,
       note = paste0(sprintf(
         paste0("Rating target: Little or no difference (Core GRADE 2 Fig 2, ",
-               "null threshold, point estimate very near the null; |point ",
-               "estimate| = %.4f <= threshold = %.4f on the TE scale). ",
+               "null threshold, point estimate very near the null; %s). ",
                "Imprecision is judged against the threshold."),
-        abs(te_point), threshold_internal), scale_note)
+        .target_comparison(te_point, threshold_internal)), scale_note)
     ))
   }
   list(
@@ -230,9 +281,8 @@ RATING_TARGET_LABELS <- c(
     threshold_for_imprecision = 0,
     note = paste0(sprintf(
       paste0("Rating target: Non-null effect (Core GRADE 2 Fig 2, null ",
-             "threshold; |point estimate| = %.4f > threshold = %.4f on the ",
-             "TE scale, so the estimate is not very near the null)."),
-      abs(te_point), threshold_internal), scale_note)
+             "threshold; %s, so the estimate is not very near the null)."),
+      .target_comparison(te_point, threshold_internal)), scale_note)
   )
 }
 
@@ -375,9 +425,9 @@ RATING_TARGET_LABELS <- c(
 # null-threshold rating means.
 .rated_threshold_for_imprecision <- function(g) {
   if (identical(g$rating_target, "non_null_effect")) return(0)
-  thr <- g$threshold_internal
+  thr <- .rated_threshold_band(g)
   if (is.null(thr) || length(thr) != 1L || !is.finite(thr) || thr <= 0) {
     return(0)
   }
-  as.numeric(thr)
+  thr
 }

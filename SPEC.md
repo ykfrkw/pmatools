@@ -2,7 +2,7 @@
 
 > Authoritative specification for the pmatools R package. Implementation MUST conform to this document. UI-side concerns (Shiny wizard, educational copy, accordion layout) are specified separately in [`shiny/SPEC.md`](shiny/SPEC.md), which governs the app in this repository's `shiny/` directory.
 
-**Version target:** 0.12.1
+**Version target:** 0.13.0
 **Document history:** this file was written for v0.2.0 and has been updated in place for v0.5.0, v0.5.1, v0.5.2 and v0.6.0; section numbering is preserved so the diff stays readable. Sections that still describe v0.2 behaviour verbatim are marked **[v0.2 — superseded]** with a pointer to the section that governs.
 
 **Backward compatibility:** v0.2 introduced no breaking changes. v0.4.0 and v0.5.0 did — see `NEWS.md`, which is authoritative for the change list. The three that most affect callers:
@@ -421,7 +421,7 @@ plot_funnel(
 ) -> invisible(NULL)
 ```
 
-**`show_egger = TRUE` behavior:**
+**`show_egger = TRUE` behavior** (v0.13.0: `.egger_test()` runs it on the pooled studies with inverse-variance weights whatever the fitted method, so a Mantel-Haenszel, Peto or common-effect fit is tested too; a non-estimable study no longer stops it):
 
 ```r
 k <- meta_obj$k
@@ -501,7 +501,7 @@ grade_meta(
   plain_language_frame             = NULL,   # "equivalence" / "non_inferiority"; §5.5c
 
   outcome_name                     = NULL,
-  outcome_type                     = c("relative", "absolute"),
+  outcome_type                     = NULL,   # "relative" / "absolute"; NULL follows the measure
 
   # --- Optimal Information Size ---
   ois_events = NULL, ois_n = NULL, ois_alpha = 0.05, ois_beta = 0.20,
@@ -546,8 +546,9 @@ domain for sparse data.
 
 `rare_method` is a `run_rare_ma()` method id. It is read by nothing that rates:
 it is recorded as `$rare` on the returned object (with the method label, the
-naming sentence, and `PMA_RARE_NO_CC_NOTE` — the statement that no 0.5
-continuity correction was applied), so the app can name the method where the
+naming sentence, and what `.rare_cc_note()` says about the continuity
+correction of that method: `PMA_RARE_NO_CC_NOTE` for a correction-free one,
+otherwise that a correction WAS applied and which [v0.13.0]), so the app can name the method where the
 rating is set up and `export_bundle()` can print it in `results.txt`.
 
 `threshold_scale` values:
@@ -557,7 +558,11 @@ rating is set up and `export_bundle()` can print it in `results.txt`.
 | `"auto"` | infer from `meta_obj$sm` (recommended) |
 | `"te_scale"` | already on the `meta_obj$TE` scale (log for OR/RR/HR/RoM, raw for MD/SMD) |
 | `"ratio"` | user gave an OR/RR ratio (e.g. 1.25); internally `log(threshold)`. A ratio below 1 (e.g. 0.8) is taken as its reciprocal (1.25) and `threshold_note` says so; a non-positive ratio aborts (0.7.1) |
-| `"ard"` | absolute risk difference; converted to the ratio scale at `threshold_baseline` (or the pooled baseline risk) for OR/RR/HR/RoM |
+| `"ard"` | absolute risk difference; converted to the ratio scale at `threshold_baseline` (or the pooled baseline risk) for OR/RR/HR/IRR/RoM, **separately for each direction** (below) |
+
+**An absolute threshold has two sides (v0.13.0).** At baseline risk `p0`, an increase of `ARD` and a decrease of `ARD` are not reciprocal ratios: at `p0 = 0.06`, `ARD = 0.05` they are RR 1.83 and RR 0.17, and `1 / 1.83 = 0.55` is a decrease of only 0.027. `threshold_to_te_scale()` therefore converts `p0 + ARD` and `p0 - ARD` separately and returns both as `threshold_bounds = c(lower, upper)` on the TE scale. `lower` is `-Inf` when `p0 <= ARD`: no risk lies that far below the baseline, so no decrease can reach the threshold. `threshold_internal` stays the increase side, `log(T)`. Every rule that compares an estimate or an interval with the threshold (rating target, risk of bias zones, inconsistency zones, imprecision, publication bias Q0 and the missing-results tipping point, forest-plot lines, rare-event crossing) reads the side it is asking about through `.thr_upper()` / `.thr_lower()` (`R/rating_target.R`). For every other `threshold_scale` the bounds are `c(-threshold_internal, threshold_internal)`. A negative threshold on a non-ratio scale aborts. When the low-RoB refit replaces the analysis and no baseline risk was supplied, the conversion is redone at the refit's own pooled control risk.
+
+**`outcome_type` follows the effect measure (v0.13.0).** `NULL`, the default, gives `"relative"` for OR / RR / HR / IRR and `"absolute"` for MD / SMD / RoM / RD. A supplied value that contradicts the measure is **replaced**, with a warning of class `pmatools_outcome_type_mismatch`: an SMD rated as `"relative"` asked the binary OIS for event rates the analysis does not have. Only for a measure the package does not know does the supplied value (or `"relative"`) stand.
 
 **Mandatory rationales (v0.4.0, breaking).** Supplying a scalar `rob`, an `indirectness` other than `"not_serious"`, an `inconsistency`, an `imprecision`, a `pubias_funnel_asymmetry`, a manual `rating_target`, or any `rob_overrides` **without** the matching `*_rationale` argument is an error. Rationales are stored in the domain notes and surfaced by `sof_table()`, `grade_report()` and `export_bundle()`.
 
@@ -569,6 +574,9 @@ rating is set up and `export_bundle()` can print it in `results.txt`.
 | `$meta_full` | the all-studies analysis |
 | `$rob_analysis_set` | `"all"` or `"low_only"` |
 | `$rob_refit` | logical; whether a refit actually took place |
+| `$threshold_bounds` (v0.13.0) | the two sides of the threshold on the TE scale, `c(lower, upper)` |
+| `$rob_refit_skipped` (v0.13.0) | why a low-RoB restriction that was asked for could not be carried out (printed as the footnote), else `NULL` |
+| `$supplied_args` (v0.13.0) | the arguments the caller passed; `export_bundle()` replays them when no `grade_args` are given (§4.8.1) |
 | `$rob_sensitivity` (v0.12.0) | after a refit only (else `NULL`): the all-studies result as a sensitivity analysis — `label` ("Sensitivity analysis including high risk of bias studies"), `sm`, `estimate`, `lower`, `upper` (display scale), `k`, `model`, `effect` (`format_effect()`) and `text`, the footnote line. §5.1 Step 2d |
 | `$rob_flowchart` (v0.12.0) | the Fig 7-2 node record: `computed_dominated`, `computed_substantial` (`NA` when not reached), `manual_dominated`, `manual_substantial` (`NULL` when not answered), `rationale`, the `dominated` / `substantial` answers applied, the `subgroup_test` list and `subgroup_alpha`. `export_bundle()` falls back to it |
 | `$rob_some_concerns` (v0.6.0) | `"low"` or `"high"`, the fold the rating used (§5.1 Step 0). `export_bundle()` falls back to it |
@@ -896,7 +904,7 @@ In `assess_imprecision()`, when no explicit `ois_*` is provided:
 - **Binary (v0.5.0): `ois_p1 = ois_p0 * (1 ∓ ois_rrr)`, default `ois_rrr = 0.20`.** The MID is *not* used. (v0.5.1: the sign follows the outcome direction and the observed effect — §5.5, "OIS inputs".) Core GRADE 2 (p6): "For binary outcomes, these involve specifying the acceptable error rates: α (typically 0.05) and β (typically 0.20), the control group event rate (chosen from the context), and **a modest relative risk reduction, typically 20% or 25%**." `ois_p0` is resolved before any domain runs: an explicit value, else whatever `threshold_baseline` or `baseline_risk` supplied, else the pooled control-arm rate (§4.5.4).
 - Continuous (MD): `ois_delta = threshold_internal` (raw outcome units) — the same paragraph writes the continuous case out separately and *does* send it to the MID ("by specifying the smallest difference between intervention and control that one would want to avoid missing (ie, the MID)").
 - Continuous (SMD): `ois_delta = threshold_internal` as well — the SMD threshold is *already* in standardized units, so it goes into the formula unchanged and the SD that accompanies it is 1 (below). Multiplying delta by the pooled SD and taking `ois_sd = 1` would give the same `n`; the implemented formulation is delta-unchanged, sigma-one.
-- Continuous (v0.5.1): `ois_sd = compute_pooled_sd(meta_obj)` when the caller supplies none — **except for SMD, where `ois_sd = 1`** *(see §5.4 for pooled_SD computation)*. An explicitly supplied `ois_sd` always wins.
+- Continuous (v0.5.1): `ois_sd = compute_pooled_sd(meta_obj)` when the caller supplies none — **except for SMD, where `ois_sd = 1`, and for RoM (v0.13.0), where it is the coefficient of variation** *(see §5.4 for pooled_SD computation)*. An explicitly supplied `ois_sd` always wins.
 
 **Comparison unit (v0.5.0): participants, not events.** Core GRADE 2 Fig 4 caption: "N=number of participants; OIS=optimal information size"; body: "If the total sample size of all the studies included in a meta-analysis exceeds the OIS, one does not rate down". The auto-computed binary OIS is therefore a target **N** compared against `sum(n.e) + sum(n.c)`; the implied event count is reported in the notes for information. Supplying `ois_events` explicitly still selects an event-based comparison (backward compatible).
 
@@ -964,15 +972,21 @@ The rest of this note describes what those cells held **before v0.6** and is kep
 
 **Table typography [v0.5.1].** Every flextable pmatools builds — `sof_table()` (both layouts), `grade_table()` (both layouts), `evidence_profile()`, `indirectness_table()` and the domain-detail table inside `grade_report()` — is set in one family, the internal constant `.PMA_TABLE_FONT` (`"Arial"`). Arial is chosen for the **document**: these tables are built to be dropped into a .docx, where a named face beats a stack the word processor cannot resolve. The Shiny app restyles the *screen* copy to the page font in CSS instead (`shiny/SPEC.md` §4.1); the exported document is unaffected.
 
+**No absolute effect from a control risk of zero (v0.13.0).** With no events in the control arms a ratio cannot be turned into a risk: the absolute cells print `-` and a footnote says so and asks for `baseline_risk`. They used to print "0 per 1,000 (0; 0)" beside treatment arms that had events.
+
+**Studies set aside with {meta}'s `exclude =` are not counted (v0.13.0)** in the number of participants, the optimal information size or the domain weights.
+
 Footer notes are 8pt `#555555`, applied through `.style_table_footer()`. That helper re-applies the family as well as the size and colour, because `add_footer_lines()` creates its rows *after* `font(part = "all")` has run and a new row falls back to flextable's own default (Helvetica) rather than inheriting the table's — so a footer set before v0.5.1 rendered in a different face from the body it annotated. Host applications appending their own notes (`sof_add_notes()`, §4.8) go through the same helper and inherit the same guarantee.
 
 When `convert_smd_to_or = TRUE`:
 
-- Requires `x$outcome_type == "absolute"` and `x$meta$sm %in% c("SMD", "MD")` (MD must additionally have SD context, but spec accepts SMD as the canonical case).
+- Requires `x$outcome_type == "absolute"` and `x$meta$sm %in% c("SMD", "MD")`.
+- **An MD is standardized first (v0.13.0).** Chinn's factor applies to an SMD, so the pooled MD and its interval are divided by `compute_pooled_sd(meta_obj)`, and the footnote states the SD used. Fed in raw, a difference of 4 points on a scale with an SD of 8 was read as an SMD of 4. Without usable SDs `sof_table()` aborts (class `pmatools_no_pooled_sd`); `grade_table()` falls back to the unconverted row with the reason footnoted.
 - Requires `baseline_risk` numeric in `(0, 1)`.
 - Computes:
   ```r
   factor      <- pi / sqrt(3)
+  # x$meta is an SMD here; for an MD, TE and bounds are divided by the pooled SD
   log_or      <- x$meta$TE.random       * factor
   log_or_lo   <- x$meta$lower.random    * factor
   log_or_hi   <- x$meta$upper.random    * factor
@@ -1077,7 +1091,7 @@ For `sm = "MD"`, calls `compute_pooled_sd()` internally and returns `0.20 * sd_p
 compute_pooled_sd(meta_obj) -> numeric
 ```
 
-Returns the sample-size-weighted pooled standard deviation across studies. Required input: `meta_obj` from `metacont()` with `sd.e` and `sd.c` available. Falls back to `weighted.mean(seTE * sqrt(n_total), n_total)` when arm-level SDs are missing.
+Returns the sample-size-weighted pooled standard deviation across studies. Required input: `meta_obj` from `metacont()` with `sd.e` and `sd.c` available. Falls back to `weighted.mean(seTE * sqrt(n_total / 4), n_total)` (exact for a mean difference with equal arms; v0.13.0) when arm-level SDs are missing.
 
 ### 4.7c `format_effect()` [helper, exported]
 
@@ -1394,7 +1408,7 @@ ARG_LIT_ORIGINS <- c("null", "column", "scalar", "vector")
 }
 ```
 
-CLI users (who never set `grade_args` explicitly) get a best-effort fallback: scalars are quoted, vectors are deparsed as literal `c(...)`. The Shiny path always gets the cleanest output via origin tracking.
+CLI users (who never set `grade_args` explicitly) get a best-effort fallback from the arguments recorded on the object (`$supplied_args`, v0.13.0): scalars are quoted, vectors are deparsed as literal `c(...)`, and an argument that was not supplied is written as `NULL`, never as the string `"NULL"`. After a low-RoB refit the bundle ships all studies, because the script redoes the refit; a study set aside with {meta}'s `exclude =` is left out. The Shiny path always gets the cleanest output via origin tracking.
 
 **`results.txt`** contains:
 
@@ -1553,7 +1567,7 @@ rare_suite_crossing(rare, threshold_internal = NULL, worse_side = NULL)
 rare_suite_crossing_note(cross, threshold_internal = NULL, worse_side = NULL)
 ```
 
-`worse_side` is `NULL` (the two-sided question, today's behaviour for every existing caller), `+1` or `−1`. It was added with `threshold_sides` (§4.5.1b) and had to be: the helper exists so that *"the sensitivity answer and the rated answer cannot come from two different rules"*, and under `threshold_sides = "worse_only"` the primary is asked a one-sided question. A suite still asked the two-sided one would report a disagreement the rating never had, or miss one it did. The side is **threaded from the rated object**, never re-derived, and `rare_suite_crossing_note()`'s label then reads *"the chosen threshold on the worse side"*. `.rated_threshold_for_imprecision()` (`R/rating_target.R`) is unchanged: it returns a magnitude, and `thr <= 0` is already its "the threshold is the null" sentinel.
+`worse_side` is `NULL` (the two-sided question, today's behaviour for every existing caller), `+1` or `−1`. It was added with `threshold_sides` (§4.5.1b) and had to be: the helper exists so that *"the sensitivity answer and the rated answer cannot come from two different rules"*, and under `threshold_sides = "worse_only"` the primary is asked a one-sided question. A suite still asked the two-sided one would report a disagreement the rating never had, or miss one it did. The side is **threaded from the rated object**, never re-derived, and `rare_suite_crossing_note()`'s label then reads *"the chosen threshold on the worse side"*. `.rated_threshold_for_imprecision()` (`R/rating_target.R`) is unchanged: it returns a magnitude, and `thr <= 0` is already its "the threshold is the null" sentinel. Since v0.13.0 that magnitude carries the decrease side with it when the two differ (`.threshold_band()`).
 
 ### 4.13 `indirectness_table()` [v0.5.0]
 
@@ -1638,7 +1652,7 @@ combine_arms(df) -> data.frame      # R/combine_arms.R
 rob_strata(x, arg = "rob") -> chr   # R/domain_rob.R
 ```
 
-**`combine_arms(df)`.** Collapses every group of rows sharing a study unit — `studlab`, `outcome` when that column is present, and `treat` — into a single row (Cochrane Handbook 6.5.2.10), which is what turns a multi-arm trial into the two-arm shape a pairwise meta-analysis needs. `n` and `event` are summed; `mean` / `sd` are pooled by the Handbook's iterative pairing formula (§below); every other column is a per-study property and takes the first row's value. Returns `df` unchanged when no study unit is duplicated. `ingest_data()` calls it via the internal alias `.combine_arms()`, so the normal pipeline never has to; it is exported for callers that assemble their own long data frame (notably a data editor previewing the merge).
+**`combine_arms(df)`.** Collapses every group of rows sharing a study unit — `studlab`, `outcome` when that column is present, and `treat` — into a single row (Cochrane Handbook 6.5.2.10), which is what turns a multi-arm trial into the two-arm shape a pairwise meta-analysis needs. `n` and `event` are summed; `mean` / `sd` are pooled by the Handbook's iterative pairing formula (§below); a row without its mean, SD or `n` is left out of the pooled mean and SD **and** of the combined `n`, with a warning (v0.13.0; with event counts beside it, the combined mean and SD are left missing instead, since the counts need the full `n`); identical rows of one arm are combined as asked but warned about, because a shared control entered twice is counted twice; every other column is a per-study property and takes the first row's value. Returns `df` unchanged when no study unit is duplicated. `ingest_data()` calls it via the internal alias `.combine_arms()`, so the normal pipeline never has to; it is exported for callers that assemble their own long data frame (notably a data editor previewing the merge).
 
 ```
 N    = n1 + n2
@@ -2117,7 +2131,7 @@ compute_pooled_sd <- function(meta_obj) {
 }
 ```
 
-If `meta_obj$sd.e/sd.c` is unavailable (some metacont calls), fall back to `weighted.mean(meta_obj$seTE * sqrt(n_total), n_total)` as a rough estimate.
+If `meta_obj$sd.e/sd.c` is unavailable (some metacont calls), fall back to `weighted.mean(meta_obj$seTE * sqrt(n_total / 4), n_total)` as a rough estimate.
 
 **API surface:**
 
@@ -2223,7 +2237,11 @@ There is no third row. Up to v0.5.0 `small_values = NULL` meant "use the paper's
 
 **Auto-derived `ois_sd` (continuous).** `.calc_ois()` needs both `ois_delta` and `ois_sd`. `ois_delta` has always fallen back to the Threshold; `ois_sd` had no fallback, so a continuous outcome with no reviewer-supplied SD reached Fig 4's large-effect path, found no OIS and landed on "do not rate down" with no explanation. `ois_sd` now falls back to `compute_pooled_sd(meta_obj)`, and the notes and the `ois_sd_source` fact record that it was derived rather than supplied.
 
-**`ois_sd = 1` for SMD.** `n_arm = 2(z_α + z_β)² σ² / δ²` requires δ and σ on the same scale, and an SMD is *by construction* expressed in within-study SD units — so σ is 1 and the raw pooled SD must not be applied to a threshold that is already standardized. Deriving it from the data anyway inflated the target N by σ² (a pooled SD of 4 gives 16×, of 8 gives 64×), which reaches the rating: Fig 4's large-effect path consults the "< 30% of OIS" rule, so an inflated OIS can turn `not_serious` into `serious` or `very_serious`. MD and RoM keep the pooled-SD derivation, where the threshold is on the raw scale. `ois_sd_source` reports which of the two applied, in words. An explicitly supplied `ois_sd` still takes precedence for every measure.
+**`ois_sd = 1` for SMD.** `n_arm = 2(z_α + z_β)² σ² / δ²` requires δ and σ on the same scale, and an SMD is *by construction* expressed in within-study SD units — so σ is 1 and the raw pooled SD must not be applied to a threshold that is already standardized. Deriving it from the data anyway inflated the target N by σ² (a pooled SD of 4 gives 16×, of 8 gives 64×), which reaches the rating: Fig 4's large-effect path consults the "< 30% of OIS" rule, so an inflated OIS can turn `not_serious` into `serious` or `very_serious`. MD keeps the pooled-SD derivation, where the threshold is on the raw scale.
+
+**`ois_sd` for RoM is the coefficient of variation (v0.13.0).** The RoM threshold is a log ratio, so σ has to be on the log scale too. By the delta method the SD of `log(mean)` per participant is `SD / mean`; `.compute_log_scale_sd()` pools it over arms and studies. The raw pooled SD used before made the target depend on the unit of measurement, and could put it four orders of magnitude too high.
+
+ `ois_sd_source` reports which of the two applied, in words. An explicitly supplied `ois_sd` still takes precedence for every measure.
 
 **"OIS could not be computed" names the missing input.** When the OIS is still unavailable, the Fig 4 path string names which of `ois_p0` / `ois_p1` / `ois_delta` / `ois_sd` was missing, or says that the analysis carries no complete arm-level sample sizes to compare against.
 
@@ -2260,6 +2278,7 @@ What the trim-and-fill computation does supply is one of the numbers that answer
 - **Same shape as the risk-of-bias direction check** (`.assess_bias_direction()`, §5.1): is the estimate that may be exaggerated more than a fifth further in the direction that favours the intervention than the comparator that is meant to be free of the bias? Only the comparator differs. Risk of bias compares the whole body against its low-RoB subset; here the **original** pooled effect is the possibly exaggerated side and the **trim-and-fill adjusted** effect is the reference. `ratio = (|TE_original| − |TE_adjusted|) / |TE_adjusted|`, and the `favourable` gate reads `small_values` exactly as §5.1 does (`"undesirable"` → `TE_original > TE_adjusted`; `"desirable"` → the mirror; `NULL` → magnitudes only).
 - **It shares `PMA_ROB_INFLATION_THRESHOLD`** (0.20). The two checks ask one question and a reviewer reads their answers on adjacent tabs, so two constants holding the same number by coincidence would mislead the first time one of them moved. What is deliberately **not** shared is the per-analysis knob: `grade_meta(rob_inflation_threshold = )` tunes a *rating*, and routing it here would let a rating parameter move a display that rates nothing.
 - **Rule 1 of §5.1 has no counterpart** — this comparison is given no threshold, so a pair of near-null estimates can report a large percentage. `.pubias_trimfill_line()` prints both estimates beside the percentage so a reader can see that is what happened, and labels the whole sentence "reference only, rates nothing".
+- **An adjusted estimate on the other side of the null is not a percentage (v0.13.0).** The line then says that the adjustment moves the estimate across the null (`crosses_null`), instead of a relative change that would read "-67% larger".
 - Unassessable inputs (either estimate non-finite, or `|TE_adjusted|` at or below 1e-9) return `assessable = FALSE` and are reported as *not assessable*, never as *no concern*. An unrecognised `small_values` is an error.
 
 ### 5.5b Publication bias — the reference-tab status dots (0.5.1)
@@ -2283,7 +2302,7 @@ The same principle as §5.5a, applied to three diagnostics rather than one. A ho
 - **Trim-and-fill** — `.assess_bias_direction()` (§5.1) called on the pair (original, adjusted), with the adjusted effect passed as a single-element low-RoB pool of unit standard error so that its inverse-variance mean *is* that effect. A call, not a copy: `PMA_ROB_INFLATION_THRESHOLD` and the five rules stay in one place. `not_serious` → 🟢, one level → 🟡, two levels → 🔴, `rule = NA` → ⚪.
 - **The comparison runs on a scale whose null is zero** — absolute risk difference per 1,000 for a binary outcome, the internal scale for MD / SMD / RoM. `|OR| = 2.0` and `|OR| = 0.5` are equidistant from the null in fact and four-fold apart on the raw measure, so every zone and magnitude rule would be wrong for one of them. `.pubias_trimfill_scale()` owns the decision; the event-rate map is **injected** rather than reimplemented (the host already owns one), and with none supplied a binary outcome is ⚪ rather than silently converted. No baseline risk is ⚪ for the same reason: a silent scale change is what the split exists to prevent.
 - **Trim-and-fill caution (0.9.2).** `.pubias_trimfill_dot()` and `.pubias_trimfill_line()` take `k` and `i2` (I² as a proportion, as {meta} stores `$I2`). When `i2 >= PMA_PUBIAS_TRIMFILL_CAUTION_I2` (0.50; Cochrane Handbook ch. 10, "may represent substantial heterogeneity") or `k < PMA_PUBIAS_TRIMFILL_CAUTION_K` (10; the minimum for funnel-asymmetry methods, Sterne et al., BMJ 2011), a sentence stating the actual k / I² is appended: trim-and-fill can add studies that are not missing, or mis-estimate the adjustment, when studies are few or heterogeneity is substantial (Terrin et al., Stat Med 2003; Peters et al., Stat Med 2007), so the adjusted estimate is read with caution. A note only — the dot's state and the line's verdict are unchanged. Both constants live in `R/pubias_trimfill.R`.
-- **Missing results** — the tipping-point algorithm, fully specified in `shiny/SPEC.md` §3.4.8a. `Not measured` rows count in `m` and the imputed weights but take no part in the direction gate (RoB-ME: a never-measured result cannot have been selectively unreported); an all-`Not measured` table is still capped at 🟡. Undirected rows stay unconstrained, and the tooltip says so when they alone keep the direction gate shut. Assume the `m` missing studies share one effect `δ`, hold `tau^2` at its observed value, and solve `δ* = (W_tot*(T ± 1.96*se_new) − W_obs*TE_obs) / W_miss` in closed form. Six ordered steps, of which the order is the load-bearing part: `δ = TE_obs` changing the conclusion on precision alone is 🔴 and must be asked before the magnitude comparison, which on its own would call that case reassuring.
+- **Missing results** — the tipping-point algorithm, fully specified in `shiny/SPEC.md` §3.4.8a. A pooled interval that spans the threshold has a tipping point on each side; both go through steps 5 and 6 and the more serious state is shown (v0.13.0; before, only the nearer one was judged). `Not measured` rows count in `m` and the imputed weights but take no part in the direction gate (RoB-ME: a never-measured result cannot have been selectively unreported); an all-`Not measured` table is still capped at 🟡. Undirected rows stay unconstrained, and the tooltip says so when they alone keep the direction gate shut. Assume the `m` missing studies share one effect `δ`, hold `tau^2` at its observed value, and solve `δ* = (W_tot*(T ± 1.96*se_new) − W_obs*TE_obs) / W_miss` in closed form. Six ordered steps, of which the order is the load-bearing part: `δ = TE_obs` changing the conclusion on precision alone is 🔴 and must be asked before the magnitude comparison, which on its own would call that case reassuring.
 
 ### 5.5c Plain language for an equivalence or a non-inferiority question (v0.5.1)
 

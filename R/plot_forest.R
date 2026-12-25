@@ -48,7 +48,9 @@
 #'   CI that leaves the axis but clips a diamond without one.
 #' @param prediction Show 95 percent prediction interval (default TRUE if available).
 #' @param auto_layout Apply automatic margin/x-axis/cex tweaks (default TRUE).
-#' @param threshold_lines Optional numeric scalar on the TE scale (log scale
+#' @param threshold_lines Optional numeric scalar, or the two sides
+#'   \code{c(lower, upper)} of an absolute threshold as a rated object stores
+#'   them in \code{threshold_bounds}, on the TE scale (log scale
 #'   for ratio sm). When non-NULL, vertical dashed lines are drawn at
 #'   \code{-threshold_lines} and \code{+threshold_lines} (or at
 #'   \code{exp(-threshold)} and \code{exp(threshold)} on a log-scale axis) to
@@ -225,14 +227,17 @@ plot_forest <- function(meta_obj,
   #
   # Type sizes and row height come from .forest_style_args() (see
   # R/forest_layout.R), shared with every other forest in the package.
+  # The weight column is the one belonging to the model on display, and a
+  # prediction interval exists only under the random-effects model.
+  rated_random <- isTRUE(meta_obj$random)
   args <- c(
     list(
       x          = meta_obj,
       smlab      = "",
-      prediction = prediction,
+      prediction = prediction && rated_random,
       leftcols   = left_cols,
       leftlabs   = left_labs,
-      rightcols  = c("effect.ci", "w.random"),
+      rightcols  = c("effect.ci", if (rated_random) "w.random" else "w.common"),
       rightlabs  = c(effect_label, "Weight (%)"),
       addrow.overall        = addrow_above > 0,
       addrows.below.overall = addrow_below
@@ -268,14 +273,9 @@ plot_forest <- function(meta_obj,
   if (!is.null(resolved$at))   args$at   <- resolved$at
 
   # Try meta-native xline first if threshold_lines provided
-  if (!is.null(threshold_lines) && is.numeric(threshold_lines) &&
-      length(threshold_lines) == 1 && is.finite(threshold_lines) &&
-      threshold_lines > 0) {
-    if (is_ratio) {
-      args$xline <- c(exp(-threshold_lines), exp(threshold_lines))
-    } else {
-      args$xline <- c(-threshold_lines, threshold_lines)
-    }
+  line_at <- .threshold_line_positions(threshold_lines, is_ratio)
+  if (length(line_at)) {
+    args$xline <- line_at
   }
 
   # Some {meta} versions may complain about unknown args - try/catch then retry
@@ -300,16 +300,30 @@ plot_forest <- function(meta_obj,
   .draw_forest_title(title, res)
 
   # Fallback: draw Threshold lines via abline if xline was not honored
-  if (!is.null(threshold_lines) && is.numeric(threshold_lines) &&
-      length(threshold_lines) == 1 && is.finite(threshold_lines) &&
-      threshold_lines > 0) {
-    v <- if (is_ratio) c(exp(-threshold_lines), exp(threshold_lines))
-         else          c(-threshold_lines, threshold_lines)
-    tryCatch(graphics::abline(v = v, lty = 2, col = "#888888"),
+  if (length(line_at)) {
+    tryCatch(graphics::abline(v = line_at, lty = 2, col = "#888888"),
              error = function(e) NULL)
   }
 
   invisible(NULL)
+}
+
+# Where the threshold lines go on the drawn axis: both sides of a scalar
+# threshold, or the two sides c(lower, upper) as given. A side that does not
+# exist (-Inf: no risk lies that far below the baseline) draws no line.
+# numeric(0) for no usable threshold.
+.threshold_line_positions <- function(threshold_lines, is_ratio) {
+  if (!is.numeric(threshold_lines)) return(numeric(0))
+  sides <- if (length(threshold_lines) == 1L) {
+    if (!is.finite(threshold_lines) || threshold_lines <= 0) return(numeric(0))
+    c(.thr_lower(threshold_lines), .thr_upper(threshold_lines))
+  } else if (length(threshold_lines) == 2L) {
+    as.numeric(threshold_lines)
+  } else {
+    return(numeric(0))
+  }
+  sides <- sides[is.finite(sides)]
+  if (isTRUE(is_ratio)) exp(sides) else sides
 }
 
 # --------------------------------------------------------------------------

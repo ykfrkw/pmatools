@@ -124,11 +124,8 @@ step3_pubias_server <- function(input, output, session, state,
     if (is.null(obj) || .effective_pubias_k(obj) < STEP3_PUBIAS_MIN_K) {
       return(list(feasible = FALSE, p = NA_real_, asymmetric = NA))
     }
-    res <- tryCatch(
-      suppressWarnings(meta::metabias(obj, method.bias = "linreg")),
-      error = function(e) NULL
-    )
-    pval <- if (is.null(res)) NULL else res$p.value
+    # The package's own helper, so the wizard and the rating read one test.
+    pval <- .egger_test(obj)$p.value
     if (is.null(pval) || length(pval) != 1L || is.na(pval)) {
       return(list(feasible = TRUE, p = NA_real_, asymmetric = NA))
     }
@@ -607,8 +604,8 @@ step3_pubias_server <- function(input, output, session, state,
     if (is.null(tf)) return(NULL)
 
     k_imputed <- length(tf$TE) - length(obj$TE)
-    te_orig <- obj$TE.random
-    te_adj  <- tf$TE.random
+    te_orig <- .pooled_te(obj)
+    te_adj  <- .pooled_te(tf)
     is_log  <- !is.null(.sm_of(obj)) && .sm_of(obj) %in% c("OR", "RR", "HR", "RoM", "IRR")
 
     fmt <- function(x) {
@@ -657,9 +654,9 @@ step3_pubias_server <- function(input, output, session, state,
       htmltools::p(style = "margin: 0;",
         sprintf("Imputed studies: %d", k_imputed)),
       htmltools::p(style = "margin: 0;",
-        sprintf("Original pooled TE.random  = %s", fmt(te_orig))),
+        sprintf("Original pooled estimate = %s", fmt(te_orig))),
       htmltools::p(style = "margin: 0;",
-        sprintf("Adjusted pooled TE.random = %s%s", fmt(te_adj),
+        sprintf("Adjusted pooled estimate = %s%s", fmt(te_adj),
                 if (sign_flips) "  [direction flips]" else "")),
       htmltools::p(
         style = paste0(
@@ -824,7 +821,7 @@ step3_pubias_server <- function(input, output, session, state,
       error = function(e) NULL)
     v <- res$threshold_internal
     if (is.null(v) || length(v) != 1L || !is.finite(v) || v <= 0) return(NULL)
-    v
+    .threshold_band(v, res$threshold_bounds)
   }
 
   # Step 2 makes small_values required, so it is set by the time a fitted
@@ -858,8 +855,8 @@ step3_pubias_server <- function(input, output, session, state,
     binary <- step3_is_binary_outcome(obj, input$outcome_type)
     baseline <- threshold_baseline_state()
     pma_tab_status_dot(.pubias_trimfill_dot(
-      te_original  = obj$TE.random,
-      te_adjusted  = if (is.null(tf)) NA_real_ else tf$TE.random,
+      te_original  = .pooled_te(obj),
+      te_adjusted  = if (is.null(tf)) NA_real_ else .pooled_te(tf),
       small_values = .dot_small_values(),
       k_ok         = k_ok,
       sm           = .sm_of(obj),

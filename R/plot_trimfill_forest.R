@@ -47,8 +47,9 @@ plot_trimfill_forest <- function(x, ...) {
   }
 
   k_filled <- if (!is.null(tf$k0)) tf$k0 else 0L
-  te_orig  <- meta_obj$TE.random
-  te_adj   <- tf$TE.random
+  # Both numbers from the model on display, not always the random-effects one.
+  te_orig  <- .pooled_te(meta_obj)
+  te_adj   <- .pooled_te(tf)
   is_ratio <- .forest_is_ratio(.sm_of(meta_obj))
   fmt_te <- function(v) {
     if (is.null(v) || is.na(v)) return("NA")

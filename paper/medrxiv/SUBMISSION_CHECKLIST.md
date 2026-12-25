@@ -50,7 +50,7 @@ Status keys: **OK** — checked against the files in this folder;
 - **Author:** Yuki Furukawa — ORCID: 0000-0003-1317-0220 (ORCID public record; Europe PMC record of PMID 42232685) — **AUTHOR: confirm**
 - **Affiliation:** Department of Neuropsychiatry, The University of Tokyo, Tokyo, Japan (corresponding address 7-3-1 Hongo, Bunkyo-ku, Tokyo 113-8655, Japan) — author-decided 2026-12-18: University of Tokyo only; TUM and DZPG removed
 - **Corresponding author e-mail:** **AUTHOR** — left as a placeholder in the PDF title page on purpose (no e-mail addresses are committed to GitHub). Insert it only when building the final PDF locally from a file outside the repository (see `README.md`).
-- **Abstract:** sections Background / Methods / Results / Conclusions of `manuscript.md` (295 words).
+- **Abstract:** sections Background / Methods / Results / Conclusions of `manuscript.md` (319 words).
 - **Keywords:** GRADE; certainty of evidence; meta-analysis; systematic review; R package; reproducibility; Summary of Findings
 
 ## 5. Consistency checks between manuscript, data and outputs
@@ -58,9 +58,9 @@ Status keys: **OK** — checked against the files in this folder;
 | Check | Status |
 |---|---|
 | Every number in Results and Tables 2–3 matches `analysis/output/*.csv` | OK |
-| Participants per outcome (4,762 / 4,721 / 4,542) count only trials contributing to the estimate | OK. The package/app count of 4,808 for response was a defect, corrected in pmatools PR 44 and reported as such in the manuscript. |
+| Participants per outcome (4,762 depression response / 4,564 depression severity / 4,721 insomnia remission / 4,542 insomnia severity) count only trials contributing to the estimate | OK. The package/app count of 4,808 for response was a defect, corrected in pmatools PR 44 and reported as such in the manuscript. |
 | All 27 journal references retrieved from PubMed / CrossRef (`tools/fetch_references.py` → `references.json`); 3 non-journal items in `references_manual.bib` | OK |
-| Software version and commit stated (0.12.1, 3b85095; app 3.14.0) | OK (includes the count fix, PR 44) |
+| Software version and commit stated (0.13.0; app 3.15.0) | AUTHOR: the merge commit is a placeholder in *Software and data availability*. Fill it in after the 0.13.0 pull request is merged. Figures 1 and 2 are screen captures of app 3.14.0, as Figure 1 states. |
 | No personal data, no e-mail addresses, no local paths in committed files | OK |
 
 ## 6. Before submitting — items only the author can settle (要確認)
@@ -72,8 +72,8 @@ count bug fixed first (PR 44).
    only the placeholder "[要確認: 謝辞はオーナーが確認中]". Per the 2026-12-16
    handoff, permission replies are checked on 2026-12-30 and names without
    permission are dropped.
-2. **Redeploy the app to shinyapps.io** from main (3b85095) if not yet done; PR 44 is merged and the manuscript cites its commit.
-3. **Corresponding e-mail** — insert only in a local build (`README.md`); confirm the ORCID. Affiliation settled 2026-12-18 (University of Tokyo only). Rebuild `manuscript.pdf` with `build.sh`: the committed PDF still shows the three earlier affiliations.
+2. **Redeploy the app to shinyapps.io** from main once the 0.13.0 pull request is merged; the manuscript cites that version.
+3. **Corresponding e-mail** — insert only in a local build (`README.md`); confirm the ORCID. Affiliation settled 2026-12-18 (University of Tokyo only). Rebuild `manuscript.pdf` with `build.sh`: a PDF built before 2026-12-25 has the wrong outcome names and three outcomes instead of four.
 4. The medRxiv form itself (category, declarations, licence = CC BY, Submit) is for the author alone.
 
 Also for the author's eye (not blocking): the medRxiv category; whether to keep line numbers; and that the ratings in the worked example are illustrative, not a re-rating of the 2024 review.

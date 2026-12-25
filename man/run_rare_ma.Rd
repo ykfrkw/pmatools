@@ -20,7 +20,9 @@ run_rare_ma(
 
 \item{effect_scale}{\code{"OR"} (recommended) or \code{"RR"}.}
 
-\item{primary_method}{Optional method id to force as primary.}
+\item{primary_method}{Optional method id to force as primary. An id that is
+not in the suite for \code{effect_scale} aborts; one that yields no usable
+estimate falls back to another method with a warning.}
 
 \item{random, common}{Logical model flags.}
 

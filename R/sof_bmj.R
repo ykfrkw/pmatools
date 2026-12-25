@@ -216,7 +216,7 @@
   per_str <- .per_label(per, big_mark = FALSE)
 
   if (sm %in% c("RR", "OR", "HR", "IRR")) {
-    if (is.null(baseline_risk)) return("-")
+    if (is.null(baseline_risk) || .is_zero_baseline(baseline_risk)) return("-")
     p1    <- .p1(baseline_risk, est, sm)
     p1_lo <- .p1(baseline_risk, lo,  sm)
     p1_hi <- .p1(baseline_risk, hi,  sm)
@@ -663,6 +663,13 @@ BMJ_ABSOLUTE_EFFECT_COLS <- 4:6
     ft <- flextable::add_footer_lines(ft, values = rob_set_note)
   }
 
+  zero_note <- if (!chinn_active) {
+    .zero_baseline_note(x$meta, x$baseline_risk, label_control)
+  }
+  if (!is.null(zero_note)) {
+    ft <- flextable::add_footer_lines(ft, values = zero_note)
+  }
+
   pubias_qual_note <- .pubias_qualitative_note(x)
   if (!is.null(pubias_qual_note)) {
     ft <- flextable::add_footer_lines(
@@ -675,7 +682,8 @@ BMJ_ABSOLUTE_EFFECT_COLS <- 4:6
                                threshold_label = threshold_label,
                                baseline_risk = baseline_for_display,
                                label_intervention = label_intervention,
-                               label_control = label_control))
+                               label_control = label_control,
+                               md_sd = .chinn_md_sd(x$meta)))
   }
 
   if (has_plain) {

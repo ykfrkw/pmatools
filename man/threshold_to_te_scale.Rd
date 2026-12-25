@@ -62,11 +62,18 @@ rate of \code{meta_obj}; an error is raised if neither is available):
 \item RR: \eqn{T = (p_0 + ARD) / p_0}
 \item OR: \eqn{T = odds(p_0 + ARD) / odds(p_0)} with
 \eqn{odds(p) = p / (1 - p)}
-\item HR / RoM: approximated by the RR formula. Caveat: the RR
+\item HR / IRR / RoM: approximated by the RR formula. Caveat: the RR
 approximation for HR is accurate only for low event rates / short
 follow-up; interpret with care.
 }
-\code{threshold_internal} is then \eqn{\log T}. A ratio threshold below 1
+\code{threshold_internal} is then \eqn{\log T}, the increase side. The
+decrease side is converted separately, from \eqn{p_0 - ARD}, because it is
+NOT \eqn{1 / T}: at \eqn{p_0 = 0.06} and an ARD of 0.05 the two sides are RR
+1.83 and 0.17, while \eqn{1 / 1.83 = 0.55} is a difference of only 0.027.
+Both are returned as \code{threshold_bounds}; the lower one is \code{-Inf}
+when \eqn{p_0 \le ARD}, since no risk lies that far below the baseline.
+
+A ratio threshold below 1
 (eg, 0.8) is replaced by its reciprocal (1.25), which is the same distance
 from the null on the log scale, and \code{threshold_note} says so; a
 non-positive ratio threshold is an error. For non-ratio effect
