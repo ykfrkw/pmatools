@@ -838,7 +838,7 @@ AUTO Step 3 (opposite_substantial only): is the split explained by a credible
 | Value | Where it comes from |
 |---|---|
 | **I² > 30%** (Step 1) | The only number Core GRADE 3 puts on paper: "one will seldom see serious inconsistency with I² values <30%". *(v0.5: was 25% through v0.4.0, which had no source.)* |
-| **80%** one-zone share | CINeMA (Nikolakopoulou 2020). Core GRADE 3 Fig 2 says only "Majority are on one side of threshold" and never quantifies it. |
+| **80%** one-zone share | pmatools' operationalization of Core GRADE 3 Fig 2, which says only "Majority are on one side of threshold" and never quantifies it. |
 | **20%** each-side share | A pmatools convention. Core GRADE 3's phrase is "substantial proportion", with no number attached. |
 
 And Core GRADE 3 is emphatic that Step 1 is **not** a statistic at all:

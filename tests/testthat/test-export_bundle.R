@@ -1083,3 +1083,19 @@ test_that(".ft_fit_width narrows a wide table and leaves a narrow one alone", {
   expect_identical(dim(.ft_fit_width(narrow, "portrait"))$widths,
                    dim(narrow)$widths)
 })
+
+test_that("a data frame wrapped in an argument spec renders as one literal", {
+  # The app sends indirectness_subdomains as list(value = <data.frame>,
+  # origin = "scalar"). It used to render as one string per cell, which
+  # stopped analysis.R from being written at all.
+  pico <- data.frame(
+    subdomain = c("Population", "Intervention", "Comparison", "Outcome"),
+    judgment  = c(rep("no_difference", 3), "similar_definition"),
+    rationale = NA_character_
+  )
+  lit <- pmatools:::.multi_arg_lit(list(value = pico, origin = "scalar"))
+  expect_length(lit, 1L)
+  back <- eval(parse(text = lit))
+  expect_equal(back$subdomain, pico$subdomain)
+  expect_equal(back$judgment, pico$judgment)
+})

@@ -87,9 +87,9 @@
 #   GRADE. Core GRADE 3 Fig 2 words the node qualitatively -- its only vocabulary
 #   is "Majority are on one side of threshold" and "Point estimates of
 #   substantial proportion of [studies on opposite sides]" -- and gives no
-#   numeric definition of "majority" or "substantial proportion". 0.80 follows
-#   CINeMA (Nikolakopoulou 2020); 0.20 is a pmatools convention. Both are
-#   stated in the domain notes.
+#   numeric definition of "majority" or "substantial proportion". Both numbers
+#   are pmatools' operationalization of those words, and both are stated in the
+#   domain notes.
 #
 # Auto Step 3: cannot be auto-detected, so it is ASKED. When the zone tally
 #   lands on opposite sides, `inconsistency_subgroup_explained` is read on the
@@ -194,9 +194,8 @@ INCONSISTENCY_I2_CUT <- 30
 .INCONSISTENCY_ZONE_CAVEAT <- paste0(
   "Core GRADE 3 Fig 2 words this node qualitatively ('Majority are on one ",
   "side of threshold' / 'substantial proportion') and defines no numbers; the ",
-  "80% majority share follows CINeMA (Nikolakopoulou A, et al. PLoS Med. ",
-  "2020) and the 20% ",
-  "each-side share is a pmatools convention."
+  "80% majority share and the 20% each-side share are pmatools' ",
+  "operationalization of those words."
 )
 
 # Attached wherever the subgroup question decides the judgment.
@@ -499,8 +498,8 @@ assess_inconsistency <- function(meta_obj,
   #     (n_above/k >= 20% AND n_below/k >= 20%)
   #   else                                       -> "serious" (-1)
   #
-  # PROVENANCE: neither number is from Core GRADE. 0.80 follows CINeMA
-  # (Nikolakopoulou 2020); 0.20 is a pmatools convention. Core GRADE 3 Fig 2
+  # PROVENANCE: neither number is from Core GRADE. 0.80 and 0.20 are pmatools'
+  # operationalization of its wording. Core GRADE 3 Fig 2
   # says only "Majority are on one side of threshold" and "Point estimates of
   # substantial proportion of [studies]" and never quantifies either phrase.
   # The substantial-both-directions criterion is our operationalisation of

@@ -1,3 +1,15 @@
+# pmatools (development version)
+
+* The multi-outcome bundle contains `analysis.R` again. When
+  `indirectness_subdomains` arrived as an argument spec wrapping a data frame,
+  which is how the app sends it, the script could not be rendered and the ZIP
+  was written without it, while `README.txt` still listed it. Ratings, tables
+  and plots were not affected.
+* The 80% majority share used by the inconsistency rule was attributed to
+  CINeMA. The CINeMA article (Nikolakopoulou 2020) states no such cut-off. It
+  is pmatools' operationalization of Core GRADE 3's "majority", and is now
+  described that way. The number and every rating are unchanged.
+
 # pmatools 0.13.0
 
 ## Breaking: ratings and tables that were wrong
