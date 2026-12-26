@@ -63,9 +63,9 @@
 #              otherwise -> Calculate OIS
 #                              N >= OIS -> Do not rate down       [-0]
 #                              N <  OIS -> Rate down one level    [-1]
-#              (Since 0.11.0 the CI-ratio rule is consulted only when the
-#              OIS cannot be calculated, and an OR fit's ratio is read on the
-#              RR scale; see "CI-RATIO SHORTCUT" below.)
+#              (0.11.0 to 0.13.1 consulted the CI-ratio rule only when the
+#              OIS could not be calculated; since 0.14.0 the default is the
+#              figure's own order. See "CI-RATIO SHORTCUT" below.)
 #
 #   The two-level downgrade for crossing BOTH MIDs applies on the null-threshold
 #   path as well, not only where a MID was the chosen threshold. Body text, p6,
@@ -304,21 +304,23 @@
 #      rule would have said. The answer replaces `large` before the
 #      classifier sees it, so the flow ids follow the edge actually taken.
 #
-#   2. `ci_ratio_shortcut` ("when_ois_unavailable" default / "always") and
-#      `ci_ratio_scale` ("rr" default / "fitted"). GRADE guidance 34 (4.2)
+#   2. `ci_ratio_shortcut` ("always" default / "when_ois_unavailable") and
+#      `ci_ratio_scale` ("fitted" default / "rr"). The defaults are Fig 4 as
+#      drawn (v0.14.0): the ratio is read first, an OR against 2.5 and an RR
+#      against 3, and the OIS is calculated only when it stays below.
+#      The other pair is what 0.11.0 to 0.13.1 did. GRADE guidance 34 (4.2)
 #      derives the binary CI-ratio rule from NMA simulations as a sign that
 #      the sample is "very far from meeting the OIS", so that authors "would
 #      not need to calculate the OIS". It is a stand-in for the calculation.
-#      pmatools calculates the OIS whenever it can, so by default the
-#      calculation decides (met -> 0, not met -> -1) and the rule fires only
-#      when the OIS could not be computed. Guidance 34's binary Box 5 has no
+#      Under "when_ois_unavailable" the calculation therefore decides
+#      (met -> 0, not met -> -1) and the rule fires only when the OIS could
+#      not be computed. Guidance 34's binary Box 5 has no
 #      "< 30% of OIS" two-level rule (that rule is continuous only), and none
-#      is added. The ratio of an OR fit is read from an RR refit
+#      is added. Under "rr" the ratio of an OR fit is read from an RR refit
 #      (update.meta(), every other setting kept) and compared with 3, Fig 4's
 #      relative-risk cut-off; when no refit is possible the fitted OR ratio
-#      and 2.5 are used and the note says so. "always" + "fitted" is the
-#      pre-0.11 behaviour exactly, and grade_meta(rule_set =
-#      "core_grade_bmj_2025") defaults to it.
+#      and 2.5 are used and the note says so. "always" + "fitted" is also
+#      the pre-0.11 behaviour, so both rule sets now share these defaults.
 #
 #   3. `ois_rrr = "threshold"`. Instead of Core GRADE 2's "modest relative
 #      risk reduction", ois_p1 is derived from the imprecision threshold
@@ -354,8 +356,8 @@ PMA_LARGE_EFFECT_CHOICES <- c("auto", "plausible", "implausible")
 
 # When the binary CI-ratio two-level rule is consulted, and on which scale its
 # ratio is read (v0.11.0). The first value of each is the default.
-PMA_CI_RATIO_SHORTCUT_CHOICES <- c("when_ois_unavailable", "always")
-PMA_CI_RATIO_SCALE_CHOICES    <- c("rr", "fitted")
+PMA_CI_RATIO_SHORTCUT_CHOICES <- c("always", "when_ois_unavailable")
+PMA_CI_RATIO_SCALE_CHOICES    <- c("fitted", "rr")
 
 # The value of `ois_rrr` that powers the binary OIS against the imprecision
 # threshold rather than against a fixed modest relative risk reduction.
@@ -699,14 +701,13 @@ assess_imprecision <- function(meta_obj,
                                # Reviewer answer to Fig 4's "implausibly
                                # large?" node, and the CI-ratio shortcut's
                                # scope and scale (v0.11.0); see the file
-                               # header. "auto" is the pre-0.11 rule; the two
-                               # CI-ratio defaults change ratings.
+                               # header. The defaults are Fig 4 as drawn.
                                large_effect       = c("auto", "plausible",
                                                       "implausible"),
                                large_effect_rationale = NULL,
-                               ci_ratio_shortcut  = c("when_ois_unavailable",
-                                                      "always"),
-                               ci_ratio_scale     = c("rr", "fitted")) {
+                               ci_ratio_shortcut  = c("always",
+                                                      "when_ois_unavailable"),
+                               ci_ratio_scale     = c("fitted", "rr")) {
   # Validated here as well as at grade_meta()'s entry gate: an assessor called
   # directly is a caller too, and a lenient one would re-open the guessing hole
   # the gate exists to close. The formal carries no default so that the
@@ -726,10 +727,10 @@ assess_imprecision <- function(meta_obj,
   large_choice      <- .check_large_effect(large_effect, large_effect_rationale)
   ci_ratio_shortcut <- .check_impre_choice(
     ci_ratio_shortcut, PMA_CI_RATIO_SHORTCUT_CHOICES, "ci_ratio_shortcut",
-    paste0("'when_ois_unavailable' consults Fig 4's binary CI-ratio rule only ",
-           "when the OIS could not be calculated (GRADE guidance 34 4.2: the ",
-           "rule spares authors the OIS calculation). 'always' consults it ",
-           "first, as pmatools did before 0.11.0."))
+    paste0("'always' consults the binary CI-ratio rule before the OIS, as ",
+           "Core GRADE 2 Fig 4 draws it. 'when_ois_unavailable' consults it ",
+           "only when the OIS could not be calculated (GRADE guidance 34 ",
+           "4.2: the rule spares authors the OIS calculation)."))
   ci_ratio_scale    <- .check_impre_choice(
     ci_ratio_scale, PMA_CI_RATIO_SCALE_CHOICES, "ci_ratio_scale",
     paste0("'rr' reads the CI ratio of an OR fit from an RR refit and ",
@@ -1950,11 +1951,11 @@ assess_imprecision <- function(meta_obj,
                                   # note saying how it was obtained.
                                   ci_ratio_sm = sm,
                                   ci_ratio_note = "",
-                                  # "when_ois_unavailable" (default): the
-                                  # CI-ratio rule stands in for an OIS that
-                                  # could not be calculated. "always": it is
-                                  # consulted first (pre-0.11 behaviour).
-                                  ci_ratio_shortcut = "when_ois_unavailable",
+                                  # "always" (default): the CI-ratio rule is
+                                  # consulted first, as Fig 4 draws it.
+                                  # "when_ois_unavailable": it stands in for
+                                  # an OIS that could not be calculated.
+                                  ci_ratio_shortcut = "always",
                                   threshold_label = "the Threshold",
                                   two_level_label =
                                     "TWO thresholds (important benefit and important harm)",
@@ -2008,8 +2009,8 @@ assess_imprecision <- function(meta_obj,
     ratio_fires <- ratio_known && ci_ratio >= ci_ratio_cut
     # GRADE guidance 34 4.2: a CI ratio past the cut-off means the sample is
     # "very far from meeting the OIS", so authors "would not need to
-    # calculate the OIS". The rule is a stand-in for the calculation; when
-    # the calculation was done, its answer decides.
+    # calculate the OIS". "when_ois_unavailable" reads that as a stand-in:
+    # when the calculation was done, its answer decides.
     use_shortcut <- !identical(ci_ratio_shortcut, "when_ois_unavailable") ||
                     is.na(ois_met)
     if (use_shortcut && ratio_fires) {
@@ -2047,6 +2048,11 @@ assess_imprecision <- function(meta_obj,
         ois_used = TRUE,
         flow = c(.IMPRE_FLOW_OIS, "pma-impre-edge-ois-down1",
                  "pma-impre-leaf-down1-ois")))
+    }
+    # The rule was read and did not fire: say so beside the OIS verdict.
+    if (ratio_known && !is.na(ois_met)) {
+      prefix <- sprintf("%s (binary: CI ratio %.2f < %.1f%s)", prefix,
+                        ci_ratio, ci_ratio_cut, ci_ratio_note)
     }
   } else {
     # Continuous rule of thumb: 400 patients per group (total sample size 800).

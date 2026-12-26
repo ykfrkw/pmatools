@@ -21,8 +21,9 @@
 #
 # WHY AN ARGUMENT IS OMITTED RATHER THAN SENT. grade_meta() reads missing() on
 # `ci_ratio_shortcut` and `ci_ratio_scale`: under rule_set =
-# "core_grade_bmj_2025" an unsupplied pair defaults to "always" / "fitted", the
-# 0.5.x behaviour, and an explicit value wins. A widget always has a value, so
+# "core_grade_bmj_2025" an unsupplied pair is pinned to "always" / "fitted", the
+# 0.5.x behaviour, and an explicit value wins. (Since pmatools 0.14.0 the
+# current rule set has the same defaults.) A widget always has a value, so
 # the radios carry a "rule-set default" choice that sends nothing, and an
 # explicit NULL is never sent either (the package aborts on it). The same rule
 # keeps an untouched `large_effect = "auto"` out of the exported analysis.R.
@@ -58,8 +59,8 @@ STEP3_OIS_FALLBACK_ATTR <- "pma_ois_threshold_fallback"
 
 STEP3_LARGE_EFFECT_CHOICES <- c(
   "Automatic: the magnitude rule (default)"           = "auto",
-  "Plausible: do not rate down for a limited sample"  = "plausible",
-  "Implausible: check the optimal information size"   = "implausible"
+  "Plausible in this field: do not rate down"         = "plausible",
+  "Implausible: check the CI ratio and sample size"   = "implausible"
 )
 
 STEP3_CI_RATIO_SHORTCUT_CHOICES <- c(

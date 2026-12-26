@@ -61,8 +61,8 @@ grade_meta(
   rule_set = c("core_grade_guide", "core_grade_bmj_2025"),
   large_effect = c("auto", "plausible", "implausible"),
   large_effect_rationale = NULL,
-  ci_ratio_shortcut = c("when_ois_unavailable", "always"),
-  ci_ratio_scale = c("rr", "fitted"),
+  ci_ratio_shortcut = c("always", "when_ois_unavailable"),
+  ci_ratio_scale = c("fitted", "rr"),
   rob_subgroup_alpha = PMA_ROB_SUBGROUP_ALPHA,
   rob_dominated = NULL,
   rob_substantial_difference = NULL,
@@ -741,7 +741,8 @@ answer would be ignored.
 \itemize{
 \item \code{ci_ratio_shortcut} defaults to \code{"always"} and
 \code{ci_ratio_scale} to \code{"fitted"} (v0.11.0), the Imprecision
-behaviour of every release before 0.11.0. Either argument passed
+behaviour of every release before 0.11.0 and, since 0.14.0, of the
+current rule set too. Either argument passed
 explicitly wins over the rule set.
 }
 Indirectness and Inconsistency rate identically under both sets, and so
@@ -757,7 +758,9 @@ possibly >30\\%)" and "the sample size and number of events \ldots are
 limited";
 GRADE guidance 34 (Zeng 2022, section 4.1) applies the OIS when the
 effect is large enough "that the authors consider the results
-implausible". Both are judgments. One of:
+implausible". Both are judgments that depend on the field: the magnitude
+rule cannot know whether effects of that size are accepted as credible
+there. One of:
 \itemize{
 \item \code{"auto"} (default): the magnitude rule (RRR > 30\\% for ratio
 measures; standardized effect \eqn{\geq} 0.8 for continuous outcomes,
@@ -779,27 +782,29 @@ Quoted in the Imprecision notes and in the \code{large_effect} fact.}
 \item{ci_ratio_shortcut}{(v0.11.0) When Fig 4's binary two-level rule
 ("relative risk CI ratio \eqn{\geq} 3 or odds ratio CI ratio
 \eqn{\geq} 2.5") is consulted on the OIS path.
-\code{"when_ois_unavailable"} (default) consults it only when the OIS
-could not be calculated: GRADE guidance 34 (section 4.2) derives the rule
-as a sign that the sample is "very far from meeting the OIS", so that
-authors "would not need to calculate the OIS". When the OIS was
-calculated, its answer decides (met: do not rate down; not met: rate down
-one level) and the CI ratio is reported for information.
-\code{"always"} consults the rule first, as every release before 0.11.0
-did. \strong{Behaviour change (v0.11.0)}: a large binary effect whose CI
-ratio passes the cut-off but whose OIS could be calculated is now rated
-\code{"serious"} (or \code{"not_serious"} when the OIS is met) rather than
-\code{"very_serious"}.}
+\code{"always"} (default) consults the rule first, as the figure draws
+it: a ratio at or past the cut-off is rated down two levels, and the OIS
+is calculated only when the ratio stays below it.
+\code{"when_ois_unavailable"} consults it only when the OIS could not be
+calculated: GRADE guidance 34 (section 4.2) derives the rule as a sign
+that the sample is "very far from meeting the OIS", so that authors
+"would not need to calculate the OIS". When the OIS was calculated, its
+answer decides (met: do not rate down; not met: rate down one level) and
+the CI ratio is reported for information. That was the default from
+0.11.0 to 0.13.1. \strong{Behaviour change (v0.14.0)}: a large binary
+effect whose CI clears the threshold and whose CI ratio reaches the
+cut-off is now rated \code{"very_serious"} whatever its OIS.}
 
 \item{ci_ratio_scale}{(v0.11.0) Which scale the binary CI ratio is read on
-when the fit is an odds ratio. \code{"rr"} (default) refits the same
-analysis as a risk ratio (\code{update()} with \code{sm = "RR"}, every
-other setting kept) when arm-level event counts are available, and
-compares the relative-risk CI ratio with 3; when the refit is not
-possible the fitted OR ratio and its cut-off of 2.5 are used and the notes
-say so. \code{"fitted"} reads the ratio on the fitted scale with its own
-cut-off, as before 0.11.0. Other measures are unaffected.
-\strong{Behaviour change (v0.11.0)} for OR fits on the CI-ratio path.}
+when the fit is an odds ratio. \code{"fitted"} (default) reads it on the
+fitted scale with that scale's own cut-off in Fig 4: 2.5 for an odds
+ratio, 3 for a risk ratio. \code{"rr"} refits the same analysis as a risk
+ratio (\code{update()} with \code{sm = "RR"}, every other setting kept)
+when arm-level event counts are available, and compares the relative-risk
+CI ratio with 3; when the refit is not possible the fitted OR ratio and
+its cut-off of 2.5 are used and the notes say so. Other measures are
+unaffected. \strong{Behaviour change (v0.14.0)}: \code{"rr"} was the
+default from 0.11.0 to 0.13.1.}
 
 \item{rob_subgroup_alpha}{(v0.12.0) Significance level of the test for
 subgroup differences between high and low risk of bias studies. Default
