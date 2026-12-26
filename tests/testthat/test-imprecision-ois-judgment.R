@@ -151,22 +151,22 @@ test_that("grade_meta() forwards large_effect and records the settings", {
   expect_identical(row$judgment, "not_serious")
   expect_match(row$notes, why, fixed = TRUE)
   expect_identical(g$imprecision_settings$large_effect, "plausible")
-  expect_identical(g$imprecision_settings$ci_ratio_shortcut,
-                   "when_ois_unavailable")
-  expect_identical(g$imprecision_settings$ci_ratio_scale, "rr")
+  expect_identical(g$imprecision_settings$ci_ratio_shortcut, "always")
+  expect_identical(g$imprecision_settings$ci_ratio_scale, "fitted")
 })
 
 # --------------------------------------------------------------------------
 # ci_ratio_shortcut / ci_ratio_scale
 # --------------------------------------------------------------------------
 
-test_that("a calculated OIS decides; the CI-ratio shortcut is not used", {
+test_that("the CI ratio is read before the OIS by default, as Fig 4 draws it", {
   m <- large_or_meta()
   # Precondition: large effect, CI clear of the null, OR CI ratio >= 2.5.
   expect_lt(m$upper.random, 0)
   expect_gte(exp(m$upper.random - m$lower.random), 2.5)
 
-  row <- impre_null(m)
+  row <- impre_null(m, ci_ratio_shortcut = "when_ois_unavailable",
+                    ci_ratio_scale = "rr")
   expect_identical(row$judgment, "serious")
   expect_match(row$notes, "N < OIS -> rate down one level", fixed = TRUE)
   expect_match(row$notes, "CI-ratio shortcut not used", fixed = TRUE)
@@ -174,16 +174,37 @@ test_that("a calculated OIS decides; the CI-ratio shortcut is not used", {
   flow <- strsplit(fact_value(row, "flow_path"), " ", fixed = TRUE)[[1]]
   expect_true("pma-impre-leaf-down1-ois" %in% flow)
 
-  old <- impre_null(m, ci_ratio_shortcut = "always", ci_ratio_scale = "fitted")
-  expect_identical(old$judgment, "very_serious")
-  expect_match(old$notes, ">= 2.5 -> consider rating down two levels",
+  default <- impre_null(m)
+  expect_identical(default$judgment, "very_serious")
+  expect_match(default$notes, ">= 2.5 -> consider rating down two levels",
                fixed = TRUE)
 
   g <- suppressWarnings(grade_meta(m, threshold_type = "null",
                                    small_values = "desirable"))
   expect_identical(
     g$domain_assessments$judgment[g$domain_assessments$domain == "Imprecision"],
-    "serious")
+    "very_serious")
+})
+
+test_that("a CI ratio at the cut-off fires; below it the OIS decides and is quoted", {
+  classify <- function(ci_ratio, ois_met) {
+    pmatools:::.classify_imprecision(
+      crosses_threshold = FALSE, crosses_both_thresholds = FALSE,
+      large = list(large = TRUE, note = "effect implausibly large"),
+      is_binary = TRUE, ois_met = ois_met, ois_pct = 1, n_total = 500,
+      ci_ratio = ci_ratio, ci_ratio_cut = 2.5, sm = "OR")
+  }
+  expect_identical(classify(2.5,  TRUE)$judgment,  "very_serious")
+  expect_identical(classify(2.49, TRUE)$judgment,  "not_serious")
+  expect_identical(classify(2.49, FALSE)$judgment, "serious")
+  expect_match(classify(2.49, FALSE)$path, "CI ratio 2.49 < 2.5", fixed = TRUE)
+})
+
+test_that("an effect judged plausible in the field skips the CI ratio and the OIS", {
+  row <- impre_null(large_or_meta(), large_effect = "plausible",
+                    large_effect_rationale = "Established in this field.")
+  expect_identical(row$judgment, "not_serious")
+  expect_no_match(row$notes, "consider rating down two levels", fixed = TRUE)
 })
 
 test_that("rule_set = 'core_grade_bmj_2025' keeps the pre-0.11 CI-ratio behaviour", {
@@ -212,11 +233,12 @@ test_that("without an OIS, an OR fit's CI ratio is read from an RR refit against
            unit = NA_character_)
     })
 
-  row <- impre_null(m)
+  shortcut <- "when_ois_unavailable"
+  row <- impre_null(m, ci_ratio_shortcut = shortcut, ci_ratio_scale = "rr")
   expect_false(identical(row$judgment, "very_serious"))
   expect_match(row$notes, "RR refit of the same analysis", fixed = TRUE)
 
-  fitted <- impre_null(m, ci_ratio_scale = "fitted")
+  fitted <- impre_null(m, ci_ratio_shortcut = shortcut)
   expect_identical(fitted$judgment, "very_serious")
   expect_match(fitted$notes, "CI-ratio shortcut used because the OIS could not",
                fixed = TRUE)

@@ -1209,6 +1209,8 @@ rebuild), and their grade_meta() names are in `PMA_GRADE_ARGS_EXPORTED`.
 - **`radioButtons("large_effect")`**, first in the block, all outcome types:
   *Automatic: the magnitude rule (default)* = `"auto"`, *Plausible* =
   `"plausible"`, *Implausible* = `"implausible"` (`STEP3_LARGE_EFFECT_CHOICES`).
+  The question asks whether an effect this large is implausible *in this field*, and
+  the hint says that *Plausible* leaves both the CI ratio and the OIS out.
   The help line quotes Core GRADE 2 ("the sample size and number of events …
   are limited") and cites GRADE guidance 34 §4.1. A non-auto answer reveals
   `textAreaInput("large_effect_rationale")`.
@@ -1255,8 +1257,9 @@ rebuild), and their grade_meta() names are in `PMA_GRADE_ARGS_EXPORTED`.
   package values (`when_ois_unavailable` / `always`; `rr` / `fitted`).
   `step3_ci_ratio_args()` forwards only an explicit package value, and only for a
   binary fit: grade_meta() reads `missing()` on both, so under the 0.5.x rule set an
-  omitted pair resolves to `"always"` / `"fitted"` and under the Guide to the 0.11.0
-  defaults. `output$ci_ratio_settings_line` reads what the rating actually used off
+  omitted pair resolves to `"always"` / `"fitted"` and under the Guide to the package
+  defaults, which since pmatools 0.14.0 are the same pair.
+  `output$ci_ratio_settings_line` reads what the rating actually used off
   `g$imprecision_settings`.
 - **Export.** An omitted argument is absent from the specs; the single-outcome
   template then writes the resolved value from `$imprecision_settings`, and the

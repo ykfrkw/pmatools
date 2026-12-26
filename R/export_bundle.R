@@ -1015,7 +1015,7 @@ export_bundle.meta <- function(x,
     # The Imprecision large-effect settings (v0.11.0). The fallbacks read the
     # RATED OBJECT; an object made before 0.11.0 carries no settings and was
     # rated under "auto" / "always" / "fitted", so those are what a replay of
-    # it must use -- the 0.11.0 defaults would rate it differently.
+    # it must use -- the 0.11.0 to 0.13.1 defaults would rate it differently.
     large_effect_arg = .arg_lit(
       grade_args[["large_effect", exact = TRUE]],
       fallback = shQuote(grade$imprecision_settings$large_effect %||% "auto")),
