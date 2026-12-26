@@ -2,7 +2,7 @@
 
 > Authoritative specification for the pmatools R package. Implementation MUST conform to this document. UI-side concerns (Shiny wizard, educational copy, accordion layout) are specified separately in [`shiny/SPEC.md`](shiny/SPEC.md), which governs the app in this repository's `shiny/` directory.
 
-**Version target:** 0.13.0
+**Version target:** 0.13.1
 **Document history:** this file was written for v0.2.0 and has been updated in place for v0.5.0, v0.5.1, v0.5.2 and v0.6.0; section numbering is preserved so the diff stays readable. Sections that still describe v0.2 behaviour verbatim are marked **[v0.2 — superseded]** with a pointer to the section that governs.
 
 **Backward compatibility:** v0.2 introduced no breaking changes. v0.4.0 and v0.5.0 did — see `NEWS.md`, which is authoritative for the change list. The three that most affect callers:
@@ -846,7 +846,7 @@ Step 2 surrogate (3-zone tally, identical shape with and without a threshold):
   else if (pct_each_side >= OPPOSITE_EACH) → "opposite_substantial" → "very_serious"
   else                                  → "heterogeneous"       → "serious"
 
-  ZONE_MAJORITY = 0.80   # CINeMA (Nikolakopoulou 2020); Core GRADE 3 Fig 2
+  ZONE_MAJORITY = 0.80   # pmatools operationalization; Core GRADE 3 Fig 2
                          # says only "Majority are on one side of threshold"
   OPPOSITE_EACH = 0.20   # pmatools convention; Core GRADE 3's phrase is
                          # "substantial proportion", with no number
@@ -884,7 +884,7 @@ AUTO Step 1: {{"I2 > 30% → important heterogeneity detected" | "No important h
   + the I² surrogate caveat (visual inspection; "hard and fast rules ... problematic")
 AUTO Step 2 ({{threshold_label}}): zone counts (k = {{k}}): above_threshold = {{n_above}},
   trivial = {{n_trivial}}, below_threshold = {{n_below}}. {{decision_note}}
-  + the zone-cut-off caveat (80% = CINeMA, 20% = pmatools convention)
+  + the zone-cut-off caveat (80% and 20% = pmatools operationalization)
 {{#if opposite_substantial}}
   + "Supply inconsistency_subgroup_explained = 'yes' to override" + the ICEMAN caveat
   + the two-level departure note (.INCONSISTENCY_TWO_LEVEL_NOTE)
@@ -1993,7 +1993,7 @@ n_trivial <- k - n_above - n_below      # 0 when M == 0
 pct_max_zone  <- max(n_above, n_trivial, n_below) / k
 pct_each_side <- min(n_above, n_below)  / k
 
-if (pct_max_zone >= 0.80) {                    # ZONE_MAJORITY (CINeMA)
+if (pct_max_zone >= 0.80) {                    # ZONE_MAJORITY (pmatools)
   threshold_side <- "majority_one_side";    judgment <- "not_serious"
 } else if (pct_each_side >= 0.20) {            # OPPOSITE_EACH (pmatools)
   threshold_side <- "opposite_substantial"; judgment <- "very_serious"

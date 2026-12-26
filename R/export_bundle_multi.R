@@ -928,6 +928,9 @@ export_bundle.pmatools_set <- function(x,
 # an unrecognised origin still aborts rather than silently becoming NULL.
 .multi_arg_lit <- function(v, indent = 4L) {
   if (is.null(v)) return("NULL")
+  # A spec can wrap a data frame (the app always sends indirectness_subdomains
+  # this way). .arg_lit() writes atomics, so unwrap it for the branch below.
+  if (is.list(v) && !is.data.frame(v) && is.data.frame(v$value)) v <- v$value
   if (is.list(v) && !is.data.frame(v) && !is.null(v$origin)) return(.arg_lit(v))
   if (is.data.frame(v)) {
     lit <- .indirectness_subdomains_lit(v)

@@ -104,8 +104,8 @@ First, the numbers on the edges are pmatools'. Core GRADE 3 words Step 1 as
 a visual inspection of the forest plot and Step 2 as "majority on one side"
 versus "a substantial proportion on opposite sides", quantifying neither.
 pmatools automates them as I-squared above 30\% (the only figure Core GRADE 3
-names, and it names it grudgingly), a largest-zone share of 80\% (following
-CINeMA), and 20\% on each side (a pmatools convention). Supplying the manual
+names, and it names it grudgingly), a largest-zone share of 80\%, and 20\% on
+each side (both pmatools' operationalization of the wording). Supplying the manual
 flowchart inputs after looking at \code{\link{plot_forest}} follows the
 source instead.
 

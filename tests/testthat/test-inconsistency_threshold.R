@@ -147,7 +147,8 @@ test_that("the auto note names the I^2 gate as a surrogate for visual inspection
   g <- grade_meta(m, threshold_type = "null", small_values = "desirable")
   row <- g$domain_assessments[g$domain_assessments$domain == "Inconsistency", ]
   expect_match(row$notes, "visual inspection of forest plots", fixed = TRUE)
-  expect_match(row$notes, "CINeMA", fixed = TRUE)
+  expect_match(row$notes, "operationalization", fixed = TRUE)
+  expect_no_match(row$notes, "CINeMA", fixed = TRUE)
   expect_match(row$notes, "ICEMAN", fixed = TRUE)
 })
 
