@@ -1,4 +1,4 @@
-# pmatools (development version)
+# pmatools 0.13.1
 
 * The multi-outcome bundle contains `analysis.R` again. When
   `indirectness_subdomains` arrived as an argument spec wrapping a data frame,
