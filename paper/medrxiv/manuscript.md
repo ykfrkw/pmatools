@@ -145,7 +145,7 @@ pmatools makes Core GRADE certainty ratings for pairwise meta-analysis reproduci
 
 **Use of artificial intelligence.** The author used Claude (Anthropic) to assist with writing code and with drafting and editing this manuscript, including the verification scripts. The author reviewed all AI-assisted code and text and takes full responsibility for the software and the article.
 
-**Acknowledgements.** `[{\jpfont 要確認: 謝辞はオーナーが確認中}]`{=latex}
+**Acknowledgements.** I thank the Core GRADE methodologists who reviewed an earlier version of the web application and advised on the Core GRADE approach. Their help does not imply endorsement of pmatools; the author is responsible for the software and the article.
 
 # References {.unnumbered}
 
