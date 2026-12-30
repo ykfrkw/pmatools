@@ -1,3 +1,34 @@
+# pmatools 0.14.0
+
+## Breaking: imprecision follows Core GRADE 2 Fig 4 as drawn
+
+For a binary outcome with a large effect whose confidence interval does not
+cross the threshold, Fig 4 reads the CI ratio (upper limit divided by lower
+limit) before the optimal information size (OIS). pmatools 0.11.0 to 0.13.1
+read it only when the OIS could not be calculated. It is now read first by
+default.
+
+* `ci_ratio_shortcut` defaults to `"always"` (was `"when_ois_unavailable"`): a
+  ratio at or past the cut-off is proposed as two levels down whatever the OIS.
+* `ci_ratio_scale` defaults to `"fitted"` (was `"rr"`): an odds ratio is
+  compared with 2.5 and a risk ratio with 3, the two cut-offs in the figure.
+* When the ratio stays below the cut-off, the imprecision note now quotes it
+  beside the OIS verdict.
+
+**Who is affected:** binary outcomes with a large effect, a confidence interval
+clear of the threshold, and a CI ratio of 2.5 or more (OR) or 3 or more (RR).
+These were rated down one level, or not at all, and are now rated down two.
+Everything else, continuous outcomes included, is unchanged. To keep the earlier
+rating, pass `ci_ratio_shortcut = "when_ois_unavailable"` and
+`ci_ratio_scale = "rr"`; the app has both under "CI-ratio rule (advanced)".
+An `analysis.R` exported earlier records its own settings and is unaffected.
+
+Whether an effect is implausibly large, and so whether this path applies at all,
+stays the reviewer's judgment about the field. `large_effect = "plausible"` with
+a reason leaves both the CI ratio and the OIS out. The app now asks the question
+in those words. The automatic answer (a relative risk reduction above 30%) is
+unchanged.
+
 # pmatools 0.13.1
 
 * The multi-outcome bundle contains `analysis.R` again. When

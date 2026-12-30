@@ -63,7 +63,7 @@ pma_flowchart_node_inputs <- function() {
     # Yes on the chart is "implausibly large", the route to the OIS check.
     "pma-impre-node-large" = list(
       fig = "impre", input = "large_effect",
-      question = "Is the effect implausibly large for the evidence behind it?",
+      question = "Is an effect this large implausible in this field?",
       choices = list(list(value = "auto",        label = "Auto"),
                      list(value = "implausible", label = "Yes"),
                      list(value = "plausible",   label = "No")),

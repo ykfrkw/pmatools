@@ -1210,22 +1210,23 @@ No  -> effect moderate       -> do not rate down                   (0)
                        N <  OIS         -> rate down one level    (−1)
 ```
 
-**Since 0.11.0 the binary CI-ratio rule stands in for the OIS only when the
-OIS cannot be calculated** (`ci_ratio_shortcut = "when_ois_unavailable"`,
-the default; GRADE guidance 34 §4.2 derives the rule as a way of not having to
-calculate the OIS). When pmatools can calculate it, the OIS decides, and the
-CI ratio is reported for information. An OR fit's ratio is read from an RR
-refit of the same analysis and compared with 3 (`ci_ratio_scale = "rr"`).
-`ci_ratio_shortcut = "always", ci_ratio_scale = "fitted"` restores the earlier
-behaviour, and `rule_set = "core_grade_bmj_2025"` uses it by default.
+**Since 0.14.0 the CI ratio is read before the OIS, as Fig 4 draws it.** An
+odds ratio is compared with 2.5 and a risk ratio with 3
+(`ci_ratio_shortcut = "always"`, `ci_ratio_scale = "fitted"`, the defaults).
+From 0.11.0 to 0.13.1 the ratio was used only when the OIS could not be
+calculated, following GRADE guidance 34 §4.2, and an OR fit's ratio was read
+from an RR refit; `ci_ratio_shortcut = "when_ois_unavailable",
+ci_ratio_scale = "rr"` restores that.
 
 Whether an effect is "implausibly large" is a judgment in Core GRADE 2, and
-the reviewer can make it in place of the magnitude rule:
+it depends on the field: the magnitude rule cannot know whether effects of that
+size are accepted as credible there. Where they are, neither the CI ratio nor
+the OIS applies. The reviewer answers in place of the magnitude rule:
 
 ```r
 grade_meta(m, small_values = "desirable", threshold = 1.25,
            large_effect = "plausible",
-           large_effect_rationale = "Consistent dose-response; mechanism well established.")
+           large_effect_rationale = "Effects of this size are well established in this field.")
 ```
 
 `large_effect = "implausible"` enters the OIS approach even for a moderate
