@@ -161,7 +161,7 @@ pma_impre_open <- function(session, ...) {
 # The specs grade_obj() stamped on the rating: the arguments it passed.
 .rated_specs <- function(g) attr(g, PMA_GRADE_ARGS_ATTR, exact = TRUE)
 
-test_that("untouched inputs send nothing new and rate under the 0.11.0 defaults", {
+test_that("untouched inputs send nothing new and rate under the package defaults", {
   skip_if_not_installed("meta")
   built <- pma_impre_app(PMA_IMPRE_FIT())
   shiny::testServer(built$app, {
@@ -174,11 +174,10 @@ test_that("untouched inputs send nothing new and rate under the 0.11.0 defaults"
       expect_false(nm %in% names(specs), info = nm)
     }
     expect_identical(g$imprecision_settings$large_effect, "auto")
-    expect_identical(g$imprecision_settings$ci_ratio_shortcut,
-                     "when_ois_unavailable")
-    expect_identical(g$imprecision_settings$ci_ratio_scale, "rr")
+    expect_identical(g$imprecision_settings$ci_ratio_shortcut, "always")
+    expect_identical(g$imprecision_settings$ci_ratio_scale, "fitted")
     expect_match(.html(session$getOutput("ci_ratio_settings_line")$html),
-                 "only when the OIS cannot be calculated", fixed = TRUE)
+                 "always, before the OIS", fixed = TRUE)
   })
 })
 
