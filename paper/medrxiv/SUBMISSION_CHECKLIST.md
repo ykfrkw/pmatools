@@ -1,4 +1,7 @@
-# medRxiv pre-submission checklist — pmatools manuscript
+# medRxiv pre-submission checklist — pmatools manuscript (superseded)
+
+> **Superseded on 2026-12-31.** The author chose MetaArXiv instead of medRxiv. The current
+> checklist is `SUBMISSION_CHECKLIST_METAARXIV.md`. This file is kept for the record.
 
 Prepared 2026-12-17 for the author's final review. **Nothing has been uploaded,
 submitted or sent.** Logging in to medRxiv, the author declarations, the licence
@@ -68,10 +71,9 @@ Status keys: **OK** — checked against the files in this folder;
 Decisions of 2026-12-17: medRxiv allowed (RSM draft rejected/withdrawn); licence CC BY;
 count bug fixed first (PR 44).
 
-1. **Acknowledgements** — the author is still confirming them; the PDF carries
-   only the placeholder "[要確認: 謝辞はオーナーが確認中]". Per the 2026-12-16
-   handoff, permission replies are checked on 2026-12-30 and names without
-   permission are dropped.
+1. **Acknowledgements** — settled 2026-12-30 as the version without names: no reply to the
+   2026-12-16 request for permission had arrived by then. If permission comes later,
+   names can be added in a revised version.
 2. **Redeploy the app to shinyapps.io** from main (5916ded or later); the manuscript cites that version.
 3. **Corresponding e-mail** — insert only in a local build (`README.md`); confirm the ORCID. Affiliation settled 2026-12-18 (University of Tokyo only). Rebuild `manuscript.pdf` with `build.sh`: a PDF built before 2026-12-25 has the wrong outcome names and three outcomes instead of four.
 4. The medRxiv form itself (category, declarations, licence = CC BY, Submit) is for the author alone.
