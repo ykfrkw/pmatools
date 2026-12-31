@@ -1,4 +1,7 @@
-# medRxiv pre-submission checklist — pmatools manuscript
+# medRxiv pre-submission checklist — pmatools manuscript (superseded)
+
+> **Superseded on 2026-12-31.** The author chose MetaArXiv instead of medRxiv. The current
+> checklist is `SUBMISSION_CHECKLIST_METAARXIV.md`. This file is kept for the record.
 
 Prepared 2026-12-17 for the author's final review. **Nothing has been uploaded,
 submitted or sent.** Logging in to medRxiv, the author declarations, the licence

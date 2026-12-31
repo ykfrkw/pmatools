@@ -1,8 +1,9 @@
-# medRxiv manuscript
+# Preprint manuscript (target: MetaArXiv)
 
 Draft preprint describing pmatools, its numerical verification and a worked
-application. **Not submitted.** Ready for the author's final check; the only open item is
-the acknowledgements. The remaining steps are in `SUBMISSION_CHECKLIST.md` §6.
+application. **Not submitted.** Ready for the author's final check. The target is
+MetaArXiv (decided 2026-12-31); the remaining steps are in `SUBMISSION_CHECKLIST_METAARXIV.md` §3.
+The folder keeps the name `medrxiv` so that existing links and commit references still work.
 
 | Path | What it is |
 |---|---|
@@ -14,7 +15,8 @@ the acknowledgements. The remaining steps are in `SUBMISSION_CHECKLIST.md` §6.
 | `tools/fetch_references.py` | Builds `references.json` from PubMed / CrossRef records |
 | `references_manual.bib` | The three non-journal references |
 | `tools/quality-checklist.md` | The yes/no checklist used for the pre-review quality loop |
-| `SUBMISSION_CHECKLIST.md` | medRxiv requirements, form fields and items only the author can settle |
+| `SUBMISSION_CHECKLIST_METAARXIV.md` | **Current**: MetaArXiv (OSF) form fields and items only the author can settle |
+| `SUBMISSION_CHECKLIST.md` | Earlier medRxiv checklist, superseded 2026-12-31 |
 
 Rebuild, from the repository root:
 
