@@ -1,0 +1,15 @@
+{
+  "tool": "nmatools",
+  "repo": "ykfrkw/nmatools",
+  "screens": ["Data", "Review (CINeMA, ROB-MEN)", "Figures & export", "Several outcomes", "R package (console)", "Not sure"],
+  "data_columns": ["studlab", "study", "id", "year", "author", "t", "treat", "arm", "r", "event", "events", "n", "y", "mean", "sd", "treat1", "treat2", "te", "sete", "rob", "indirectness"],
+  "source_dirs": ["R", "inst/app/modules"],
+  "may_edit": ["R/*.R", "inst/app/modules/*.R"],
+  "new_test": {"package": "tests/testthat/test-report-{issue}.R"},
+  "run_one_test": {
+    "package": ["Rscript", "-e", "pkgload::load_all('.', quiet = TRUE); testthat::test_file('{test}', stop_on_failure = TRUE)"]
+  },
+  "run_all_tests": [
+    ["Rscript", "-e", "testthat::test_local('.', reporter = 'summary', stop_on_failure = TRUE)"]
+  ]
+}

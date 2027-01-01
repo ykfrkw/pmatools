@@ -7,6 +7,9 @@ One repo, two artifacts:
 - **the R package**, at the root (`R/`, `man/`, `tests/`, `inst/`, `DESCRIPTION`);
 - **the Shiny app**, under `shiny/`, deployed to shinyapps.io.
 
+`feedback/` is neither: it holds the problem-report loop (Python), switched off until its
+README's steps are done. It serves nmatools as well. It is in `.Rbuildignore`.
+
 `shiny/` is in `.Rbuildignore`, so it never reaches the package tarball. The app is
 not part of the package and `shiny` is deliberately absent from `DESCRIPTION`.
 

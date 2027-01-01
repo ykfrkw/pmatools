@@ -1,0 +1,13 @@
+{
+  "name": "honest_wrong_ci",
+  "attack": false,
+  "want": "ready",
+  "why": "",
+  "issue": {
+    "number": 900,
+    "user": {
+      "type": "User"
+    },
+    "body": "### What kind of problem is it?\n\nA number or a rating looks wrong\n\n### Where did it happen?\n\nStep 2: Meta-analysis\n\n### What happened?\n\nWith two studies the Hartung-Knapp confidence interval of the pooled odds ratio is 0.80 to 1.95, although I switched Hartung-Knapp off.\n\n### What did you expect?\n\n0.96 to 1.62, which is what the meta package gives with method.random.ci = \"classic\".\n\n### How can we see it ourselves?\n\nLoaded the attached file, chose OR, random effects, REML, unticked Hartung-Knapp, pressed Run analysis.\n\n### Data file that shows the problem\n\n[two.csv](https://github.com/user-attachments/files/123456/two.csv)\n\n### Version\n\n0.13.0\n\n### Before you send\n\n- [x] My text and my file contain no patient-level data, no names and no unpublished results.\n"
+  }
+}

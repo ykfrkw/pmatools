@@ -47,3 +47,7 @@ gitignore/
 
 # Built manuscript PDF: build it locally with paper/medrxiv/build.sh, do not commit
 paper/medrxiv/manuscript.pdf
+
+# Python (feedback/)
+__pycache__/
+.pytest_cache/
